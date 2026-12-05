@@ -15,7 +15,7 @@ const AuthShell: React.FC<{ title: string; subtitle: string; children: React.Rea
   subtitle,
   children
 }) => (
-  <div className="min-h-screen flex items-center justify-center bg-[#050812] px-4 py-8">
+  <div className="auth-screen min-h-screen flex items-center justify-center bg-[#050812] px-4 py-8">
     <Card className="w-full max-w-md border-dark-700/80 p-8 shadow-2xl shadow-black/80">
       <div className="text-center mb-8">
         <div className="flex justify-center mb-4">
