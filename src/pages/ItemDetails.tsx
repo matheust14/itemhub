@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { coreStore, Item, StockMovement } from "../services/api.js";
-import { Card, Button, Input, Badge, Modal, Skeleton, useToast } from "../components/UI.js";
+import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, useToast } from "../components/UI.js";
 import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
+import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
 
 export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,28 +22,42 @@ export const ItemDetails: React.FC = () => {
   const [moveType, setMoveType] = useState<'ENTRADA' | 'SAIDA'>('ENTRADA');
   const [moveQty, setMoveQty] = useState(1);
   const [moveReason, setMoveReason] = useState("");
+  const previousUpdate = useRef<string | null>(null);
 
   useEffect(() => {
-    loadItem();
-  }, [id]);
-
-  const loadItem = async () => {
     if (!id) return;
     setLoading(true);
-    await coreStore.refreshAll();
-    const allItems = coreStore.getItems();
-    const found = allItems.find(i => i.id === id);
-    if (!found) {
-      showToast("Publicação não encontrada.", "error");
-      navigate("/items");
-      return;
-    }
-    setItem(found);
-
-    const allMovs = coreStore.getMovements().filter(m => m.itemId === id);
-    setMovements(allMovs);
-    setLoading(false);
-  };
+    previousUpdate.current = null;
+    const unsubscribeItem = subscribeItem(id, (nextItem) => {
+      if (!nextItem) {
+        showToast("Publicação não encontrada.", "error");
+        navigate("/items");
+        return;
+      }
+      if (
+        previousUpdate.current
+        && nextItem.updatedAt !== previousUpdate.current
+        && nextItem.updatedBy !== user?.uid
+      ) {
+        showToast(`Atualizado por ${nextItem.updatedByName || "Usuário desconhecido"} agora.`, "info");
+      }
+      previousUpdate.current = nextItem.updatedAt || null;
+      setItem(nextItem);
+      setLoading(false);
+    }, (error) => {
+      console.error("Falha ao acompanhar a publicação:", error);
+      showToast("Não foi possível sincronizar esta publicação.", "error");
+      setLoading(false);
+    });
+    const unsubscribeMovements = subscribeItemStockMovements(id, setMovements, (error) => {
+      console.error("Falha ao acompanhar as movimentações:", error);
+      showToast("Não foi possível sincronizar as movimentações.", "error");
+    });
+    return () => {
+      unsubscribeItem();
+      unsubscribeMovements();
+    };
+  }, [id, navigate, showToast, user?.uid]);
 
   const handleRegisterMovement = async () => {
     if (!item) return;
@@ -53,7 +68,6 @@ export const ItemDetails: React.FC = () => {
       setIsMoveModalOpen(false);
       setMoveReason("");
       setMoveQty(1);
-      await loadItem();
     } catch (err: any) {
       showToast(err.message || "Erro ao registrar movimentação.", "error");
     } finally {
@@ -75,7 +89,7 @@ export const ItemDetails: React.FC = () => {
   }
 
   if (!item) return null;
-  const canManageItem = item.createdBy === user?.uid || role === "ADMIN" || role === "SUPER_ADMIN";
+  const canManageItem = role !== "VIEWER";
 
   // Cálculo ao vivo do estoque após a operação
   const currentQty = item.quantity;
@@ -130,6 +144,14 @@ export const ItemDetails: React.FC = () => {
               <Badge status={item.status} />
             </div>
           </div>
+          <div className="border-t border-dark-700/60 pt-3">
+            <Attribution
+              createdByName={item.createdByName}
+              createdAt={item.createdAt}
+              updatedByName={item.updatedByName}
+              updatedAt={item.updatedAt}
+            />
+          </div>
         </Card>
 
         {/* Painel de Lançamento Rápido */}
@@ -167,7 +189,7 @@ export const ItemDetails: React.FC = () => {
                 Abrir Calculadora Auxiliar
               </Button>
             </Link>
-          </div> : <p className="text-xs text-gray-400">Somente quem cadastrou a publicação ou um administrador pode alterar o estoque.</p>}
+          </div> : <p className="text-xs text-gray-400">Seu papel permite apenas consultar esta publicação.</p>}
         </Card>
       </div>
 

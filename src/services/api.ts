@@ -48,6 +48,10 @@ export interface Item {
   supplier?: string;
   imageUrl?: string;
   createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  updatedAt?: string;
   createdAt: string;
   category?: Category;
   location?: Location;
@@ -56,11 +60,23 @@ export interface Item {
 export interface Category {
   id: string;
   name: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Location {
   id: string;
   name: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface StockMovement {
@@ -103,7 +119,10 @@ export interface AuditLog {
   user?: { id: string; name: string; email: string };
   action: string;
   entity: string;
+  entityId?: string;
+  userRole?: string;
   details: string;
+  changes?: Array<{ field: string; before: string; after: string }>;
   createdAt: string;
 }
 
@@ -191,7 +210,19 @@ class ItemHubStore {
 
   private async loadTaxonomy(kind: TaxonomyKind): Promise<Category[]> {
     const snapshot = await getDocs(query(collection(db, kind), orderBy("nome")));
-    return snapshot.docs.map((entry) => ({ id: entry.id, name: String(entry.data().nome ?? "") }));
+    return snapshot.docs.map((entry) => {
+      const data = entry.data();
+      return {
+        id: entry.id,
+        name: String(data.nome ?? ""),
+        createdBy: typeof data.criadoPor === "string" ? data.criadoPor : undefined,
+        createdByName: typeof data.criadoPorNome === "string" ? data.criadoPorNome : undefined,
+        updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
+        updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
+        createdAt: data.criadoEm ? toIso(data.criadoEm) : undefined,
+        updatedAt: data.atualizadoEm ? toIso(data.atualizadoEm) : undefined
+      };
+    });
   }
 
   public async refreshCategories() {
@@ -289,9 +320,12 @@ class ItemHubStore {
           id: entry.id,
           userId: String(data.userId ?? ""),
           userName: String(data.userName ?? "Sistema"),
+          userRole: String(data.userRole ?? "USER"),
           action: String(data.action ?? ""),
           entity: String(data.entity ?? ""),
+          entityId: String(data.entityId ?? ""),
           details: String(data.details ?? ""),
+          changes: Array.isArray(data.changes) ? data.changes : [],
           createdAt: toIso(data.criadoEm)
         };
       });
@@ -314,16 +348,30 @@ class ItemHubStore {
   public getAuditLogs() { return this.auditLogs; }
 
   // Trilha de auditoria: nunca derruba a operação principal se falhar.
-  private async audit(action: string, entity: string, details: string) {
+  private async audit(
+    action: string,
+    entity: string,
+    details: string,
+    entityId = "",
+    changes: Array<{ field: string; before: string; after: string }> = []
+  ) {
     const user = auth.currentUser;
     if (!user) return;
     try {
+      const claims = await getUserClaims(user);
       await addDoc(collection(db, "auditLogs"), {
         userId: user.uid,
         userName: (user.displayName || user.email || "Usuário").slice(0, 160),
+        userRole: claims.role,
         action: action.slice(0, 60),
         entity: entity.slice(0, 60),
+        entityId: entityId.slice(0, 128),
         details: details.slice(0, 500),
+        changes: changes.slice(0, 30).map((change) => ({
+          field: change.field.slice(0, 100),
+          before: change.before.slice(0, 500),
+          after: change.after.slice(0, 500)
+        })),
         criadoEm: serverTimestamp()
       });
     } catch (err) {
@@ -351,7 +399,7 @@ class ItemHubStore {
   // Itens (Firestore + Storage)
   public async createItem(itemData: ItemInput, image?: File) {
     const created = await createFirestoreItem(this.withTaxonomyNames(itemData), image);
-    void this.audit("CREATE", "Item", `Criou "${created.name}" (${created.code})`);
+    void this.audit("CREATE", "Item", `Criou "${created.name}" (${created.code})`, created.id);
     return created;
   }
 
@@ -377,18 +425,29 @@ class ItemHubStore {
       imageUrl: merged.imageUrl
     });
     await updateFirestoreItem(id, input, image);
-    void this.audit("UPDATE", "Item", `Editou "${merged.name}" (${merged.code})`);
+    const changeableFields: Array<keyof Item> = [
+      "name", "code", "description", "categoryId", "locationId", "quantity",
+      "minQuantity", "unit", "supplier", "price"
+    ];
+    const changes = changeableFields
+      .filter((field) => currentItem[field] !== merged[field])
+      .map((field) => ({
+        field,
+        before: String(currentItem[field] ?? ""),
+        after: String(merged[field] ?? "")
+      }));
+    void this.audit("UPDATE", "Item", `Editou "${merged.name}" (${merged.code})`, id, changes);
   }
 
   public async deleteItem(id: string) {
     const existing = this.items.find((entry) => entry.id === id);
     await deleteFirestoreItem(id);
-    void this.audit("DELETE", "Item", `Excluiu "${existing?.name ?? id}"`);
+    void this.audit("DELETE", "Item", `Excluiu "${existing?.name ?? id}"`, id);
     return true;
   }
 
   public async registerStockMovement(itemId: string, qty: number, type: 'ENTRADA' | 'SAIDA' | 'AJUSTE', reason: string) {
-    const item = this.items.find((entry) => entry.id === itemId);
+    const item = this.items.find((entry) => entry.id === itemId) ?? await getFirestoreItem(itemId);
     if (!item) throw new Error("Publicação não encontrada.");
     const mov = await registerFirestoreStockMovement(item, qty, type, reason);
 
@@ -398,9 +457,8 @@ class ItemHubStore {
     } else if (next <= item.minQuantity) {
       void this.notify("Estoque baixo", `"${item.name}" chegou a ${next} ${item.unit} (mínimo ${item.minQuantity}).`, "WARNING");
     }
-    void this.audit("STOCK_MOVEMENT", "Item", `${type} de ${qty} em "${item.name}": ${reason}`);
+    void this.audit("STOCK_MOVEMENT", "Item", `${type} de ${qty} em "${item.name}": ${reason}`, item.id);
 
-    await this.refreshMovements();
     return mov;
   }
 
@@ -426,10 +484,13 @@ class ItemHubStore {
         nome: name,
         nomeNormalizado: normalized,
         criadoPor: user.uid,
+        criadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
+        atualizadoPor: user.uid,
+        atualizadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
         criadoEm: serverTimestamp(),
         atualizadoEm: serverTimestamp()
       });
-      void this.audit("CREATE", kind === "categories" ? "Categoria" : "Estante", `Criou "${name}"`);
+      void this.audit("CREATE", kind === "categories" ? "Categoria" : "Estante", `Criou "${name}"`, ref.id);
       return { id: ref.id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível salvar o registro.");
@@ -441,7 +502,7 @@ class ItemHubStore {
   }
 
   private async renameTaxonomy(kind: TaxonomyKind, id: string, rawName: string) {
-    requireUser();
+    const user = requireUser();
     const name = rawName.trim();
     if (!name || name.length > 100) throw new Error("O nome deve ter entre 1 e 100 caracteres.");
     const normalized = normalizeName(name);
@@ -449,8 +510,14 @@ class ItemHubStore {
       throw new Error("Já existe um registro com este nome.");
     }
     try {
-      await updateDoc(doc(db, kind, id), { nome: name, nomeNormalizado: normalized, atualizadoEm: serverTimestamp() });
-      void this.audit("UPDATE", kind === "categories" ? "Categoria" : "Estante", `Renomeou para "${name}"`);
+      await updateDoc(doc(db, kind, id), {
+        nome: name,
+        nomeNormalizado: normalized,
+        atualizadoPor: user.uid,
+        atualizadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
+        atualizadoEm: serverTimestamp()
+      });
+      void this.audit("UPDATE", kind === "categories" ? "Categoria" : "Estante", `Renomeou para "${name}"`, id);
       return { id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível atualizar o registro.");
@@ -467,7 +534,7 @@ class ItemHubStore {
       }
       const label = this.getTaxonomy(kind).find((entry) => entry.id === id)?.name ?? id;
       await deleteDoc(doc(db, kind, id));
-      void this.audit("DELETE", kind === "categories" ? "Categoria" : "Estante", `Excluiu "${label}"`);
+      void this.audit("DELETE", kind === "categories" ? "Categoria" : "Estante", `Excluiu "${label}"`, id);
     } catch (error) {
       throw friendlyError(error, "Não foi possível excluir o registro.");
     }
@@ -569,16 +636,16 @@ class ItemHubStore {
     await this.refreshAuditLogs();
   }
 
-  /** Apaga todos os dados operacionais. Exclusivo para administradores (regras do Firestore). */
+  /** Apaga dados operacionais, preservando a auditoria para manter o registro do reset. */
   public async resetAllData() {
     try {
-      for (const name of ["items", "stockMovements", "categories", "locations", "notifications", "auditLogs"]) {
+      for (const name of ["items", "stockMovements", "categories", "locations", "notifications"]) {
         await deleteCollectionDocs(name);
       }
     } catch (error) {
       throw friendlyError(error, "Não foi possível redefinir o sistema.");
     }
-    void this.audit("RESET", "Sistema", "Redefiniu todos os dados do sistema");
+    void this.audit("RESET", "Sistema", "Redefiniu os dados operacionais do sistema");
     await this.refreshAll();
   }
 

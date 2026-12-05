@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { coreStore, Item, Category, Location } from "../services/api.js";
-import { Card, Button, Input, Select, Textarea, Badge, Modal, Skeleton, useToast } from "../components/UI.js";
+import { Card, Button, Input, Select, Textarea, Badge, Modal, Skeleton, Attribution, useToast } from "../components/UI.js";
 import { Plus, Search, Eye, Copy, Trash2, LayoutGrid, List, SlidersHorizontal, RefreshCw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { subscribeItemsPage } from "../services/items.js";
@@ -23,6 +23,7 @@ export const Items: React.FC = () => {
 
   // Filtros & Visualização
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -55,10 +56,9 @@ export const Items: React.FC = () => {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const { showToast } = useToast();
-  const { user, role } = useAuth();
-  const canManageItem = (item: Item) => item.createdBy === user?.uid
-    || role === "ADMIN"
-    || role === "SUPER_ADMIN";
+  const { role } = useAuth();
+  const canEditItems = role !== "VIEWER";
+  const canDeleteItems = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   useEffect(() => {
     coreStore.refreshCategories().then(() => setCategories([...coreStore.getCategories()]));
@@ -66,10 +66,15 @@ export const Items: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     setLoading(true);
     setLoadError("");
     const unsubscribe = subscribeItemsPage(
-      { categoryId: selectedCategory || undefined, namePrefix: search || undefined },
+      { categoryId: selectedCategory || undefined, namePrefix: debouncedSearch || undefined },
       12,
       pageCursor,
       (page) => {
@@ -85,7 +90,7 @@ export const Items: React.FC = () => {
       }
     );
     return unsubscribe;
-  }, [pageCursor, refreshKey, search, selectedCategory]);
+  }, [pageCursor, refreshKey, debouncedSearch, selectedCategory]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -272,10 +277,12 @@ export const Items: React.FC = () => {
           <Button variant="outline" size="sm" onClick={() => void refreshData()} title="Atualizar">
             <RefreshCw className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="primary" onClick={handleOpenCreate} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Nova Publicação
-          </Button>
+          {canEditItems && (
+            <Button variant="primary" onClick={handleOpenCreate} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Nova Publicação
+            </Button>
+          )}
         </div>
       </div>
 
@@ -422,7 +429,7 @@ export const Items: React.FC = () => {
                   }`} />
 
                   <div>
-                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mb-3 h-32 w-full rounded-xl object-cover" />}
+                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} width={256} height={128} loading="lazy" className="mb-3 h-32 w-full rounded-xl object-cover" />}
                     <div className="flex justify-between items-start mb-3 pl-2">
                       <div className="min-w-0 pr-2">
                         <Link to={`/items/${item.id}`} className="font-bold text-gray-100 hover:text-primary-500 transition-colors truncate block text-sm">
@@ -444,6 +451,14 @@ export const Items: React.FC = () => {
                         <span className="text-[10px] font-medium text-gray-300 truncate block">{locName}</span>
                       </div>
                     </div>
+                    <div className="mb-3 pl-2">
+                      <Attribution
+                        createdByName={item.createdByName}
+                        createdAt={item.createdAt}
+                        updatedByName={item.updatedByName}
+                        updatedAt={item.updatedAt}
+                      />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-dark-700/50 pt-3 pl-2">
@@ -454,15 +469,17 @@ export const Items: React.FC = () => {
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                       </Link>
-                      {canManageItem(item) && (
+                      {canEditItems && (
                         <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 hover:text-white transition-colors" title="Editar">
                           <Plus className="w-3.5 h-3.5 rotate-45 scale-75" />
                         </button>
                       )}
-                      <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar">
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      {canManageItem(item) && (
+                      {canEditItems && (
+                        <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar">
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDeleteItems && (
                         <button onClick={() => setDeleteTargetId(item.id)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Remover">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -501,6 +518,12 @@ export const Items: React.FC = () => {
                         <Link to={`/items/${item.id}`} className="hover:text-primary-400 transition-colors">
                           {item.name}
                         </Link>
+                        <Attribution
+                          createdByName={item.createdByName}
+                          createdAt={item.createdAt}
+                          updatedByName={item.updatedByName}
+                          updatedAt={item.updatedAt}
+                        />
                       </td>
                       <td className="p-3.5 text-gray-400">{catName}</td>
                       <td className="p-3.5 text-gray-400">{locName}</td>
@@ -511,9 +534,9 @@ export const Items: React.FC = () => {
                           <Link to={`/items/${item.id}`}>
                             <button className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Detalhes"><Eye className="w-3.5 h-3.5" /></button>
                           </Link>
-                          {canManageItem(item) && <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Editar"><Plus className="w-3.5 h-3.5 rotate-45 scale-75" /></button>}
-                          <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar"><Copy className="w-3.5 h-3.5" /></button>
-                          {canManageItem(item) && <button onClick={() => setDeleteTargetId(item.id)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>}
+                          {canEditItems && <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Editar"><Plus className="w-3.5 h-3.5 rotate-45 scale-75" /></button>}
+                          {canEditItems && <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar"><Copy className="w-3.5 h-3.5" /></button>}
+                          {canDeleteItems && <button onClick={() => setDeleteTargetId(item.id)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>}
                         </div>
                       </td>
                     </tr>

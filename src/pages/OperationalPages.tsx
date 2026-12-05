@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { coreStore, Category, Location, StockMovement, AuditLog } from "../services/api.js";
-import { Card, Button, Input, Modal, useToast } from "../components/UI.js";
+import { Card, Button, Input, Modal, Attribution, Skeleton, useConfirm, useToast } from "../components/UI.js";
 import { Layers, Plus, Tag, MapPin, FileText, Download, Printer, Edit2, Trash2, Check, X, Info, Trash, Save, Search } from "lucide-react";
 import { motion } from "framer-motion";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { useDevice } from "../device/DeviceContext.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { subscribeStockMovementsPage } from "../services/items.js";
+import { subscribeAuditLogsPage } from "../services/audit.js";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 
 // 1. Categorias & Localizações Integradas
 export const CategoriesAndLocations: React.FC = () => {
@@ -20,6 +22,8 @@ export const CategoriesAndLocations: React.FC = () => {
   const [deleteModal, setDeleteModal] = useState<{ type: 'CAT' | 'LOC', id: string, name: string } | null>(null);
 
   const { showToast } = useToast();
+  const { role } = useAuth();
+  const canManageTaxonomy = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   useEffect(() => {
     refresh();
@@ -109,10 +113,12 @@ export const CategoriesAndLocations: React.FC = () => {
           <p className="text-xs text-gray-400">Classificação e organização das literaturas teocráticas.</p>
         </div>
 
-        <form onSubmit={handleAddCat} className="flex gap-2">
-          <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} />
-          <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
-        </form>
+        {canManageTaxonomy && (
+          <form onSubmit={handleAddCat} className="flex gap-2">
+            <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+          </form>
+        )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
           {categories.map(c => (
@@ -129,11 +135,19 @@ export const CategoriesAndLocations: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <span className="font-medium">{c.name}</span>
-                  <div className="flex gap-1">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium">{c.name}</span>
+                    <Attribution
+                      createdByName={c.createdByName}
+                      createdAt={c.createdAt}
+                      updatedByName={c.updatedByName}
+                      updatedAt={c.updatedAt}
+                    />
+                  </div>
+                  {canManageTaxonomy && <div className="flex gap-1">
                     <button onClick={() => setEditingCat({ id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-primary-400"><Edit2 className="w-3.5 h-3.5" /></button>
                     <button onClick={() => setDeleteModal({ type: 'CAT', id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
+                      </div>}
                 </>
               )}
             </div>
@@ -151,10 +165,12 @@ export const CategoriesAndLocations: React.FC = () => {
           <p className="text-xs text-gray-400">Mapeamento físico do Salão do Reino.</p>
         </div>
 
-        <form onSubmit={handleAddLoc} className="flex gap-2">
-          <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
-          <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
-        </form>
+        {canManageTaxonomy && (
+          <form onSubmit={handleAddLoc} className="flex gap-2">
+            <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+          </form>
+        )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
           {locations.map(l => (
@@ -171,11 +187,19 @@ export const CategoriesAndLocations: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <span className="font-medium">{l.name}</span>
-                  <div className="flex gap-1">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium">{l.name}</span>
+                    <Attribution
+                      createdByName={l.createdByName}
+                      createdAt={l.createdAt}
+                      updatedByName={l.updatedByName}
+                      updatedAt={l.updatedAt}
+                    />
+                  </div>
+                  {canManageTaxonomy && <div className="flex gap-1">
                     <button onClick={() => setEditingLoc({ id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-accent-blue"><Edit2 className="w-3.5 h-3.5" /></button>
                     <button onClick={() => setDeleteModal({ type: 'LOC', id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
+                  </div>}
                 </>
               )}
             </div>
@@ -184,7 +208,7 @@ export const CategoriesAndLocations: React.FC = () => {
       </Card>
 
       {/* Modal de Confirmação */}
-      <Modal
+      {canManageTaxonomy && <Modal
         isOpen={!!deleteModal}
         onClose={() => setDeleteModal(null)}
         title="Excluir Registro"
@@ -193,7 +217,7 @@ export const CategoriesAndLocations: React.FC = () => {
         confirmVariant="danger"
       >
         <p>Tem certeza que deseja remover <strong>"{deleteModal?.name}"</strong>?</p>
-      </Modal>
+      </Modal>}
     </div>
   );
 };
@@ -203,12 +227,39 @@ export const MovementsHistory: React.FC = () => {
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("");
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    coreStore.refreshMovements().then(() => {
-      setMovements(coreStore.getMovements());
+    setLoading(true);
+    setLoadError("");
+    return subscribeStockMovementsPage(50, cursor, (page, nextCursor, more) => {
+      setMovements(page);
+      setLastVisible(nextCursor);
+      setHasMore(more);
+      setLoading(false);
+    }, (error) => {
+      console.error("Falha ao carregar o histórico de movimentações:", error);
+      setLoadError("Não foi possível carregar as movimentações. Tente novamente.");
+      setLoading(false);
     });
-  }, []);
+  }, [cursor, refreshKey]);
+
+  const changePage = (direction: "next" | "previous") => {
+    if (direction === "next" && lastVisible && hasMore) {
+      setPageCursors((previous) => [...previous, lastVisible]);
+      setCursor(lastVisible);
+    } else if (direction === "previous") {
+      const previous = pageCursors.slice(0, -1);
+      setPageCursors(previous);
+      setCursor(previous.length ? previous[previous.length - 1] : null);
+    }
+  };
 
   const filteredMovements = movements.filter(m => {
     const matchesSearch = (m.itemName || "").toLowerCase().includes(search.toLowerCase()) ||
@@ -254,7 +305,14 @@ export const MovementsHistory: React.FC = () => {
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-dark-700/80 rounded-xl shadow-inner">
+      {loading ? (
+        <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-red-500/30 p-6 text-center">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>Tentar novamente</Button>
+        </div>
+      ) : <div className="overflow-x-auto border border-dark-700/80 rounded-xl shadow-inner">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-dark-900/80 text-gray-400 border-b border-dark-700 font-semibold">
@@ -295,7 +353,14 @@ export const MovementsHistory: React.FC = () => {
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
+      {!loading && !loadError && (
+        <div className="flex items-center justify-between text-xs text-gray-400">
+          <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changePage("previous")}>Página anterior</Button>
+          <span>Página {pageCursors.length + 1}</span>
+          <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changePage("next")}>Carregar mais</Button>
+        </div>
+      )}
     </Card>
   );
 };
@@ -327,6 +392,10 @@ export const Reports: React.FC = () => {
 
     setIsGeneratingPDF(true);
     try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable")
+      ]);
       const doc = new jsPDF();
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR');
@@ -510,42 +579,107 @@ export const Reports: React.FC = () => {
 export const AdminLogs: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState("");
+  const [entityFilter, setEntityFilter] = useState("");
+  const [periodFilter, setPeriodFilter] = useState<"ALL" | "TODAY" | "7" | "30">("ALL");
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const { showToast } = useToast();
+  const { role } = useAuth();
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
-    coreStore.refreshAuditLogs().then(() => {
-      setLogs(coreStore.getAuditLogs());
+    setLoading(true);
+    setLoadError("");
+    return subscribeAuditLogsPage(50, cursor, (page) => {
+      setLogs(page.logs);
+      setLastVisible(page.lastVisible);
+      setHasMore(page.hasMore);
+      setLoading(false);
+    }, (error) => {
+      console.error("Falha ao carregar a auditoria:", error);
+      setLoadError("Não foi possível carregar a auditoria. Verifique suas permissões e tente novamente.");
+      setLoading(false);
     });
-  }, []);
+  }, [cursor, refreshKey]);
 
   const filteredLogs = logs.filter(l =>
     (l.action || "").toLowerCase().includes(search.toLowerCase()) ||
     (l.details || "").toLowerCase().includes(search.toLowerCase()) ||
     (l.userName || "").toLowerCase().includes(search.toLowerCase())
-  );
+  ).filter((log) => !actionFilter || log.action === actionFilter)
+    .filter((log) => !entityFilter || log.entity === entityFilter)
+    .filter((log) => {
+      if (periodFilter === "ALL") return true;
+      const date = new Date(log.createdAt);
+      const start = new Date();
+      if (periodFilter === "TODAY") start.setHours(0, 0, 0, 0);
+      else start.setDate(start.getDate() - Number(periodFilter));
+      return date >= start;
+    });
+
+  const changeLogPage = (direction: "next" | "previous") => {
+    if (direction === "next" && lastVisible && hasMore) {
+      setPageCursors((previous) => [...previous, lastVisible]);
+      setCursor(lastVisible);
+    } else if (direction === "previous") {
+      const previous = pageCursors.slice(0, -1);
+      setPageCursors(previous);
+      setCursor(previous.length ? previous[previous.length - 1] : null);
+    }
+  };
 
   const handleExportCSV = () => {
     if (filteredLogs.length === 0) return;
-    let csvContent = "data:text/csv;charset=utf-8,Data,Acao,Escopo,Detalhes,Usuario\n";
-    filteredLogs.forEach(l => {
-      const date = new Date(l.createdAt).toLocaleString('pt-BR');
-      csvContent += `"${date}","${l.action}","${l.entity}","${l.details}","${l.userName}"\n`;
-    });
-    const encodedUri = encodeURI(csvContent);
+    const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const rows = [
+      ["Data", "Ação", "Entidade", "Detalhes", "Usuário", "Papel"].map(csvCell).join(","),
+      ...filteredLogs.map((log) => [
+        new Date(log.createdAt).toLocaleString("pt-BR"),
+        log.action,
+        log.entity,
+        log.details,
+        log.userName || "Sistema",
+        log.userRole || ""
+      ].map((value) => csvCell(String(value))).join(","))
+    ];
+    const blob = new Blob(["\uFEFF", rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.href = url;
     link.setAttribute("download", `logs_auditoria_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     showToast("Logs exportados em CSV!", "success");
   };
 
   const handleClearLogs = async () => {
-    if (confirm("Deseja realmente excluir todos os registros de auditoria? Esta ação é irreversível.")) {
+    const accepted = await confirm({
+      title: "Limpar a trilha de auditoria",
+      description: "Esta ação remove permanentemente todos os registros de auditoria e não pode ser desfeita.",
+      confirmText: "Limpar logs",
+      variant: "danger",
+      requiredText: "LIMPAR"
+    });
+    if (accepted) {
+      try {
       await coreStore.clearAuditLogs();
       showToast("Trilha de auditoria limpa.", "info");
       setLogs([]);
+      setCursor(null);
+      setPageCursors([]);
+      setRefreshKey((key) => key + 1);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Não foi possível limpar os logs.", "error");
+      }
     }
   };
 
@@ -558,15 +692,50 @@ export const AdminLogs: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Input
-            placeholder="Filtrar por ação ou usuário..."
+            placeholder="Buscar por ação, usuário ou detalhe..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-48"
           />
-          <Button variant="danger" size="sm" onClick={handleClearLogs} className="gap-2 text-xs">
-            <Trash2 className="w-3 h-3" />
-            Limpar Logs
-          </Button>
+          <select
+            aria-label="Filtrar por ação"
+            className="rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+            value={actionFilter}
+            onChange={(event) => setActionFilter(event.target.value)}
+          >
+            <option value="">Todas as ações</option>
+            {["CREATE", "UPDATE", "DELETE", "STOCK_MOVEMENT", "ROLE_CHANGE", "BLOCK", "UNBLOCK", "LOGIN", "RESET", "USER_REMOVAL"].map((action) => (
+              <option key={action} value={action}>{action.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filtrar por entidade"
+            className="rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+            value={entityFilter}
+            onChange={(event) => setEntityFilter(event.target.value)}
+          >
+            <option value="">Todas as entidades</option>
+            {["Item", "Categoria", "Estante", "User", "Sistema"].map((entity) => (
+              <option key={entity} value={entity}>{entity}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filtrar por período"
+            className="rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+            value={periodFilter}
+            onChange={(event) => setPeriodFilter(event.target.value as typeof periodFilter)}
+          >
+            <option value="ALL">Todo período</option>
+            <option value="TODAY">Hoje</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+          </select>
+          {role === "SUPER_ADMIN" && (
+            <Button variant="danger" size="sm" onClick={handleClearLogs} className="gap-2 text-xs">
+              <Trash2 className="w-3 h-3" />
+              Limpar Logs
+            </Button>
+          )}
           <Button variant="primary" size="sm" onClick={handleExportCSV} className="gap-2 text-xs">
             <Download className="w-3 h-3" />
             CSV
@@ -574,7 +743,14 @@ export const AdminLogs: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+      {loading ? (
+        <div className="space-y-2"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-red-500/30 p-6 text-center">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>Tentar novamente</Button>
+        </div>
+      ) : <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
         {filteredLogs.length === 0 ? (
           <p className="text-xs text-gray-500 text-center p-12 border border-dashed border-dark-700 rounded-2xl">
             Nenhum registro de auditoria encontrado.
@@ -625,10 +801,31 @@ export const AdminLogs: React.FC = () => {
 
                       <div className="flex items-center gap-2 border-t border-dark-700/30 pt-1.5 mt-1.5 text-[10px]">
                         <span className="text-gray-500">Servo: <span className="text-gray-300 font-semibold">{log.userName || "Sistema"}</span></span>
+                        <span className="text-gray-500">{log.userRole || "—"}</span>
                         <span className="text-gray-600 px-2 py-0.5 bg-dark-900 rounded-full ml-auto uppercase font-mono">
                           {log.entity}
                         </span>
                       </div>
+                      {!!log.changes?.length && (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            className="text-[10px] text-primary-400 underline underline-offset-2"
+                            onClick={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
+                          >
+                            {expandedLogId === log.id ? "Ocultar alterações" : "Ver alterações"}
+                          </button>
+                          {expandedLogId === log.id && (
+                            <ul className="mt-2 space-y-1 rounded-lg bg-dark-900/70 p-2 text-[10px]">
+                              {log.changes.map((change, changeIndex) => (
+                                <li key={`${log.id}-${change.field}-${changeIndex}`} className="text-gray-400">
+                                  <strong className="text-gray-200">{change.field}</strong>: {change.before || "—"} → {change.after || "—"}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -636,7 +833,15 @@ export const AdminLogs: React.FC = () => {
             })}
           </div>
         )}
-      </div>
+      </div>}
+      {!loading && !loadError && (
+        <div className="flex items-center justify-between border-t border-dark-700 pt-3 text-xs text-gray-400">
+          <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changeLogPage("previous")}>Página anterior</Button>
+          <span>Página {pageCursors.length + 1} · até 50 registros</span>
+          <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changeLogPage("next")}>Carregar mais</Button>
+        </div>
+      )}
+      {dialog}
     </Card>
   );
 };

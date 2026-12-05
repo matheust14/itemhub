@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Card, Button, Modal, useToast } from "../components/UI.js";
+import { Card, Button, Input, Modal, useToast } from "../components/UI.js";
 import { Shield, AppWindow, Database, Download, Upload, Trash2, CheckCircle2 } from "lucide-react";
 import { coreStore } from "../services/api.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -61,7 +61,9 @@ export const Settings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [resetConfirmationText, setResetConfirmationText] = useState("");
   const { showToast } = useToast();
+  const { role } = useAuth();
 
   const handleExportBackup = () => {
     const data = coreStore.exportBackup();
@@ -130,7 +132,7 @@ export const Settings: React.FC = () => {
           <div className="flex justify-between items-center p-3.5 bg-dark-900/40 rounded-xl border border-dark-700">
             <div>
               <span className="font-semibold block text-gray-200">Sincronização em Tempo Real</span>
-              <span className="text-[11px] text-gray-500">Verificação de estoque a cada 5s com o Banco</span>
+              <span className="text-[11px] text-gray-500">Atualizações sincronizadas em tempo real pelo Firestore</span>
             </div>
             <span className="text-green-400 font-bold font-mono">LIGADO</span>
           </div>
@@ -181,10 +183,20 @@ export const Settings: React.FC = () => {
             </h3>
             <p className="text-[11px] text-gray-500 mt-1">Estas ações apagam dados permanentemente no Banco de Dados.</p>
           </div>
-          <Button variant="danger" size="sm" className="gap-2" onClick={() => setIsResetModalOpen(true)}>
-            <Trash2 className="w-4 h-4" />
-            Limpar Todo o Banco de Dados (Reset)
-          </Button>
+          {["ADMIN", "SUPER_ADMIN"].includes(role) && (
+            <Button
+              variant="danger"
+              size="sm"
+              className="gap-2"
+              onClick={() => {
+                setResetConfirmationText("");
+                setIsResetModalOpen(true);
+              }}
+            >
+              <Trash2 className="w-4 h-4" />
+              Limpar dados operacionais
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -197,11 +209,20 @@ export const Settings: React.FC = () => {
         confirmText="Restaurar de Fábrica"
         confirmVariant="danger"
         isLoading={isResetting}
+        confirmDisabled={resetConfirmationText !== "REDEFINIR"}
       >
-        <p className="leading-relaxed">
-          ATENÇÃO: Esta ação apagará todas as publicações, movimentações e registros customizados,
-          restaurando os padrões de fábrica do Salão do Reino. Deseja continuar?
-        </p>
+        <div className="space-y-4">
+          <p className="leading-relaxed">
+            Esta ação apagará permanentemente as publicações, movimentações, categorias, estantes e notificações.
+            A auditoria será preservada. Digite REDEFINIR para continuar.
+          </p>
+          <Input
+            label="Confirmação"
+            autoComplete="off"
+            value={resetConfirmationText}
+            onChange={(event) => setResetConfirmationText(event.target.value)}
+          />
+        </div>
       </Modal>
     </div>
   );

@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
   type DocumentData,
+  type QueryConstraint,
   type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
@@ -119,6 +120,10 @@ function toItem(id: string, data: DocumentData): Item {
     supplier: typeof data.fornecedor === "string" ? data.fornecedor : undefined,
     imageUrl: typeof data.imagemUrl === "string" ? data.imagemUrl : undefined,
     createdBy: String(data.criadoPor ?? ""),
+    createdByName: typeof data.criadoPorNome === "string" ? data.criadoPorNome : undefined,
+    updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
+    updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
+    updatedAt: data.atualizadoEm ? asDate(data.atualizadoEm).toISOString() : undefined,
     createdAt: asDate(data.criadoEm).toISOString()
   };
 }
@@ -169,6 +174,9 @@ function itemDocument(input: ItemInput, userId: string) {
     status: calculateStatus(quantity, minQuantity),
     imagemUrl: finalImageUrl ?? null,
     criadoPor: userId,
+    criadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
+    atualizadoPor: userId,
+    atualizadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
     atualizadoEm: serverTimestamp()
   };
 }
@@ -185,6 +193,30 @@ export function subscribeAllItems(
   return onSnapshot(
     query(itemsCollection, orderBy("criadoEm", "desc")),
     (snapshot) => onItems(snapshot.docs.map((item) => toItem(item.id, item.data()))),
+    onError
+  );
+}
+
+export function subscribeItem(
+  itemId: string,
+  onItem: (item: Item | null) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(itemsCollection, itemId),
+    (snapshot) => onItem(snapshot.exists() ? toItem(snapshot.id, snapshot.data()) : null),
+    onError
+  );
+}
+
+export function subscribeItemStockMovements(
+  itemId: string,
+  onMovements: (movements: StockMovement[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(movementsCollection, where("itemId", "==", itemId), orderBy("criadoEm", "desc"), limit(50)),
+    (snapshot) => onMovements(snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data()))),
     onError
   );
 }
@@ -237,7 +269,8 @@ export async function createItem(input: ItemInput, image?: File): Promise<Item> 
     const document = itemDocument(input, user.uid);
     const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
     const finalDocument = imageUrl === document.imagemUrl ? document : { ...document, imagemUrl: imageUrl ?? null };
-    await setDoc(itemRef, { ...finalDocument, criadoEm: serverTimestamp() });
+    const criadoEm = serverTimestamp();
+    await setDoc(itemRef, { ...finalDocument, criadoEm });
     return toItem(itemRef.id, { ...finalDocument, criadoEm: new Date() });
   } catch (error) {
     throw new Error(getItemServiceError(error));
@@ -249,10 +282,11 @@ export async function updateItem(id: string, input: ItemInput, image?: File): Pr
     const user = requireUser();
     const document = itemDocument(input, user.uid);
     const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
-    const { criadoPor, ...updatedDocument } = imageUrl === document.imagemUrl
+    const { criadoPor, criadoPorNome, ...updatedDocument } = imageUrl === document.imagemUrl
       ? document
       : { ...document, imagemUrl: imageUrl ?? null };
     void criadoPor;
+    void criadoPorNome;
     await updateDoc(doc(db, "items", id), updatedDocument);
   } catch (error) {
     throw new Error(getItemServiceError(error));
@@ -287,6 +321,29 @@ function toStockMovement(id: string, data: DocumentData): StockMovement {
 export async function listStockMovements(): Promise<StockMovement[]> {
   const snapshot = await getDocs(query(movementsCollection, orderBy("criadoEm", "desc")));
   return snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data()));
+}
+
+export function subscribeStockMovementsPage(
+  pageSize: number,
+  cursor: QueryDocumentSnapshot<DocumentData> | null,
+  onMovements: (movements: StockMovement[], lastVisible: QueryDocumentSnapshot<DocumentData> | null, hasMore: boolean) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const constraints: QueryConstraint[] = [orderBy("criadoEm", "desc")];
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(pageSize + 1));
+  return onSnapshot(
+    query(movementsCollection, ...constraints),
+    (snapshot) => {
+      const visibleDocs = snapshot.docs.slice(0, pageSize);
+      onMovements(
+        visibleDocs.map((movement) => toStockMovement(movement.id, movement.data())),
+        visibleDocs.length ? visibleDocs[visibleDocs.length - 1] : null,
+        snapshot.docs.length > pageSize
+      );
+    },
+    onError
+  );
 }
 
 export function subscribeRecentStockMovements(

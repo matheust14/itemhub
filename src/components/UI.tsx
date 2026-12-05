@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, AlertTriangle, XCircle, Info, X, Loader2 } from "lucide-react";
 
@@ -259,6 +259,7 @@ interface ModalProps {
   onConfirm?: () => void;
   confirmText?: string;
   confirmVariant?: 'primary' | 'danger' | 'success';
+  confirmDisabled?: boolean;
   isLoading?: boolean;
   children: React.ReactNode;
 }
@@ -270,6 +271,7 @@ export const Modal: React.FC<ModalProps> = ({
   onConfirm,
   confirmText = "Confirmar",
   confirmVariant = "primary",
+  confirmDisabled = false,
   isLoading = false,
   children
 }) => {
@@ -284,6 +286,22 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, onClose]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isOpen && confirmVariant === "danger") {
+      dialogRef.current?.querySelector<HTMLButtonElement>("[data-modal-cancel]")?.focus();
+    }
+  }, [confirmVariant, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isLoading) onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isLoading, isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -293,21 +311,29 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={onClose}
+            onClick={() => {
+              if (!isLoading) onClose();
+            }}
             className="fixed inset-0 bg-black/75 backdrop-blur-md"
           />
 
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ type: "spring", damping: 25, stiffness: 320 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className="bg-dark-800 border border-dark-700/90 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative z-10 my-8"
           >
             <div className="px-6 py-4 border-b border-dark-700/80 flex justify-between items-center bg-dark-900/60">
               <h3 className="font-bold text-sm text-gray-100">{title}</h3>
               <button
                 onClick={onClose}
+                disabled={isLoading}
+                aria-label="Fechar diálogo"
                 className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-dark-700 transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -319,11 +345,11 @@ export const Modal: React.FC<ModalProps> = ({
             </div>
 
             <div className="px-6 py-3.5 border-t border-dark-700/80 flex justify-end gap-2.5 bg-dark-900/40">
-              <Button variant="secondary" size="sm" onClick={onClose} disabled={isLoading}>
+              <Button data-modal-cancel variant="secondary" size="sm" onClick={onClose} disabled={isLoading}>
                 Cancelar
               </Button>
               {onConfirm && (
-                <Button variant={confirmVariant} size="sm" onClick={onConfirm} isLoading={isLoading}>
+                <Button variant={confirmVariant} size="sm" onClick={onConfirm} isLoading={isLoading} disabled={confirmDisabled}>
                   {confirmText}
                 </Button>
               )}
@@ -334,6 +360,62 @@ export const Modal: React.FC<ModalProps> = ({
     </AnimatePresence>
   );
 };
+
+export interface ConfirmOptions {
+  title: string;
+  description: React.ReactNode;
+  confirmText: string;
+  variant?: "primary" | "danger" | "success";
+  requiredText?: string;
+}
+
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmOptions | null>(null);
+  const [typedText, setTypedText] = useState("");
+  const resolver = useRef<((result: boolean) => void) | null>(null);
+
+  const finish = useCallback((result: boolean) => {
+    resolver.current?.(result);
+    resolver.current = null;
+    setRequest(null);
+    setTypedText("");
+  }, []);
+
+  const confirm = useCallback((options: ConfirmOptions): Promise<boolean> => {
+    if (resolver.current) resolver.current(false);
+    setTypedText("");
+    setRequest(options);
+    return new Promise((resolve) => {
+      resolver.current = resolve;
+    });
+  }, []);
+
+  const dialog = (
+    <Modal
+      isOpen={!!request}
+      onClose={() => finish(false)}
+      title={request?.title || "Confirmar ação"}
+      onConfirm={() => finish(true)}
+      confirmText={request?.confirmText}
+      confirmVariant={request?.variant}
+      confirmDisabled={Boolean(request?.requiredText && typedText !== request.requiredText)}
+    >
+      <div className="space-y-4">
+        <div className="leading-relaxed">{request?.description}</div>
+        {request?.requiredText && (
+          <Input
+            autoComplete="off"
+            label={`Digite ${request.requiredText} para confirmar`}
+            value={typedText}
+            onChange={(event) => setTypedText(event.target.value)}
+          />
+        )}
+      </div>
+    </Modal>
+  );
+
+  return { confirm, dialog };
+}
 
 // 8. Custom Badge para Statuses
 export const Badge: React.FC<{ status: string }> = ({ status }) => {
@@ -363,6 +445,76 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
       {icons[status]}
       {labels[status] || status}
     </span>
+  );
+};
+
+interface AttributionProps {
+  createdByName?: string;
+  createdAt?: string;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+function relativeTime(value?: string): { label: string; fullDate: string } {
+  if (!value) return { label: "data não informada", fullDate: "Data não informada" };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { label: "data não informada", fullDate: "Data não informada" };
+
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const intervals: Array<[number, Intl.RelativeTimeFormatUnit]> = [
+    [60, "second"],
+    [60, "minute"],
+    [24, "hour"],
+    [7, "day"],
+    [4.345, "week"],
+    [12, "month"],
+    [Number.POSITIVE_INFINITY, "year"]
+  ];
+  let valueInUnit = seconds;
+  let unit: Intl.RelativeTimeFormatUnit = "second";
+  for (const [divisor, currentUnit] of intervals) {
+    if (Math.abs(valueInUnit) < divisor) {
+      unit = currentUnit;
+      break;
+    }
+    valueInUnit = Math.round(valueInUnit / divisor);
+    unit = currentUnit;
+  }
+  const label = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" }).format(valueInUnit, unit);
+  return { label, fullDate: date.toLocaleString("pt-BR") };
+}
+
+function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "?";
+}
+
+export const Attribution: React.FC<AttributionProps> = ({
+  createdByName,
+  createdAt,
+  updatedByName,
+  updatedAt
+}) => {
+  const creator = createdByName || "Usuário desconhecido";
+  const editor = updatedByName || creator;
+  const createdTime = relativeTime(createdAt);
+  const updatedTime = relativeTime(updatedAt || createdAt);
+
+  return (
+    <div className="space-y-1 text-[10px] leading-relaxed text-gray-500">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-dark-700 text-[8px] font-bold text-gray-300" aria-hidden="true">
+          {initials(creator)}
+        </span>
+        <span className="truncate">
+          Criado por <strong className="font-semibold text-gray-300">{creator}</strong>{" "}
+          <time title={createdTime.fullDate}>{createdTime.label}</time>
+        </span>
+      </div>
+      <div className="pl-6 truncate">
+        Última alteração por <strong className="font-semibold text-gray-300">{editor}</strong>{" "}
+        <time title={updatedTime.fullDate}>{updatedTime.label}</time>
+      </div>
+    </div>
   );
 };
 

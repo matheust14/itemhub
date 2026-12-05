@@ -16,7 +16,49 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-input, textarea, select, [contenteditable="true"] { font-size: 16px !important; } /* Bloqueio global de seleção de texto na interface */
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  font-size: 16px !important;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+@media (pointer: coarse) {
+  button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Bloqueio global de seleção de texto na interface */
 body, div, p, span, h1, h2, h3, h4, h5, h6, table, th, td, card, header, nav, section, aside, button, label {
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -96,9 +138,4 @@ input, textarea, select, [contenteditable="true"], .allow-select {
   .bg-dark-900\/60, .bg-dark-800\/60 {
     background: #f9f9f9 !important;
   }
-}
-
-
-.auth-screen input {
-    font-size: 16px;
 }

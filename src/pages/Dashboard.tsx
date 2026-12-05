@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { coreStore, Item, StockMovement } from "../services/api.js";
-import { Card, Badge, Modal, Skeleton, MetricSquareCard } from "../components/UI.js";
+import { Card, Badge, Modal, Skeleton, MetricSquareCard, Attribution } from "../components/UI.js";
 import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
@@ -361,6 +361,12 @@ export const Dashboard: React.FC = () => {
                   <div className="min-w-0 pr-2">
                     <span className="text-xs font-semibold text-gray-200 block truncate">{item.name}</span>
                     <span className="text-[10px] text-gray-500 font-mono">{item.code} &bull; Qtd: {item.quantity} {item.unit}</span>
+                    <Attribution
+                      createdByName={item.createdByName}
+                      createdAt={item.createdAt}
+                      updatedByName={item.updatedByName}
+                      updatedAt={item.updatedAt}
+                    />
                   </div>
                   <Badge status={item.status} />
                 </div>
@@ -384,6 +390,9 @@ export const Dashboard: React.FC = () => {
                   <div className="min-w-0 pr-2">
                     <span className="text-xs font-semibold text-gray-200 block truncate">{mov.itemName}</span>
                     <span className="text-[10px] text-gray-500 block truncate">Motivo: {mov.reason}</span>
+                    <span className="text-[10px] text-gray-500 block truncate">
+                      Por {mov.userName || "Usuário desconhecido"} · {new Date(mov.createdAt).toLocaleString("pt-BR")}
+                    </span>
                   </div>
                   <div className="text-right shrink-0">
                     <span className={`text-xs font-bold block font-mono ${mov.type === 'ENTRADA' ? 'text-green-400' : mov.type === 'SAIDA' ? 'text-red-400' : 'text-yellow-400'}`}>

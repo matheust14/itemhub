@@ -9,7 +9,7 @@ backend próprio (o Express + SQLite da versão antiga não roda na Vercel).
 | Área | Antes | Agora |
 | --- | --- | --- |
 | Dados (itens, movimentações, categorias, estantes, notificações, auditoria, histórico da calculadora) | Firestore + API REST (SQLite) | **Tudo no Firestore** (`src/services/api.ts`) |
-| Papel do usuário (USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | **Custom claims** do Firebase (`npm run admin:promote`) |
+| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | **Custom claims** do Firebase (`npm run admin:promote`) |
 | Login Google | plugin nativo Capacitor | Popup no navegador (redirect opcional no celular) |
 | Plataforma | Android via Capacitor | Somente web (Capacitor removido) |
 | Layout | CSS puro | **`useDevice()`** escolhe sidebar (PC) ou menu + barra inferior (celular) |
@@ -41,29 +41,53 @@ const { type, isMobile, isTablet, isDesktop, isCompact, isTouch, isPortrait, isS
 3. **Authentication → Settings → Authorized domains**: adicione o domínio da Vercel
    (`seu-projeto.vercel.app`) e seu domínio próprio, se houver.
 4. **Firestore** e **Storage**: crie se ainda não existirem.
-5. Publique as regras e índices (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
+5. Publique regras, índices e Storage (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes,storage
    ```
 6. *(Recomendado)* **App Check**: registre o app web com reCAPTCHA v3, copie a chave de site para
    `VITE_FIREBASE_APPCHECK_SITE_KEY` e só depois ative a aplicação (enforcement) no console.
 
-## 2. Primeiro acesso: administrador e dados iniciais
+## 2. Papéis, autoria e primeiro administrador
 
-Crie uma conta no site e confirme o e-mail. Depois, com uma chave de service account
-(Console → Configurações do projeto → Contas de serviço → Gerar nova chave privada; **nunca** commite
-esse arquivo):
+Os registros de itens, movimentações, categorias e estantes são compartilhados entre todas as
+contas verificadas. O histórico da calculadora continua privado por usuário. A autoria das
+publicações e alterações é registrada com UID e nome; a tela de auditoria detalha as ações
+administrativas.
 
-```bash
-npm install
-export GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json
+| Papel | Permissões |
+| --- | --- |
+| `VIEWER` | Consulta os dados compartilhados |
+| `USER` | Cria e edita itens, registra movimentações |
+| `MODERATOR` | Também exclui itens e gerencia categorias/estantes |
+| `ADMIN` | Também administra usuários, consulta auditoria e redefine dados |
+| `SUPER_ADMIN` | Pode conceder/rebaixar papéis de administrador e remover contas; não pode ser bloqueado ou removido pelas APIs |
 
-ADMIN_EMAIL=voce@exemplo.com ADMIN_ROLE=ADMIN npm run admin:promote   # papel de administrador
-npm run seed:taxonomy                                                  # categorias e estantes iniciais
+Crie uma conta no site e confirme o e-mail. Para conceder o primeiro papel `SUPER_ADMIN` (ou
+`ADMIN`), use uma credencial Firebase Admin privada e o e-mail da conta:
+
+```powershell
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\caminho\seguro\serviceAccount.json"
+$env:ADMIN_EMAIL = "voce@exemplo.com"
+$env:ADMIN_ROLE = "SUPER_ADMIN"
+npm run admin:promote
 ```
 
-Saia e entre de novo no site para o novo papel valer. `ADMIN_ROLE=MODERATOR` dá permissão para
-editar categorias e estantes sem ser administrador.
+```bash
+npm run seed:taxonomy
+```
+
+Nunca salve nem commite a chave JSON. Saia e entre novamente no site para receber o custom claim.
+`ADMIN_ROLE` aceita `VIEWER`, `USER`, `MODERATOR`, `ADMIN` ou `SUPER_ADMIN`.
+
+Depois de ativar as permissões e publicar as regras, preencha autoria histórica sem sobrescrever
+campos existentes:
+
+```powershell
+npm run data:backfill-authors
+```
+
+O comando usa a mesma credencial Firebase Admin e pode levar alguns minutos em bancos grandes.
 
 > Itens que já estão no Firestore continuam funcionando. Para trazer itens do SQLite antigo, use o
 > script `migrate-items-to-firestore` do projeto original. Categorias/estantes antigas do SQLite não
@@ -85,6 +109,9 @@ npm run dev                  # http://localhost:3000
    segurança (CSP, HSTS...) e cache de `/assets`.
 3. **Settings → Environment Variables**: cadastre as variáveis do `.env.example`
    (`VITE_FIREBASE_*` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para *Production* e *Preview*.
+   Para habilitar `/api/set-role`, `/api/set-blocked` e `/api/remove-user`, cadastre também
+   `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada de ambiente da Vercel: cole o JSON
+   completo da service account, sem prefixo `VITE_`. Restrinja o acesso a essa credencial.
 4. Faça o deploy. Domínios de *preview* (`*-git-*.vercel.app`) também precisam estar em
    *Authorized domains* para o login funcionar neles.
 
@@ -108,25 +135,17 @@ autenticação for o mesmo do site. Para isso:
 
 ## Estrutura dos dados no Firestore
 
-`items`, `stockMovements`, `categories`, `locations`, `notifications`, `auditLogs` e
-`users/{uid}/calculatorHistory`. Permissões em `firestore.rules`:
-leitura para contas autenticadas, verificadas e não bloqueadas; escrita em categorias/estantes só para MODERATOR+; logs de auditoria só
-para administradores; histórico da calculadora só do próprio usuário.
+`items`, `stockMovements`, `categories`, `locations`, `notifications`, `auditLogs`,
+`users/{uid}` e `users/{uid}/calculatorHistory`. As regras em `firestore.rules` são a fonte de
+autorização: itens e movimentações são compartilhados; categorias/estantes só podem ser alteradas
+por `MODERATOR+`; auditoria e administração de usuários são restritas; histórico da calculadora só
+é acessível pelo próprio usuário.
 
 ## Observações
 
-- "Configurações → Redefinir sistema" agora apaga os dados direto no Firestore e exige administrador.
-  As regras permitem que administradores apaguem `stockMovements` (antes era imutável) por causa
-  dessa função; remova o `delete: if isAdmin()` dessa coleção se preferir manter o histórico intocável.
-- Os testes de regras (`npm run test:security:rules`) cobrem `items`, `stockMovements` e Storage;
-  as coleções novas ainda não têm testes.
-
-
-## Compartilhamento e autoria dos dados
-
-- Itens, categorias, estantes, movimentações de estoque e notificações são compartilhados entre as contas do mesmo projeto Firebase. Qualquer conta autenticada, com e-mail verificado e não bloqueada pode lê-los; eles não são públicos anonimamente, mas não são separados por usuário.
-- Imagens de itens também podem ser lidas por essas contas. O envio e a exclusão ficam restritos à conta proprietária da pasta no Storage.
-  - As regras limitam as alterações: itens podem ser editados pelo criador ou por administrador; categorias e estantes, por MODERATOR, ADMIN ou SUPER_ADMIN; movimentações de estoque, pelo criador do item ou por administrador.
-    - O histórico da calculadora (`users/{uid}/calculatorHistory`) é privado por conta.
-      - O app tenta registrar criação, edição e exclusão de itens/categorias/estantes e movimentações de estoque em `auditLogs`. O registro contém UID da conta, nome de perfil (ou e-mail), data, ação, entidade e detalhes. Administradores consultam esses registros em `/admin/logs`; o nome de perfil não comprova a identidade civil da pessoa.
-        - A gravação da auditoria é assíncrona: se ela falhar, a alteração principal ainda pode ser concluída. Alterações antigas só podem ser atribuídas se houver um registro correspondente.
+- "Configurações → Redefinir sistema" apaga dados compartilhados direto no Firestore e exige
+  administrador. A ação pede confirmação textual e preserva os registros de auditoria.
+- As regras permitem que administradores apaguem `stockMovements` para suportar redefinição; remova
+  `allow delete: if isAdmin()` dessa coleção se o histórico precisar ser imutável.
+- Execute `npm run test:security:rules` para testar regras de itens, taxonomias, movimentações,
+  perfis, auditoria e Storage com os emuladores Firebase. Requer Java instalado.

@@ -22,7 +22,8 @@ import {
   X,
   User,
   Settings as SettingsIcon,
-  ArrowLeft
+  ArrowLeft,
+  Users
 } from "lucide-react";
 
 interface DashboardLayoutProps {
@@ -136,6 +137,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   ];
 
   const adminItems = [
+    { label: "Usuários e permissões", path: "/admin/users", icon: Users },
     { label: "Auditoria & Logs", path: "/admin/logs", icon: ShieldAlert },
   ];
 
@@ -148,6 +150,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     if (location.pathname === "/calculator") return "Calculadora / Auxiliar";
     if (location.pathname === "/reports") return "Relatórios / Inventário PDF";
     if (location.pathname === "/admin/logs") return "Administração / Registros do Sistema";
+    if (location.pathname === "/admin/users") return "Administração / Usuários e Permissões";
     if (location.pathname === "/profile") return "Usuário / Perfil";
     if (location.pathname === "/settings") return "Configurações / Opções";
     return "ItemHub / Detalhes";
