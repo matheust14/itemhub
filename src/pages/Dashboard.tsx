@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { coreStore, Item, StockMovement } from "../services/api.js";
 import { Card, Badge, Modal, Skeleton, MetricSquareCard } from "../components/UI.js";
-import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText } from "lucide-react";
+import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
+import { subscribeAllItems, subscribeRecentStockMovements } from "../services/items.js";
 import {
   BarChart,
   Bar,
@@ -18,6 +19,9 @@ import {
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [allItems, setAllItems] = useState<Item[]>([]);
   const [metrics, setMetrics] = useState({
     totalItems: 0,
     disponivel: 0,
@@ -37,31 +41,36 @@ export const Dashboard: React.FC = () => {
   const [filteredItems, setFilteredItems] = useState<Item[]>([]);
 
   useEffect(() => {
-    async function loadData() {
-      setLoading(true);
-      await coreStore.refreshAll();
-      const items = coreStore.getItems();
-      const movs = coreStore.getMovements();
-      const cats = coreStore.getCategories();
-      const locs = coreStore.getLocations();
+    setLoading(true);
+    setLoadError("");
+    const pending = new Set(["items", "movements", "categories", "locations"]);
+    const markReady = (key: string) => {
+      pending.delete(key);
+      if (pending.size === 0) setLoading(false);
+    };
+    const handleError = (key: string, error: Error) => {
+      console.error(`Falha ao sincronizar ${key} no painel:`, error);
+      setLoadError("Não foi possível sincronizar os dados do painel. Verifique a conexão e tente novamente.");
+      markReady(key);
+    };
 
+    const unsubscribeItems = subscribeAllItems((items) => {
+      setAllItems(items);
       const totalItems = items.length;
       const disponivel = items.filter(i => i.status === "DISPONIVEL").length;
       const estoqueBaixo = items.filter(i => i.status === "ESTOQUE_BAIXO").length;
       const indisponivel = items.filter(i => i.status === "INDISPONIVEL").length;
       const totalStockQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
 
-      setMetrics({
+      setMetrics((current) => ({
+        ...current,
         totalItems,
         disponivel,
         estoqueBaixo,
         indisponivel,
-        totalStockQuantity,
-        totalCategories: cats.length,
-        totalLocations: locs.length
-      });
+        totalStockQuantity
+      }));
       setRecentItems(items.slice(0, 4));
-      setRecentMovements(movs.slice(0, 4));
 
       const data = items.map(item => ({
         name: item.name.length > 12 ? item.name.substring(0, 10) + '...' : item.name,
@@ -70,13 +79,37 @@ export const Dashboard: React.FC = () => {
       })).sort((a, b) => b.quantidade - a.quantidade).slice(0, 7);
 
       setChartData(data);
-      setLoading(false);
-    }
-    loadData();
-  }, []);
+      markReady("items");
+    }, (error) => handleError("publicações", error));
+    const unsubscribeMovements = subscribeRecentStockMovements(
+      setRecentMovements,
+      (error) => handleError("movimentações", error)
+    );
+    const unsubscribeCategories = coreStore.subscribeTaxonomyCount(
+      "categories",
+      (count) => {
+        setMetrics((current) => ({ ...current, totalCategories: count }));
+        markReady("categories");
+      },
+      (error) => handleError("categorias", error)
+    );
+    const unsubscribeLocations = coreStore.subscribeTaxonomyCount(
+      "locations",
+      (count) => {
+        setMetrics((current) => ({ ...current, totalLocations: count }));
+        markReady("locations");
+      },
+      (error) => handleError("estantes", error)
+    );
+    return () => {
+      unsubscribeItems();
+      unsubscribeMovements();
+      unsubscribeCategories();
+      unsubscribeLocations();
+    };
+  }, [refreshKey]);
 
   const handleCardClick = (status: string | 'TOTAL') => {
-    const allItems = coreStore.getItems();
     let filtered: Item[] = [];
     let title = "";
 
@@ -97,6 +130,22 @@ export const Dashboard: React.FC = () => {
 
   const COLORS = ['#0066FF', '#00E0FF', '#34A853', '#FBBC05', '#EA4335', '#A855F7', '#EC4899'];
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
+
+  if (loadError) {
+    return (
+      <Card className="p-6 text-center">
+        <p className="text-sm text-red-300">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => setRefreshKey((current) => current + 1)}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white"
+        >
+          <RefreshCw className="h-4 w-4" />
+          Tentar novamente
+        </button>
+      </Card>
+    );
+  }
 
   const total = metrics.totalItems || 1;
   const pctDisponivel = Math.round((metrics.disponivel / total) * 100);
