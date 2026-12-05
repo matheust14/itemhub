@@ -16,7 +16,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Bloqueio global de seleção de texto na interface */
+input, textarea, select, [contenteditable="true"] { font-size: 16px !important; } /* Bloqueio global de seleção de texto na interface */
 body, div, p, span, h1, h2, h3, h4, h5, h6, table, th, td, card, header, nav, section, aside, button, label {
   -webkit-user-select: none;
   -moz-user-select: none;
