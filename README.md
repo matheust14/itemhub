@@ -110,7 +110,7 @@ autenticação for o mesmo do site. Para isso:
 
 `items`, `stockMovements`, `categories`, `locations`, `notifications`, `auditLogs` e
 `users/{uid}/calculatorHistory`. Permissões em `firestore.rules`:
-leitura para usuários verificados; categorias/estantes só para MODERATOR+; logs de auditoria só
+leitura para contas autenticadas, verificadas e não bloqueadas; escrita em categorias/estantes só para MODERATOR+; logs de auditoria só
 para administradores; histórico da calculadora só do próprio usuário.
 
 ## Observações
@@ -120,3 +120,13 @@ para administradores; histórico da calculadora só do próprio usuário.
   dessa função; remova o `delete: if isAdmin()` dessa coleção se preferir manter o histórico intocável.
 - Os testes de regras (`npm run test:security:rules`) cobrem `items`, `stockMovements` e Storage;
   as coleções novas ainda não têm testes.
+
+
+## Compartilhamento e autoria dos dados
+
+- Itens, categorias, estantes, movimentações de estoque e notificações são compartilhados entre as contas do mesmo projeto Firebase. Qualquer conta autenticada, com e-mail verificado e não bloqueada pode lê-los; eles não são públicos anonimamente, mas não são separados por usuário.
+- Imagens de itens também podem ser lidas por essas contas. O envio e a exclusão ficam restritos à conta proprietária da pasta no Storage.
+  - As regras limitam as alterações: itens podem ser editados pelo criador ou por administrador; categorias e estantes, por MODERATOR, ADMIN ou SUPER_ADMIN; movimentações de estoque, pelo criador do item ou por administrador.
+    - O histórico da calculadora (`users/{uid}/calculatorHistory`) é privado por conta.
+      - O app tenta registrar criação, edição e exclusão de itens/categorias/estantes e movimentações de estoque em `auditLogs`. O registro contém UID da conta, nome de perfil (ou e-mail), data, ação, entidade e detalhes. Administradores consultam esses registros em `/admin/logs`; o nome de perfil não comprova a identidade civil da pessoa.
+        - A gravação da auditoria é assíncrona: se ela falhar, a alteração principal ainda pode ser concluída. Alterações antigas só podem ser atribuídas se houver um registro correspondente.
