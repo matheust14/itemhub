@@ -1,0 +1,19 @@
+{
+  "name": "ItemHub",
+  "short_name": "ItemHub",
+  "lang": "pt-BR",
+  "description": "Gerenciamento de itens, estoque e calculadora científica.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050812",
+  "theme_color": "#050812",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

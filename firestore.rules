@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.get('blocked', false) != true;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.get('admin', false) == true
+        && (request.auth.token.get('role', '') == 'ADMIN'
+          || request.auth.token.get('role', '') == 'SUPER_ADMIN');
+    }
+
+    function isEditor() {
+      return signedIn()
+        && request.auth.token.get('role', '') in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    }
+
+    function ownsExistingItem() {
+      return signedIn()
+        && resource.data.criadoPor == request.auth.uid;
+    }
+
+    function validItem(data) {
+      return data.keys().hasAll([
+          'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
+          'localizacao', 'localizacaoId', 'preco', 'quantidade',
+          'quantidadeMinima', 'unidade', 'fornecedor', 'code', 'status',
+          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm'
+        ])
+        && data.keys().hasOnly([
+          'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
+          'localizacao', 'localizacaoId', 'preco', 'quantidade',
+          'quantidadeMinima', 'unidade', 'fornecedor', 'code', 'status',
+          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm'
+        ])
+        && data.nome is string
+        && data.nome.size() > 0
+        && data.nome.size() <= 160
+        && data.nomeNormalizado is string
+        && data.nomeNormalizado.size() <= 160
+        && data.descricao is string
+        && data.descricao.size() <= 4000
+        && data.categoria is string
+        && data.categoria.size() <= 100
+        && data.categoriaId is string
+        && data.localizacao is string
+        && data.localizacaoId is string
+        && data.code is string
+        && data.code.size() > 0
+        && data.code.size() <= 80
+        && data.unidade is string
+        && data.unidade.size() <= 40
+        && data.fornecedor is string
+        && data.fornecedor.size() <= 160
+        && (data.preco == null || data.preco is number)
+        && data.quantidade is int
+        && data.quantidade <= 1000000000
+        && data.quantidadeMinima is int
+        && data.quantidadeMinima <= 1000000000
+        && data.status in ['DISPONIVEL', 'ESTOQUE_BAIXO', 'INDISPONIVEL', 'INATIVO']
+        && (data.imagemUrl == null
+          || (data.imagemUrl is string
+            && data.imagemUrl.matches('https://firebasestorage.googleapis.com/.*')))
+        && data.quantidade >= 0
+        && data.quantidadeMinima >= 0
+        && data.criadoPor is string
+        && data.criadoEm is timestamp
+        && data.atualizadoEm is timestamp
+        && (data.preco == null || (data.preco is number && data.preco >= 0));
+    }
+
+    match /items/{itemId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validItem(request.resource.data)
+        && request.resource.data.criadoPor == request.auth.uid;
+      allow update: if signedIn()
+        && validItem(request.resource.data)
+        && (ownsExistingItem() || isAdmin())
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if ownsExistingItem() || isAdmin();
+    }
+
+    match /stockMovements/{movementId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'itemId', 'itemName', 'quantity', 'prevQuantity', 'nextQuantity',
+          'type', 'reason', 'criadoPor', 'userName', 'criadoEm'
+        ])
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.itemId is string
+        && request.resource.data.itemName is string
+        && request.resource.data.itemName.size() <= 160
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity > 0
+        && request.resource.data.quantity <= 1000000000
+        && request.resource.data.prevQuantity is int
+        && request.resource.data.nextQuantity is int
+        && request.resource.data.nextQuantity >= 0
+        && request.resource.data.type in ['ENTRADA', 'SAIDA', 'AJUSTE']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() <= 160
+        && request.resource.data.criadoEm is timestamp
+        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
+        && (get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.criadoPor == request.auth.uid
+          || isAdmin());
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Categorias e estantes (antes na API REST) ----
+    function validName(data) {
+      return data.keys().hasOnly(['nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm'])
+        && data.keys().hasAll(['nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm'])
+        && data.nome is string
+        && data.nome.size() > 0
+        && data.nome.size() <= 100
+        && data.nomeNormalizado is string
+        && data.nomeNormalizado.size() <= 100
+        && data.criadoPor is string
+        && data.criadoEm is timestamp
+        && data.atualizadoEm is timestamp;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if signedIn();
+      allow create: if isEditor()
+        && validName(request.resource.data)
+        && request.resource.data.criadoPor == request.auth.uid;
+      allow update: if isEditor()
+        && validName(request.resource.data)
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if isEditor();
+    }
+
+    match /locations/{locationId} {
+      allow read: if signedIn();
+      allow create: if isEditor()
+        && validName(request.resource.data)
+        && request.resource.data.criadoPor == request.auth.uid;
+      allow update: if isEditor()
+        && validName(request.resource.data)
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if isEditor();
+    }
+
+    // ---- Notificações (alertas de estoque) ----
+    match /notifications/{notificationId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 400
+        && request.resource.data.type in ['INFO', 'WARNING', 'CRITICAL']
+        && request.resource.data.isRead == false
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm is timestamp;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead is bool;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Trilha de auditoria: qualquer usuário grava, só admin lê/apaga ----
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'action', 'entity', 'details', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['userId', 'userName', 'action', 'entity', 'details', 'criadoEm'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() <= 160
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 60
+        && request.resource.data.entity is string
+        && request.resource.data.entity.size() <= 60
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 500
+        && request.resource.data.criadoEm is timestamp;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Histórico da calculadora: privado de cada usuário ----
+    match /users/{userId}/calculatorHistory/{entryId} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['operation', 'inputs', 'result', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['operation', 'inputs', 'result', 'criadoEm'])
+        && request.resource.data.operation is string
+        && request.resource.data.operation.size() <= 80
+        && request.resource.data.inputs is string
+        && request.resource.data.inputs.size() <= 300
+        && request.resource.data.result is string
+        && request.resource.data.result.size() <= 120
+        && request.resource.data.criadoEm is timestamp;
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
