@@ -239,6 +239,18 @@ class ItemHubStore {
     );
   }
 
+  public subscribeTaxonomyCount(
+    kind: TaxonomyKind,
+    onCount: (count: number) => void,
+    onError: (error: Error) => void
+  ): Unsubscribe {
+    return onSnapshot(
+      collection(db, kind),
+      (snapshot) => onCount(snapshot.size),
+      onError
+    );
+  }
+
   public async refreshCalcHistory() {
     const user = auth.currentUser;
     if (!user) return;
