@@ -5,11 +5,18 @@ service firebase.storage {
       function signedIn() {
         return request.auth != null
           && request.auth.token.email_verified == true
+          && request.auth.token.get('approved', false) == true
           && request.auth.token.get('blocked', false) != true;
       }
 
+      function canEdit() {
+        return signedIn()
+          && request.auth.token.get('role', 'USER')
+            in ['USER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+      }
+
       allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow create, update: if canEdit()
         && request.auth.uid == userId
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');

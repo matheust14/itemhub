@@ -2,43 +2,96 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+:root {
+  color-scheme: dark;
+  --itemhub-bg: #050812;
+  --itemhub-panel: #08111f;
+  --itemhub-primary: #0066ff;
+  --itemhub-text: #ffffff;
+  --itemhub-focus: #00e0ff;
 }
 
 body {
   margin: 0;
   font-family: 'Inter', sans-serif;
-  background-color: #050812;
-  color: #ffffff;
+  background-color: var(--itemhub-bg);
+  color: var(--itemhub-text);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.auth-screen input {
-  font-size: 16px;
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  font-size: 16px !important;
 }
 
-/* Bloqueio global de seleção de texto na interface */
-body, div, p, span, h1, h2, h3, h4, h5, h6, table, th, td, card, header, nav, section, aside, button, label {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
 }
 
-/* Exceções obrigatórias para campos de formulários: Permitir digitação, seleção e cópia livre */
-input, textarea, select, [contenteditable="true"], .allow-select {
-  -webkit-user-select: text !important;
-  -moz-user-select: text !important;
-  -ms-user-select: text !important;
-  user-select: text !important;
+button,
+a,
+input,
+textarea,
+select {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 0.18s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+@media (pointer: coarse) {
+  button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  nav a,
+  a[role="button"] {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+main {
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  scroll-margin-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Custom continuous focus ring and scrolls */
 *:focus-visible {
-  outline: 2px solid #0066FF;
+  outline: 2px solid var(--itemhub-focus);
   outline-offset: 2px;
 }
 

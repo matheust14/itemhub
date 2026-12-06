@@ -58,7 +58,7 @@ export const Login: React.FC = () => {
     setError("");
     try {
       await action();
-      showToast("Sessão iniciada com sucesso!", "success");
+      showToast("Login confirmado. Verificando seu acesso...", "info");
       navigate("/", { replace: true });
     } catch (authError) {
       const message = getAuthErrorMessage(authError);

@@ -9,7 +9,7 @@ backend próprio (o Express + SQLite da versão antiga não roda na Vercel).
 | Área | Antes | Agora |
 | --- | --- | --- |
 | Dados (itens, movimentações, categorias, estantes, notificações, auditoria, histórico da calculadora) | Firestore + API REST (SQLite) | **Tudo no Firestore** (`src/services/api.ts`) |
-| Papel do usuário (USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | **Custom claims** do Firebase (`npm run admin:promote`) |
+| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | **Custom claims** do Firebase (`npm run admin:promote`) |
 | Login Google | plugin nativo Capacitor | Popup no navegador (redirect opcional no celular) |
 | Plataforma | Android via Capacitor | Somente web (Capacitor removido) |
 | Layout | CSS puro | **`useDevice()`** escolhe sidebar (PC) ou menu + barra inferior (celular) |
@@ -34,36 +34,147 @@ const { type, isMobile, isTablet, isDesktop, isCompact, isTouch, isPortrait, isS
 - Onde já é usado: `DashboardLayout` (sidebar × drawer + barra inferior), exportação de PDF
   (Web Share no celular, download no PC) e login Google.
 
+## Carregamento, tempo real e desempenho
+
+- As páginas de itens, movimentações, auditoria e usuários assinam apenas a tela atual com
+  `onSnapshot`; continuam em tempo real e usam paginação por cursor. Itens e movimentações pedem
+  até 12/50 registros por página (mais um documento para detectar a próxima página), auditoria 50
+  e usuários 20.
+- O Dashboard usa agregações de contagem/soma, além dos últimos 8 itens e 4 movimentações. As
+  agregações retornam contagens, não os documentos; o custo faturável depende dos índices e do
+  volume consultado no Firebase.
+- Categorias e estantes são referências compartilhadas e usam uma assinatura de contexto. O
+  histórico da calculadora assina somente os 50 registros mais recentes do usuário.
+- Exportações completas percorrem todas as páginas correspondentes apenas quando o usuário pede
+  CSV/PDF ou backup. Relatórios paginam 50 registros; a pesquisa por título usa prefixo no servidor.
+- O Firestore ativa cache local persistente com suporte a várias abas e recua para o cache padrão
+  quando o navegador não consegue inicializá-lo. Rotas são carregadas sob demanda; Firebase,
+  gráficos e PDF ficam em chunks separados. A busca global pode ser aberta pelo botão de busca ou
+  com `Ctrl+K` / `Cmd+K`.
+
+### Medição desta build e leituras
+
+| Medida | Antes | Depois |
+| --- | ---: | ---: |
+| Bytes dos assets em `dist/assets/` | 2.653.760 bytes | 2.670.764 bytes |
+| Variação | — | +17.004 bytes (+0,64%) |
+| Consultas de itens/movimentações por atualização | `refreshAll` lia coleções operacionais completas (dependia do tamanho dos dados) | assinaturas limitadas e páginas por cursor |
+
+O tamanho é a soma dos arquivos em `dist/assets/` após `npm run build` (sem `index.html`); os bytes
+comprimidos variaram por arquivo e podem ser conferidos no relatório do Vite. Os números de leituras abaixo
+descrevem o limite de documentos nas consultas iniciais atuais, não uma medição de cobrança: o
+projeto não tem telemetria de leituras ligada ao Firebase de produção. Cache pode reduzir leituras
+de rede e cada atualização de documento em um listener pode gerar leitura adicional.
+
+| Tela | Documentos observados/carregados por consulta inicial |
+| --- | ---: |
+| Dashboard | 8 itens + 4 movimentações; quatro consultas agregadas |
+| Publicações | até 13 itens por página |
+| Detalhes | 1 item + até 50 movimentações |
+| Movimentações | até 51 por página |
+| Auditoria | até 51 por página + consultas agregadas para os contadores |
+| Usuários | até 21 por página |
+| Calculadora | até 50 registros do próprio usuário |
+| Categorias/estantes e notificações | até 100 notificações; categorias e estantes seguem o tamanho dessas coleções de referência |
+| Relatórios/exportação | até 51 por página; exportar percorre todos os resultados filtrados sob demanda |
+
+Para comparar leituras faturadas antes/depois com precisão, registre a telemetria de uso do
+Firestore no projeto, teste as mesmas telas e filtros com a mesma base e separe leituras de
+documentos das consultas agregadas e das atualizações em tempo real.
+
 ## 1. Configurar o Firebase
 
 1. No [Console do Firebase](https://console.firebase.google.com), use o projeto atual.
 2. **Authentication → Sign-in method**: ative *E-mail/senha* e *Google*.
 3. **Authentication → Settings → Authorized domains**: adicione o domínio da Vercel
    (`seu-projeto.vercel.app`) e seu domínio próprio, se houver.
-4. **Firestore** e **Storage**: crie se ainda não existirem.
-5. Publique as regras e índices (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
+4. **Firestore** e **Storage**: crie se ainda não existirem. Na primeira configuração do Storage,
+   abra *Storage* no Console, clique em **Get started** e conclua a criação do bucket antes do deploy.
+5. Antes de publicar regras que exigem `approved: true`, execute o backfill descrito em
+   [Migração de dados existentes](#migração-de-dados-existentes); isso evita bloquear contas atuais.
+6. Publique regras, índices e Storage (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes,storage
    ```
-6. *(Recomendado)* **App Check**: registre o app web com reCAPTCHA v3, copie a chave de site para
+   Se o Firestore já foi publicado e o comando falhar apenas porque o bucket não foi inicializado,
+   conclua o passo anterior e publique as regras de Storage com `firebase deploy --only storage`.
+7. *(Recomendado)* **App Check**: registre o app web com reCAPTCHA v3, copie a chave de site para
    `VITE_FIREBASE_APPCHECK_SITE_KEY` e só depois ative a aplicação (enforcement) no console.
 
-## 2. Primeiro acesso: administrador e dados iniciais
+## 2. Papéis, autoria e primeiro administrador
 
-Crie uma conta no site e confirme o e-mail. Depois, com uma chave de service account
-(Console → Configurações do projeto → Contas de serviço → Gerar nova chave privada; **nunca** commite
-esse arquivo):
+Os registros de itens, movimentações, categorias e estantes são compartilhados entre todas as
+contas verificadas. O histórico da calculadora continua privado por usuário. A autoria das
+publicações e alterações é registrada com UID e nome; a tela de auditoria detalha as ações
+administrativas.
 
-```bash
-npm install
-export GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json
+| Papel | Permissões |
+| --- | --- |
+| Papel | Itens | Movimentações | Categorias/estantes | Usuários/auditoria |
+| --- | --- | --- | --- | --- |
+| `VIEWER` | Lê | Lê | Lê | Sem acesso administrativo |
+| `USER` | Cria/edita | Registra; não edita/exclui histórico | Lê | Sem acesso administrativo |
+| `MODERATOR` | Cria/edita/exclui | Registra; não edita/exclui histórico | Gerencia | Sem acesso administrativo |
+| `ADMIN` | Tudo de MODERATOR | Registra; pode limpar histórico no reset | Tudo de MODERATOR | Administra usuários abaixo de ADMIN e lê auditoria |
+| `SUPER_ADMIN` | Tudo de ADMIN | Tudo de ADMIN | Tudo de ADMIN | Gerencia administradores; pode apagar logs e remover acesso |
 
-ADMIN_EMAIL=voce@exemplo.com ADMIN_ROLE=ADMIN npm run admin:promote   # papel de administrador
-npm run seed:taxonomy                                                  # categorias e estantes iniciais
+Somente `SUPER_ADMIN` pode promover/rebaixar `ADMIN`/`SUPER_ADMIN`; não pode alterar o próprio
+papel, bloquear/remover a si mesmo ou desativar o último `SUPER_ADMIN`.
+
+As alterações de papel e estado de acesso são feitas pelas APIs administrativas, que validam os
+custom claims e recusam alterações em contas `SUPER_ADMIN`. Assim, as operações disponíveis no
+aplicativo preservam ao menos um `SUPER_ADMIN`; as regras do Firestore, isoladamente, não conseguem
+contar administradores em toda a coleção nem proteger contra alterações feitas diretamente pelo
+Firebase Admin SDK ou pelo Console.
+
+### Aprovação de novos acessos
+
+Novas contas de e-mail/senha só solicitam acesso depois da confirmação do endereço; quem entra antes
+da confirmação é encaminhado a `/verify-email`. O primeiro acesso via Google cria a solicitação
+diretamente. Até uma decisão administrativa, a pessoa fica em `/pending` e não recebe acesso a itens,
+taxonomias, movimentações, notificações, auditoria ou
+Storage. A autorização é o custom claim `approved: true`; as regras não consultam `users/{uid}` em
+cada operação. O perfil próprio e a própria solicitação continuam legíveis para que a pessoa veja
+seu estado, motivo de rejeição e data do pedido.
+
+`users/{uid}` espelha `status` (`PENDING`, `APPROVED`, `REJECTED` ou `BLOCKED`), `role`,
+`requestedAt`, `decidedAt`, `decidedBy`, `decidedByName`, `rejectionReason`, `provider` e
+`ultimoAcessoEm`. `accessRequests/{uid}` mantém uma solicitação por UID, número de tentativas e
+metadados da decisão. Um pedido rejeitado pode ser reenviado após 24 horas, até três tentativas.
+Somente o servidor altera a decisão; `ADMIN` pode aprovar até `MODERATOR`, e apenas
+`SUPER_ADMIN` pode conceder `ADMIN` ou `SUPER_ADMIN`.
+
+Os endpoints `/api/request-access`, `/api/approve-access` e `/api/reject-access` validam o ID
+token com Firebase Admin. Decisões atualizam a solicitação, o perfil e a auditoria em transação e
+aplicam `approved`/`role` aos custom claims. Rejeições também revogam refresh tokens. A tela
+`/admin/approvals` recebe pedidos pendentes em tempo real; notificações administrativas usam
+`audience: "ADMIN"` e não são consultáveis por outros papéis.
+
+Crie uma conta no site e confirme o e-mail. Para conceder o primeiro papel `SUPER_ADMIN` (ou
+`ADMIN`), use uma credencial Firebase Admin privada e o e-mail da conta:
+
+```powershell
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\caminho\seguro\serviceAccount.json"
+$env:ADMIN_EMAIL = "voce@exemplo.com"
+$env:ADMIN_ROLE = "SUPER_ADMIN"
+npm run admin:promote
 ```
 
-Saia e entre de novo no site para o novo papel valer. `ADMIN_ROLE=MODERATOR` dá permissão para
-editar categorias e estantes sem ser administrador.
+```bash
+npm run seed:taxonomy
+```
+
+Nunca salve nem commite a chave JSON. Saia e entre novamente no site para receber o custom claim.
+`ADMIN_ROLE` aceita `VIEWER`, `USER`, `MODERATOR`, `ADMIN` ou `SUPER_ADMIN`.
+
+Depois de ativar as permissões e publicar as regras, preencha autoria histórica sem sobrescrever
+campos existentes:
+
+```powershell
+npm run data:backfill-authors
+```
+
+O comando usa a mesma credencial Firebase Admin e pode levar alguns minutos em bancos grandes.
 
 > Itens que já estão no Firestore continuam funcionando. Para trazer itens do SQLite antigo, use o
 > script `migrate-items-to-firestore` do projeto original. Categorias/estantes antigas do SQLite não
@@ -85,6 +196,16 @@ npm run dev                  # http://localhost:3000
    segurança (CSP, HSTS...) e cache de `/assets`.
 3. **Settings → Environment Variables**: cadastre as variáveis do `.env.example`
    (`VITE_FIREBASE_*` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para *Production* e *Preview*.
+   Para habilitar `/api/request-access`, `/api/approve-access`, `/api/reject-access`,
+   `/api/set-role`, `/api/set-blocked`, `/api/remove-user` e `/api/clear-audit-logs`, cadastre também
+   `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada de ambiente da Vercel: cole o JSON
+   completo da service account, sem prefixo `VITE_`. Restrinja o acesso a essa credencial. As APIs
+   aceitam apenas `POST`, validam o ID token do chamador e sua permissão antes de alterar custom
+   claims e `users/{uid}`. Decisões de acesso gravam auditoria; rejeições revogam refresh tokens.
+   `/api/set-role` altera papel; `/api/set-blocked` bloqueia/desbloqueia; `/api/remove-user` revoga
+   acesso, exclui a conta de Authentication e preserva o perfil inativo e a auditoria;
+   `/api/clear-audit-logs` só permite SUPER_ADMIN e preserva um registro da limpeza. O rewrite do
+   React Router exclui `/api/*`.
 4. Faça o deploy. Domínios de *preview* (`*-git-*.vercel.app`) também precisam estar em
    *Authorized domains* para o login funcionar neles.
 
@@ -108,15 +229,80 @@ autenticação for o mesmo do site. Para isso:
 
 ## Estrutura dos dados no Firestore
 
-`items`, `stockMovements`, `categories`, `locations`, `notifications`, `auditLogs` e
-`users/{uid}/calculatorHistory`. Permissões em `firestore.rules`:
-leitura para usuários verificados; categorias/estantes só para MODERATOR+; logs de auditoria só
-para administradores; histórico da calculadora só do próprio usuário.
+| Caminho | Conteúdo e acesso |
+| --- | --- |
+| `items/{id}` | Publicações compartilhadas; nome/código/categoria/estante, quantidade, preço, autoria e timestamps |
+| `categories/{id}`, `locations/{id}` | Taxonomia compartilhada e autoria; alteração por MODERATOR+ |
+| `stockMovements/{id}` | Histórico compartilhado, autor, tipo, motivo e quantidades antes/depois |
+| `notifications/{id}` | Notificações compartilhadas (`audience: ALL`) ou restritas a admins (`audience: ADMIN`) |
+| `users/{uid}` | Perfil, e-mail, nome, foto, papel espelhado para exibição, estado de aprovação/bloqueio, datas de solicitação/decisão e acesso recente |
+| `accessRequests/{uid}` | Solicitação por UID, provedor, estado, tentativas e decisão administrativa |
+| `users/{uid}/calculatorHistory/{id}` | Histórico privado da calculadora |
+| `auditLogs/{id}` | Eventos de auditoria em leitura somente para ADMIN+ e exclusão somente por SUPER_ADMIN |
+
+Os custom claims são a fonte da autorização de papel nas regras; `users/{uid}.role` é somente o
+espelho exibido na interface. Logs padronizados incluem `userId`, `userName`, `userRole`, `action`,
+`entity`, `entityId`, `details`, `criadoEm` e, quando aplicável, `changes` com valores anterior e
+novo limitados e sem descrição integral ou outros dados sensíveis. Os filtros de ação, entidade,
+usuário e período são aplicados no Firestore quando compatíveis; a busca textual restante é local.
+Índices compostos estão em `firestore.indexes.json`. Criação/edição/exclusão operacional e
+movimentações gravam o documento e o evento de auditoria no mesmo batch/transação; as regras
+rejeitam eventos operacionais sem a mutação correspondente. Eventos de login, exportação e reset
+continuam sendo emitidos pelo cliente após a ação correspondente.
+
+### Migração de dados existentes
+
+1. Faça backup do Firestore e confirme o projeto Firebase selecionado.
+2. Configure a service account Firebase Admin fora do navegador. Localmente, defina
+   `GOOGLE_APPLICATION_CREDENTIALS` para o caminho privado do JSON; na Vercel, cadastre
+   `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada. Nunca use o prefixo `VITE_`.
+3. Simule o backfill de acesso e revise a lista:
+   ```bash
+   npm run data:backfill-approved -- --dry-run
+   ```
+4. Antes de publicar as regras que exigem aprovação, aplique o backfill:
+   ```bash
+   npm run data:backfill-approved
+   ```
+   O script percorre usuários do Firebase Authentication, preserva os custom claims existentes,
+   define `approved: true` e cria/atualiza o perfil como `APPROVED`. Também marca notificações
+   legadas sem audiência como `ALL`, para continuarem visíveis sob as novas regras. O modo
+   `--dry-run` não grava.
+5. Promova o primeiro `SUPER_ADMIN` com `npm run admin:promote` antes de liberar cadastros novos.
+   Esse comando também marca a conta como aprovada e permite a entrada sem solicitação.
+6. Publique regras, índices e Storage e o app na Vercel:
+   ```bash
+   firebase deploy --only firestore:rules,firestore:indexes,storage
+   ```
+   O rewrite do React Router exclui `/api/*`; a service account nunca é incluída no bundle do
+   navegador. Se o Storage ainda não tiver bucket inicializado, crie-o no Console do Firebase e
+   repita `firebase deploy --only storage`.
+7. Peça a todos para sair e entrar novamente (o app força a atualização do token quando possível).
+   Teste uma conta antiga e uma conta nova antes de anunciar a migração.
+8. Execute `npm run data:backfill-authors`. O script preenche apenas campos ausentes em
+   `items`, `categories` e `locations`, usando `users` e `auditLogs` quando há dados compatíveis;
+   autoria que não existir na fonte será marcada como `Usuário desconhecido`.
+9. Valide categorias/estantes e amostras de autoria, então monitore login e operações. O backfill
+   pode ser repetido, mas deve ser executado por operador com credenciais Admin.
+
+#### Teste manual do fluxo de aprovação
+
+1. Cadastre uma conta de e-mail/senha, confirme o e-mail e entre; confirme que só `/pending` aparece.
+2. Entre como ADMIN/SUPER_ADMIN em outra sessão: confira badge, toast ao chegar um pedido novo e a
+   notificação administrativa no sino; aprove com o papel inicial `USER`.
+3. Confirme que a primeira sessão atualiza o token e entra automaticamente, sem logout/login.
+4. Repita com uma solicitação rejeitada com motivo e confira a tela de acesso negado e a opção de
+   solicitar novamente após 24 horas (até três tentativas).
+5. Faça duas decisões simultâneas em sessões administrativas; uma deve concluir e a outra mostrar
+   “Já decidido por [nome]”.
+6. Bloqueie uma conta aprovada e confira que a sessão perde acesso às telas/dados do negócio e
+   passa para a tela de bloqueio.
 
 ## Observações
 
-- "Configurações → Redefinir sistema" agora apaga os dados direto no Firestore e exige administrador.
-  As regras permitem que administradores apaguem `stockMovements` (antes era imutável) por causa
-  dessa função; remova o `delete: if isAdmin()` dessa coleção se preferir manter o histórico intocável.
-- Os testes de regras (`npm run test:security:rules`) cobrem `items`, `stockMovements` e Storage;
-  as coleções novas ainda não têm testes.
+- "Configurações → Redefinir sistema" apaga dados compartilhados direto no Firestore e exige
+  administrador. A ação pede confirmação textual e preserva os registros de auditoria.
+- As regras permitem que administradores apaguem `stockMovements` para suportar redefinição; remova
+  `allow delete: if isAdmin()` dessa coleção se o histórico precisar ser imutável.
+- Execute `npm run test:security:rules` para testar regras de itens, taxonomias, movimentações,
+  perfis, auditoria e Storage com os emuladores Firebase. Requer Java instalado.

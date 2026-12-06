@@ -4,24 +4,176 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null
         && request.auth.token.email_verified == true
+        && request.auth.token.get('approved', false) == true
         && request.auth.token.get('blocked', false) != true;
     }
 
+    function verifiedAccount() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.get('blocked', false) != true;
+    }
+
+    function role() {
+      return request.auth.token.get('role', 'USER');
+    }
+
+    function canEdit() {
+      return signedIn() && role() in ['USER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    }
+
+    function canDelete() {
+      return signedIn() && role() in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    }
+
+    function canManageTaxonomy() {
+      return signedIn() && role() in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    }
+
     function isAdmin() {
-      return signedIn()
-        && request.auth.token.get('admin', false) == true
-        && (request.auth.token.get('role', '') == 'ADMIN'
-          || request.auth.token.get('role', '') == 'SUPER_ADMIN');
+      return signedIn() && role() in ['ADMIN', 'SUPER_ADMIN'];
     }
 
-    function isEditor() {
-      return signedIn()
-        && request.auth.token.get('role', '') in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    function isSuperAdmin() {
+      return signedIn() && role() == 'SUPER_ADMIN';
     }
 
-    function ownsExistingItem() {
-      return signedIn()
-        && resource.data.criadoPor == request.auth.uid;
+    function canCreateAuditEvent(data) {
+      return (
+          data.action in ['CREATE', 'UPDATE'] && data.entity in ['Item', 'Categoria', 'Estante'] && canEdit()
+        )
+        || (
+          data.action == 'DELETE' && data.entity == 'Item' && canDelete()
+        )
+        || (
+          data.action == 'DELETE' && data.entity in ['Categoria', 'Estante'] && canManageTaxonomy()
+        )
+        || (
+          data.action == 'STOCK_MOVEMENT' && data.entity == 'StockMovement' && canEdit()
+        )
+        || (
+          data.action == 'LOGIN' && data.entity == 'User' && data.entityId == request.auth.uid
+        )
+        || (
+          data.action == 'EXPORT' && data.entity == 'AuditLog' && isAdmin()
+        )
+        || (
+          data.action == 'RESET' && data.entity == 'Sistema' && isAdmin()
+        );
+    }
+
+    function auditTargetCollection(data) {
+      return data.entity == 'Item'
+        ? 'items'
+        : data.entity == 'Categoria'
+          ? 'categories'
+          : data.entity == 'Estante'
+            ? 'locations'
+            : '';
+    }
+
+    function auditCreateMatchesMutation(data) {
+      let path = /databases/$(database)/documents/$(auditTargetCollection(data))/$(data.entityId);
+      return auditTargetCollection(data) != ''
+        && !exists(path)
+        && existsAfter(path)
+        && getAfter(path).data.criadoPor == request.auth.uid
+        && getAfter(path).data.criadoEm == request.time;
+    }
+
+    function auditUpdateMatchesMutation(data) {
+      let path = /databases/$(database)/documents/$(auditTargetCollection(data))/$(data.entityId);
+      return auditTargetCollection(data) != ''
+        && exists(path)
+        && existsAfter(path)
+        && getAfter(path).data.atualizadoPor == request.auth.uid
+        && getAfter(path).data.atualizadoEm == request.time
+        && get(path).data.diff(getAfter(path).data).affectedKeys().hasAny([
+          'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
+          'localizacao', 'localizacaoId', 'preco', 'quantidade', 'quantidadeMinima',
+          'unidade', 'fornecedor', 'code', 'status', 'imagemUrl'
+        ]);
+    }
+
+    function auditDeleteMatchesMutation(data) {
+      let path = /databases/$(database)/documents/$(auditTargetCollection(data))/$(data.entityId);
+      return auditTargetCollection(data) != '' && exists(path) && !existsAfter(path);
+    }
+
+    function auditMovementMatchesMutation(data) {
+      let movementPath = /databases/$(database)/documents/stockMovements/$(data.entityId);
+      return !exists(movementPath)
+        && existsAfter(movementPath)
+        && getAfter(movementPath).data.criadoPor == request.auth.uid
+        && getAfter(movementPath).data.criadoEm == request.time
+        && getAfter(movementPath).data.itemId is string
+        && exists(/databases/$(database)/documents/items/$(getAfter(movementPath).data.itemId))
+        && getAfter(/databases/$(database)/documents/items/$(getAfter(movementPath).data.itemId)).data.atualizadoPor == request.auth.uid
+        && getAfter(/databases/$(database)/documents/items/$(getAfter(movementPath).data.itemId)).data.atualizadoEm == request.time
+        && get(/databases/$(database)/documents/items/$(getAfter(movementPath).data.itemId)).data.quantidade == getAfter(movementPath).data.prevQuantity
+        && getAfter(/databases/$(database)/documents/items/$(getAfter(movementPath).data.itemId)).data.quantidade == getAfter(movementPath).data.nextQuantity;
+    }
+
+    function auditMatchesMutation(data) {
+      return (
+          data.action == 'CREATE'
+          && auditTargetCollection(data) != ''
+          && auditCreateMatchesMutation(data)
+        )
+        || (
+          data.action == 'UPDATE'
+          && auditTargetCollection(data) != ''
+          && auditUpdateMatchesMutation(data)
+        )
+        || (
+          data.action == 'DELETE'
+          && auditTargetCollection(data) != ''
+          && auditDeleteMatchesMutation(data)
+        )
+        || (
+          data.action == 'STOCK_MOVEMENT'
+          && data.entity == 'StockMovement'
+          && auditMovementMatchesMutation(data)
+        )
+        || data.action in ['LOGIN', 'EXPORT', 'RESET'];
+    }
+
+    function validAuditChange(change) {
+      return change is map
+        && change.keys().hasOnly(['field', 'before', 'after'])
+        && change.keys().hasAll(['field', 'before', 'after'])
+        && change.field is string
+        && change.field in [
+          'name', 'code', 'categoryId', 'locationId', 'quantity', 'minQuantity',
+          'unit', 'supplier', 'price', 'role', 'active', 'description', 'imageUrl'
+        ]
+        && change.before is string
+        && change.before.size() <= 200
+        && change.after is string
+        && change.after.size() <= 200
+        && (change.field != 'description'
+          || change.before in ['Vazia', 'Preenchida']
+            && change.after in ['Vazia', 'Preenchida']);
+    }
+
+    function validAuditChanges(data) {
+      return !data.keys().hasAny(['changes'])
+        || (data.changes is list
+          && data.changes.size() <= 10
+          && (data.changes.size() < 1 || validAuditChange(data.changes[0]))
+          && (data.changes.size() < 2 || validAuditChange(data.changes[1]))
+          && (data.changes.size() < 3 || validAuditChange(data.changes[2]))
+          && (data.changes.size() < 4 || validAuditChange(data.changes[3]))
+          && (data.changes.size() < 5 || validAuditChange(data.changes[4]))
+          && (data.changes.size() < 6 || validAuditChange(data.changes[5]))
+          && (data.changes.size() < 7 || validAuditChange(data.changes[6]))
+          && (data.changes.size() < 8 || validAuditChange(data.changes[7]))
+          && (data.changes.size() < 9 || validAuditChange(data.changes[8]))
+          && (data.changes.size() < 10 || validAuditChange(data.changes[9])));
+    }
+
+    function actorName() {
+      return request.auth.token.get('name', request.auth.token.email);
     }
 
     function validItem(data) {
@@ -35,7 +187,8 @@ service cloud.firestore {
           'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
           'localizacao', 'localizacaoId', 'preco', 'quantidade',
           'quantidadeMinima', 'unidade', 'fornecedor', 'code', 'status',
-          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm'
+          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm',
+          'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
         ])
         && data.nome is string
         && data.nome.size() > 0
@@ -58,37 +211,51 @@ service cloud.firestore {
         && data.fornecedor.size() <= 160
         && (data.preco == null || data.preco is number)
         && data.quantidade is int
+        && data.quantidade >= 0
         && data.quantidade <= 1000000000
         && data.quantidadeMinima is int
+        && data.quantidadeMinima >= 0
         && data.quantidadeMinima <= 1000000000
         && data.status in ['DISPONIVEL', 'ESTOQUE_BAIXO', 'INDISPONIVEL', 'INATIVO']
         && (data.imagemUrl == null
           || (data.imagemUrl is string
             && data.imagemUrl.matches('https://firebasestorage.googleapis.com/.*')))
-        && data.quantidade >= 0
-        && data.quantidadeMinima >= 0
         && data.criadoPor is string
         && data.criadoEm is timestamp
         && data.atualizadoEm is timestamp
-        && (data.preco == null || (data.preco is number && data.preco >= 0));
+        && (data.preco == null || data.preco >= 0)
+        && (!data.keys().hasAny(['criadoPorNome'])
+          || (data.criadoPorNome is string && data.criadoPorNome.size() <= 160))
+        && (!data.keys().hasAny(['atualizadoPor'])
+          || (data.atualizadoPor is string && data.atualizadoPor.size() <= 128))
+        && (!data.keys().hasAny(['atualizadoPorNome'])
+          || (data.atualizadoPorNome is string && data.atualizadoPorNome.size() <= 160));
     }
 
     match /items/{itemId} {
       allow read: if signedIn();
-      allow create: if signedIn()
+      allow create: if canEdit()
         && validItem(request.resource.data)
-        && request.resource.data.criadoPor == request.auth.uid;
-      allow update: if signedIn()
+        && request.resource.data.keys().hasAll([
+          'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
+        ])
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoPorNome == actorName()
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow update: if canEdit()
         && validItem(request.resource.data)
-        && (ownsExistingItem() || isAdmin())
         && request.resource.data.criadoPor == resource.data.criadoPor
-        && request.resource.data.criadoEm == resource.data.criadoEm;
-      allow delete: if ownsExistingItem() || isAdmin();
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.get('criadoPorNome', null) == resource.data.get('criadoPorNome', null)
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow delete: if canDelete();
     }
 
     match /stockMovements/{movementId} {
       allow read: if signedIn();
-      allow create: if signedIn()
+      allow create: if canEdit()
         && request.resource.data.keys().hasOnly([
           'itemId', 'itemName', 'quantity', 'prevQuantity', 'nextQuantity',
           'type', 'reason', 'criadoPor', 'userName', 'criadoEm'
@@ -107,19 +274,18 @@ service cloud.firestore {
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500
-        && request.resource.data.userName is string
-        && request.resource.data.userName.size() <= 160
+        && request.resource.data.userName == actorName()
         && request.resource.data.criadoEm is timestamp
-        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
-        && (get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.criadoPor == request.auth.uid
-          || isAdmin());
+        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId));
       allow update: if false;
       allow delete: if isAdmin();
     }
 
-    // ---- Categorias e estantes (antes na API REST) ----
     function validName(data) {
-      return data.keys().hasOnly(['nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm'])
+      return data.keys().hasOnly([
+          'nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm',
+          'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
+        ])
         && data.keys().hasAll(['nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm'])
         && data.nome is string
         && data.nome.size() > 0
@@ -128,39 +294,64 @@ service cloud.firestore {
         && data.nomeNormalizado.size() <= 100
         && data.criadoPor is string
         && data.criadoEm is timestamp
-        && data.atualizadoEm is timestamp;
+        && data.atualizadoEm is timestamp
+        && (!data.keys().hasAny(['criadoPorNome'])
+          || (data.criadoPorNome is string && data.criadoPorNome.size() <= 160))
+        && (!data.keys().hasAny(['atualizadoPor'])
+          || (data.atualizadoPor is string && data.atualizadoPor.size() <= 128))
+        && (!data.keys().hasAny(['atualizadoPorNome'])
+          || (data.atualizadoPorNome is string && data.atualizadoPorNome.size() <= 160));
     }
 
     match /categories/{categoryId} {
       allow read: if signedIn();
-      allow create: if isEditor()
+      allow create: if canManageTaxonomy()
         && validName(request.resource.data)
-        && request.resource.data.criadoPor == request.auth.uid;
-      allow update: if isEditor()
+        && request.resource.data.keys().hasAll([
+          'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
+        ])
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoPorNome == actorName()
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow update: if canManageTaxonomy()
         && validName(request.resource.data)
         && request.resource.data.criadoPor == resource.data.criadoPor
-        && request.resource.data.criadoEm == resource.data.criadoEm;
-      allow delete: if isEditor();
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.get('criadoPorNome', null) == resource.data.get('criadoPorNome', null)
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow delete: if canManageTaxonomy();
     }
 
     match /locations/{locationId} {
       allow read: if signedIn();
-      allow create: if isEditor()
+      allow create: if canManageTaxonomy()
         && validName(request.resource.data)
-        && request.resource.data.criadoPor == request.auth.uid;
-      allow update: if isEditor()
+        && request.resource.data.keys().hasAll([
+          'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
+        ])
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoPorNome == actorName()
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow update: if canManageTaxonomy()
         && validName(request.resource.data)
         && request.resource.data.criadoPor == resource.data.criadoPor
-        && request.resource.data.criadoEm == resource.data.criadoEm;
-      allow delete: if isEditor();
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.get('criadoPorNome', null) == resource.data.get('criadoPorNome', null)
+        && request.resource.data.atualizadoPor == request.auth.uid
+        && request.resource.data.atualizadoPorNome == actorName();
+      allow delete: if canManageTaxonomy();
     }
 
-    // ---- Notificações (alertas de estoque) ----
     match /notifications/{notificationId} {
-      allow read: if signedIn();
+      allow read: if signedIn()
+        && (resource.data.get('audience', 'ALL') == 'ALL'
+          || (resource.data.get('audience', 'ALL') == 'ADMIN' && isAdmin()));
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm'])
-        && request.resource.data.keys().hasAll(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm'])
+        && request.resource.data.keys().hasOnly(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm', 'audience'])
+        && request.resource.data.keys().hasAll(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm', 'audience'])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 120
@@ -169,48 +360,153 @@ service cloud.firestore {
         && request.resource.data.type in ['INFO', 'WARNING', 'CRITICAL']
         && request.resource.data.isRead == false
         && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.audience == 'ALL'
         && request.resource.data.criadoEm is timestamp;
       allow update: if signedIn()
+        && (resource.data.get('audience', 'ALL') == 'ALL' || isAdmin())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
         && request.resource.data.isRead is bool;
       allow delete: if isAdmin();
     }
 
-    // ---- Trilha de auditoria: qualquer usuário grava, só admin lê/apaga ----
     match /auditLogs/{logId} {
       allow read: if isAdmin();
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['userId', 'userName', 'action', 'entity', 'details', 'criadoEm'])
-        && request.resource.data.keys().hasAll(['userId', 'userName', 'action', 'entity', 'details', 'criadoEm'])
+        && canCreateAuditEvent(request.resource.data)
+        && auditMatchesMutation(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+          'userId', 'userName', 'userRole', 'action', 'entity', 'entityId',
+          'details', 'changes', 'criadoEm'
+        ])
+        && request.resource.data.keys().hasAll([
+          'userId', 'userName', 'userRole', 'action', 'entity', 'entityId',
+          'details', 'criadoEm'
+        ])
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.userName is string
-        && request.resource.data.userName.size() <= 160
+        && request.resource.data.userName == actorName()
+        && request.resource.data.userRole == role()
         && request.resource.data.action is string
+        && request.resource.data.action.size() > 0
         && request.resource.data.action.size() <= 60
         && request.resource.data.entity is string
         && request.resource.data.entity.size() <= 60
+        && request.resource.data.entityId is string
+        && request.resource.data.entityId.size() <= 128
         && request.resource.data.details is string
         && request.resource.data.details.size() <= 500
-        && request.resource.data.criadoEm is timestamp;
+        && request.resource.data.action in [
+          'CREATE', 'UPDATE', 'DELETE', 'STOCK_MOVEMENT', 'LOGIN', 'EXPORT', 'RESET'
+        ]
+        && validAuditChanges(request.resource.data)
+        && (request.resource.data.action != 'UPDATE'
+          || request.resource.data.get('changes', []).size() > 0)
+        && request.resource.data.criadoEm == request.time;
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if isSuperAdmin();
     }
 
-    // ---- Histórico da calculadora: privado de cada usuário ----
-    match /users/{userId}/calculatorHistory/{entryId} {
-      allow read, delete: if signedIn() && request.auth.uid == userId;
-      allow create: if signedIn()
+    match /users/{userId} {
+      allow read: if (verifiedAccount() && request.auth.uid == userId) || isAdmin();
+      allow create: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['operation', 'inputs', 'result', 'criadoEm'])
-        && request.resource.data.keys().hasAll(['operation', 'inputs', 'result', 'criadoEm'])
-        && request.resource.data.operation is string
-        && request.resource.data.operation.size() <= 80
-        && request.resource.data.inputs is string
-        && request.resource.data.inputs.size() <= 300
-        && request.resource.data.result is string
-        && request.resource.data.result.size() <= 120
-        && request.resource.data.criadoEm is timestamp;
-      allow update: if false;
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'photoURL', 'provider', 'status', 'role', 'active',
+          'criadoEm', 'ultimoAcessoEm', 'requestedAt', 'decidedAt', 'decidedBy',
+          'decidedByName', 'rejectionReason'
+        ])
+        && request.resource.data.keys().hasAll(['displayName', 'email', 'photoURL', 'role', 'active'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 160
+        && request.resource.data.displayName == actorName()
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 320
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2048
+        && request.resource.data.active == true
+        && !request.resource.data.keys().hasAny([
+          'decidedAt', 'decidedBy', 'decidedByName', 'rejectionReason'
+        ])
+        && (
+          (verifiedAccount()
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.role in ['VIEWER', 'USER']
+            && request.resource.data.provider in ['password', 'google']
+            && request.resource.data.requestedAt is timestamp
+            && request.resource.data.criadoEm is timestamp)
+          || (signedIn()
+            && request.resource.data.role == role()
+            && (!request.resource.data.keys().hasAny(['status'])
+              || request.resource.data.status == 'APPROVED'))
+        )
+        && (!request.resource.data.keys().hasAny(['ultimoAcessoEm'])
+          || request.resource.data.ultimoAcessoEm is timestamp);
+      allow update: if verifiedAccount()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL', 'ultimoAcessoEm'
+        ])
+        && request.resource.data.displayName == actorName()
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.get('status', null) == resource.data.get('status', null)
+        && request.resource.data.active == resource.data.active
+        && request.resource.data.get('criadoEm', null) == resource.data.get('criadoEm', null)
+        && request.resource.data.get('requestedAt', null) == resource.data.get('requestedAt', null)
+        && request.resource.data.get('decidedBy', null) == resource.data.get('decidedBy', null)
+        && request.resource.data.get('decidedByName', null) == resource.data.get('decidedByName', null)
+        && request.resource.data.get('decidedAt', null) == resource.data.get('decidedAt', null)
+        && request.resource.data.get('rejectionReason', null) == resource.data.get('rejectionReason', null)
+        && (!request.resource.data.keys().hasAny(['ultimoAcessoEm'])
+          || request.resource.data.ultimoAcessoEm is timestamp);
+      allow delete: if false;
+
+      match /calculatorHistory/{entryId} {
+        allow read, delete: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['operation', 'inputs', 'result', 'criadoEm'])
+          && request.resource.data.keys().hasAll(['operation', 'inputs', 'result', 'criadoEm'])
+          && request.resource.data.operation is string
+          && request.resource.data.operation.size() <= 80
+          && request.resource.data.inputs is string
+          && request.resource.data.inputs.size() <= 300
+          && request.resource.data.result is string
+          && request.resource.data.result.size() <= 120
+          && request.resource.data.criadoEm is timestamp;
+        allow update: if false;
+      }
+    }
+
+    match /accessRequests/{userId} {
+      allow read: if (verifiedAccount() && request.auth.uid == userId) || isAdmin();
+      allow create: if verifiedAccount()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoURL', 'provider', 'status',
+          'requestedAt', 'requestCount', 'lastRequestAt', 'decidedAt',
+          'decidedBy', 'decidedByName', 'decisionNote'
+        ])
+        && request.resource.data.keys().hasAll([
+          'userId', 'displayName', 'email', 'provider', 'status',
+          'requestedAt', 'requestCount', 'lastRequestAt'
+        ])
+        && !request.resource.data.keys().hasAny([
+          'decidedAt', 'decidedBy', 'decidedByName', 'decisionNote'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 160
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email.size() <= 320
+        && (!request.resource.data.keys().hasAny(['photoURL'])
+          || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2048))
+        && request.resource.data.provider in ['password', 'google']
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.requestedAt is timestamp
+        && request.resource.data.lastRequestAt is timestamp
+        && request.resource.data.requestCount == 1;
+      allow update, delete: if false;
     }
 
     match /{document=**} {

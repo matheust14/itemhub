@@ -1,36 +1,38 @@
-import React, { useState, useEffect } from "react";
-import { coreStore, Category, Location, StockMovement, AuditLog } from "../services/api.js";
-import { Card, Button, Input, Modal, useToast } from "../components/UI.js";
-import { Layers, Plus, Tag, MapPin, FileText, Download, Printer, Edit2, Trash2, Check, X, Info, Trash, Save, Search } from "lucide-react";
-import { motion } from "framer-motion";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { coreStore, StockMovement, AuditLog, Item } from "../services/api.js";
+import { Card, Button, Input, Attribution, Skeleton, UserByline, useConfirm, useToast } from "../components/UI.js";
+import { Layers, Plus, Tag, MapPin, FileText, Download, Printer, Edit2, Trash2, Check, X, Search, Filter, Users, ExternalLink, CalendarDays, RefreshCw } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useDevice } from "../device/DeviceContext.js";
+import { DeviceSwitch } from "../device/DeviceContext.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { useTaxonomy } from "../contexts/TaxonomyContext.js";
+import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
+import { listItems, subscribeItemsPage, subscribeStockMovementsPage } from "../services/items.js";
+import {
+  getAllAuditLogs,
+  getAuditLogsPage,
+  getAuditSummary,
+  getExistingAuditTargets,
+  subscribeAuditLogsPage,
+  type AuditLogFilters
+} from "../services/audit.js";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { Link } from "react-router-dom";
 
 // 1. Categorias & Localizações Integradas
 export const CategoriesAndLocations: React.FC = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
+  const { categories, locations } = useTaxonomy();
   const [newCat, setNewCat] = useState("");
   const [newLoc, setNewLoc] = useState("");
 
   const [editingCat, setEditingCat] = useState<{id: string, name: string} | null>(null);
   const [editingLoc, setEditingLoc] = useState<{id: string, name: string} | null>(null);
 
-  const [deleteModal, setDeleteModal] = useState<{ type: 'CAT' | 'LOC', id: string, name: string } | null>(null);
-
   const { showToast } = useToast();
-
-  useEffect(() => {
-    refresh();
-  }, []);
-
-  const refresh = async () => {
-    await coreStore.refreshCategories();
-    await coreStore.refreshLocations();
-    setCategories([...coreStore.getCategories()]);
-    setLocations([...coreStore.getLocations()]);
-  };
+  const { confirm, dialog } = useConfirm();
+  const { role } = useAuth();
+  const canManageTaxonomy = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   const handleAddCat = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +41,6 @@ export const CategoriesAndLocations: React.FC = () => {
       await coreStore.addCategory(newCat.trim());
       showToast(`Categoria "${newCat.trim()}" adicionada!`, "success");
       setNewCat("");
-      await refresh();
     } catch (err: any) {
       showToast(err.message || "Erro ao adicionar categoria.", "error");
     }
@@ -52,7 +53,6 @@ export const CategoriesAndLocations: React.FC = () => {
       await coreStore.addLocation(newLoc.trim());
       showToast(`Estante "${newLoc.trim()}" adicionada!`, "success");
       setNewLoc("");
-      await refresh();
     } catch (err: any) {
       showToast(err.message || "Erro ao adicionar localização.", "error");
     }
@@ -63,7 +63,6 @@ export const CategoriesAndLocations: React.FC = () => {
       await coreStore.updateCategory(id, name);
       showToast("Categoria atualizada!", "success");
       setEditingCat(null);
-      await refresh();
     } catch (err: any) {
       showToast(err.message || "Erro ao editar categoria.", "error");
     }
@@ -74,27 +73,59 @@ export const CategoriesAndLocations: React.FC = () => {
       await coreStore.updateLocation(id, name);
       showToast("Localização atualizada!", "success");
       setEditingLoc(null);
-      await refresh();
     } catch (err: any) {
       showToast(err.message || "Erro ao editar localização.", "error");
     }
   };
 
-  const confirmDeleteTaxonomy = async () => {
-    if (!deleteModal) return;
-    try {
-      if (deleteModal.type === 'CAT') {
-        await coreStore.deleteCategory(deleteModal.id);
-        showToast("Categoria removida.", "info");
-      } else {
-        await coreStore.deleteLocation(deleteModal.id);
-        showToast("Localização removida.", "info");
-      }
-      setDeleteModal(null);
-      await refresh();
-    } catch (err: any) {
-      showToast(err.message || "Erro ao excluir.", "error");
+  const cancelEditCat = async () => {
+    if (!editingCat) return;
+    const originalName = categories.find((category) => category.id === editingCat.id)?.name;
+    if (editingCat.name === originalName) {
+      setEditingCat(null);
+      return;
     }
+    const accepted = await confirm({
+      title: "Descartar alterações?",
+      description: <>As alterações não salvas da categoria <strong className="text-white">{originalName || editingCat.name}</strong> serão perdidas.</>,
+      confirmText: "Descartar alterações",
+      variant: "danger"
+    });
+    if (accepted) setEditingCat(null);
+  };
+
+  const cancelEditLoc = async () => {
+    if (!editingLoc) return;
+    const originalName = locations.find((location) => location.id === editingLoc.id)?.name;
+    if (editingLoc.name === originalName) {
+      setEditingLoc(null);
+      return;
+    }
+    const accepted = await confirm({
+      title: "Descartar alterações?",
+      description: <>As alterações não salvas da estante <strong className="text-white">{originalName || editingLoc.name}</strong> serão perdidas.</>,
+      confirmText: "Descartar alterações",
+      variant: "danger"
+    });
+    if (accepted) setEditingLoc(null);
+  };
+
+  const requestDeleteTaxonomy = async (type: "CAT" | "LOC", id: string, name: string) => {
+    const label = type === "CAT" ? "categoria" : "estante";
+    await confirm({
+      title: `Excluir ${label}`,
+      description: <>A {label} <strong className="text-white">{name}</strong> será removida permanentemente.</>,
+      confirmText: `Excluir ${label}`,
+      variant: "danger",
+      onConfirm: async () => {
+        if (type === "CAT") {
+          await coreStore.deleteCategory(id);
+        } else {
+          await coreStore.deleteLocation(id);
+        }
+        showToast(`${type === "CAT" ? "Categoria" : "Estante"} removida.`, "success");
+      }
+    });
   };
 
   return (
@@ -109,10 +140,12 @@ export const CategoriesAndLocations: React.FC = () => {
           <p className="text-xs text-gray-400">Classificação e organização das literaturas teocráticas.</p>
         </div>
 
-        <form onSubmit={handleAddCat} className="flex gap-2">
-          <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} />
-          <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
-        </form>
+        {canManageTaxonomy && (
+          <form onSubmit={handleAddCat} className="flex gap-2">
+            <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+          </form>
+        )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
           {categories.map(c => (
@@ -125,15 +158,23 @@ export const CategoriesAndLocations: React.FC = () => {
                     onChange={(e) => setEditingCat({ ...editingCat, name: e.target.value })}
                   />
                   <button onClick={() => handleEditCat(c.id, editingCat.name)} className="text-green-400 hover:text-green-300 p-1"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => setEditingCat(null)} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
+                  <button onClick={() => void cancelEditCat()} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
                 <>
-                  <span className="font-medium">{c.name}</span>
-                  <div className="flex gap-1">
-                    <button onClick={() => setEditingCat({ id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-primary-400"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => setDeleteModal({ type: 'CAT', id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium">{c.name}</span>
+                    <Attribution
+                      createdByName={c.createdByName}
+                      createdAt={c.createdAt}
+                      updatedByName={c.updatedByName}
+                      updatedAt={c.updatedAt}
+                    />
                   </div>
+                  {canManageTaxonomy && <div className="flex gap-1">
+                    <button onClick={() => setEditingCat({ id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-primary-400"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => void requestDeleteTaxonomy("CAT", c.id, c.name)} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </div>}
                 </>
               )}
             </div>
@@ -151,10 +192,12 @@ export const CategoriesAndLocations: React.FC = () => {
           <p className="text-xs text-gray-400">Mapeamento físico do Salão do Reino.</p>
         </div>
 
-        <form onSubmit={handleAddLoc} className="flex gap-2">
-          <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
-          <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
-        </form>
+        {canManageTaxonomy && (
+          <form onSubmit={handleAddLoc} className="flex gap-2">
+            <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+          </form>
+        )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
           {locations.map(l => (
@@ -167,15 +210,23 @@ export const CategoriesAndLocations: React.FC = () => {
                     onChange={(e) => setEditingLoc({ ...editingLoc, name: e.target.value })}
                   />
                   <button onClick={() => handleEditLoc(l.id, editingLoc.name)} className="text-green-400 hover:text-green-300 p-1"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => setEditingLoc(null)} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
+                  <button onClick={() => void cancelEditLoc()} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
                 <>
-                  <span className="font-medium">{l.name}</span>
-                  <div className="flex gap-1">
-                    <button onClick={() => setEditingLoc({ id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-accent-blue"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => setDeleteModal({ type: 'LOC', id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium">{l.name}</span>
+                    <Attribution
+                      createdByName={l.createdByName}
+                      createdAt={l.createdAt}
+                      updatedByName={l.updatedByName}
+                      updatedAt={l.updatedAt}
+                    />
                   </div>
+                  {canManageTaxonomy && <div className="flex gap-1">
+                    <button onClick={() => setEditingLoc({ id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-accent-blue"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => void requestDeleteTaxonomy("LOC", l.id, l.name)} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>}
                 </>
               )}
             </div>
@@ -183,17 +234,7 @@ export const CategoriesAndLocations: React.FC = () => {
         </div>
       </Card>
 
-      {/* Modal de Confirmação */}
-      <Modal
-        isOpen={!!deleteModal}
-        onClose={() => setDeleteModal(null)}
-        title="Excluir Registro"
-        onConfirm={confirmDeleteTaxonomy}
-        confirmText="Excluir"
-        confirmVariant="danger"
-      >
-        <p>Tem certeza que deseja remover <strong>"{deleteModal?.name}"</strong>?</p>
-      </Modal>
+      {dialog}
     </div>
   );
 };
@@ -202,13 +243,46 @@ export const CategoriesAndLocations: React.FC = () => {
 export const MovementsHistory: React.FC = () => {
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedType, setSelectedType] = useState("");
+  const [selectedType, setSelectedType] = useState<StockMovement["type"] | "">("");
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    coreStore.refreshMovements().then(() => {
-      setMovements(coreStore.getMovements());
-    });
-  }, []);
+    setLoading(true);
+    setLoadError("");
+    return subscribeStockMovementsPage(50, cursor, (page, nextCursor, more) => {
+      setMovements(page);
+      setLastVisible(nextCursor);
+      setHasMore(more);
+      setLoading(false);
+    }, (error) => {
+      console.error("Falha ao carregar o histórico de movimentações:", error);
+      setLoadError("Não foi possível carregar as movimentações. Tente novamente.");
+      setLoading(false);
+    }, selectedType || undefined);
+  }, [cursor, refreshKey, selectedType]);
+
+  const changePage = (direction: "next" | "previous") => {
+    if (direction === "next" && lastVisible && hasMore) {
+      setPageCursors((previous) => [...previous, lastVisible]);
+      setCursor(lastVisible);
+    } else if (direction === "previous") {
+      const previous = pageCursors.slice(0, -1);
+      setPageCursors(previous);
+      setCursor(previous.length ? previous[previous.length - 1] : null);
+    }
+  };
+  const refreshPage = () => {
+    setCursor(null);
+    setPageCursors([]);
+    setRefreshKey((key) => key + 1);
+  };
+  const pullHandlers = usePullToRefresh(refreshPage);
 
   const filteredMovements = movements.filter(m => {
     const matchesSearch = (m.itemName || "").toLowerCase().includes(search.toLowerCase()) ||
@@ -218,6 +292,7 @@ export const MovementsHistory: React.FC = () => {
   });
 
   return (
+    <div {...pullHandlers}>
     <Card className="space-y-4">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
@@ -230,11 +305,17 @@ export const MovementsHistory: React.FC = () => {
 
         {/* Filtros */}
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={refreshPage} aria-label="Atualizar movimentações">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-2.5" />
             <input
               type="text"
               placeholder="Buscar por publicação..."
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
               className="bg-dark-900 border border-dark-600 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-primary-500"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -244,7 +325,11 @@ export const MovementsHistory: React.FC = () => {
           <select
             className="bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
             value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
+            onChange={(e) => {
+              setSelectedType(e.target.value as StockMovement["type"] | "");
+              setCursor(null);
+              setPageCursors([]);
+            }}
           >
             <option value="">Todas as Operações</option>
             <option value="ENTRADA">Entrada</option>
@@ -254,7 +339,44 @@ export const MovementsHistory: React.FC = () => {
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-dark-700/80 rounded-xl shadow-inner">
+      {loading ? (
+        <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-red-500/30 p-6 text-center">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>Tentar novamente</Button>
+        </div>
+      ) : (
+      <DeviceSwitch
+        mobile={
+          <div className="space-y-2">
+            {filteredMovements.length === 0 ? (
+              <p className="p-8 text-center text-sm text-gray-500">Nenhum registro de movimentação localizado.</p>
+            ) : filteredMovements.map((movement) => (
+              <article key={movement.id} className="rounded-xl border border-dark-700 bg-dark-900/50 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-gray-100">{movement.itemName || movement.item?.name}</p>
+                    <UserByline userName={movement.userName || movement.user?.name} createdAt={movement.createdAt} />
+                  </div>
+                  <span className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold ${
+                    movement.type === "ENTRADA" ? "border-green-500/20 bg-green-500/10 text-green-400" :
+                    movement.type === "SAIDA" ? "border-red-500/20 bg-red-500/10 text-red-400" :
+                    "border-yellow-500/20 bg-yellow-500/10 text-yellow-400"
+                  }`}>{movement.type}</span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-gray-400">{movement.reason}</span>
+                  <span className="font-mono font-bold text-white">{movement.quantity}</span>
+                </div>
+                <time dateTime={movement.createdAt} className="mt-2 block text-[10px] text-gray-500">
+                  {new Date(movement.createdAt).toLocaleString("pt-BR")}
+                </time>
+              </article>
+            ))}
+          </div>
+        }
+        desktop={<div className="overflow-x-auto border border-dark-700/80 rounded-xl shadow-inner">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-dark-900/80 text-gray-400 border-b border-dark-700 font-semibold">
@@ -288,45 +410,104 @@ export const MovementsHistory: React.FC = () => {
                     </span>
                   </td>
                   <td className="p-3 font-mono font-bold text-gray-200">{m.quantity}</td>
-                  <td className="p-3 text-gray-400">{m.userName || m.user?.name || "Admin"}</td>
+                  <td className="p-3 text-gray-400">
+                    <UserByline userName={m.userName || m.user?.name} createdAt={m.createdAt} />
+                  </td>
                   <td className="p-3 text-gray-400">{m.reason}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
+      />
+      )}
+      {!loading && !loadError && (
+        <div className="flex items-center justify-between text-xs text-gray-400">
+          <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changePage("previous")}>Página anterior</Button>
+          <span>Página {pageCursors.length + 1}</span>
+          <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changePage("next")}>Carregar mais</Button>
+        </div>
+      )}
     </Card>
+    </div>
   );
 };
 
 // 3. Relatórios Estruturados com PDF & CSV
 export const Reports: React.FC = () => {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [isGeneratingCSV, setIsGeneratingCSV] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
+  const [hasMore, setHasMore] = useState(false);
   const { showToast } = useToast();
   const device = useDevice();
+  const { locations } = useTaxonomy();
 
   useEffect(() => {
-    coreStore.refreshItems().then(() => {
-      setItems(coreStore.getItems());
-    });
-  }, []);
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-  const filteredItems = items.filter(i =>
-    i.name.toLowerCase().includes(search.toLowerCase()) ||
-    i.code.toLowerCase().includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    setLoading(true);
+    setLoadError("");
+    return subscribeItemsPage(
+      { namePrefix: debouncedSearch || undefined },
+      50,
+      cursor,
+      (page) => {
+        setItems(page.items);
+        setLastVisible(page.lastVisible);
+        setHasMore(page.hasMore);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Falha ao carregar o inventário do relatório:", error);
+        setLoadError("Não foi possível carregar o inventário. Tente novamente.");
+        setLoading(false);
+      }
+    );
+  }, [cursor, debouncedSearch, refreshKey]);
+
+  const filteredItems = items;
+
+  const changePage = (direction: "next" | "previous") => {
+    if (direction === "next" && lastVisible && hasMore) {
+      setPageCursors((previous) => [...previous, lastVisible]);
+      setCursor(lastVisible);
+    } else if (direction === "previous") {
+      const previous = pageCursors.slice(0, -1);
+      setPageCursors(previous);
+      setCursor(previous.length ? previous[previous.length - 1] : null);
+    }
+  };
 
   const handleGeneratePDF = async () => {
-    if (items.length === 0) {
+    if (items.length === 0 && !debouncedSearch) {
       showToast("Não existem dados disponíveis para gerar o relatório.", "warning");
       return;
     }
 
     setIsGeneratingPDF(true);
     try {
+      const [exportItems, { default: jsPDF }, { default: autoTable }] = await Promise.all([
+        listItems({ namePrefix: debouncedSearch || undefined }),
+        import("jspdf"),
+        import("jspdf-autotable")
+      ]);
+      if (exportItems.length === 0) {
+        showToast("Nenhuma publicação corresponde aos filtros atuais.", "warning");
+        return;
+      }
       const doc = new jsPDF();
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR');
@@ -362,8 +543,7 @@ export const Reports: React.FC = () => {
       doc.text(`Emissão: ${dateStr}`, 160, 15);
       doc.text(`Hora: ${timeStr}`, 160, 19);
 
-      const locations = coreStore.getLocations();
-      const tableData = filteredItems.map(i => {
+      const tableData = exportItems.map(i => {
         const locName = locations.find(l => l.id === i.locationId)?.name || i.location?.name || "Geral";
         return [
           i.code,
@@ -408,21 +588,39 @@ export const Reports: React.FC = () => {
     }
   };
 
-  const handleExportCSV = () => {
-    const locations = coreStore.getLocations();
-    let csvContent = "data:text/csv;charset=utf-8,Codigo,Nome,Localizacao,Quantidade,Status\n";
-    filteredItems.forEach(i => {
-      const locName = locations.find(l => l.id === i.locationId)?.name || i.location?.name || "N/A";
-      csvContent += `${i.code},"${i.name}","${locName}",${i.quantity},${i.status}\n`;
-    });
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `inventario_publicacoes_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast("Arquivo CSV exportado!", "success");
+  const handleExportCSV = async () => {
+    setIsGeneratingCSV(true);
+    try {
+      const exportItems = await listItems({ namePrefix: debouncedSearch || undefined });
+      if (exportItems.length === 0) {
+        showToast("Nenhuma publicação corresponde aos filtros atuais.", "warning");
+        return;
+      }
+      const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+      const rows = [
+        ["Código", "Nome", "Localização", "Quantidade", "Status"],
+        ...exportItems.map((item) => [
+          item.code,
+          item.name,
+          locations.find((location) => location.id === item.locationId)?.name || item.location?.name || "Geral",
+          item.quantity,
+          item.status
+        ])
+      ];
+      const csv = `\uFEFF${rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n")}`;
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `inventario_publicacoes_${Date.now()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("Arquivo CSV exportado!", "success");
+    } catch (error) {
+      console.error("Falha ao exportar CSV:", error);
+      showToast("Não foi possível gerar o CSV.", "error");
+    } finally {
+      setIsGeneratingCSV(false);
+    }
   };
 
   return (
@@ -437,11 +635,12 @@ export const Reports: React.FC = () => {
         </div>
 
         <div className="flex gap-2 shrink-0">
+          <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)} className="text-xs">Atualizar</Button>
           <Button variant="accent" size="sm" onClick={handleGeneratePDF} className="gap-2 text-xs" isLoading={isGeneratingPDF}>
             <Printer className="w-3.5 h-3.5" />
             Gerar PDF
           </Button>
-          <Button variant="primary" size="sm" onClick={handleExportCSV} className="gap-2 text-xs">
+          <Button variant="primary" size="sm" onClick={() => void handleExportCSV()} className="gap-2 text-xs" isLoading={isGeneratingCSV}>
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
           </Button>
@@ -452,14 +651,47 @@ export const Reports: React.FC = () => {
         <Search className="w-3.5 h-3.5 text-gray-500 absolute left-3 top-2.5" />
         <input
           type="text"
-          placeholder="Filtrar publicações no relatório..."
+          placeholder="Buscar pelo início do título..."
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
           className="w-full bg-dark-900 border border-dark-600 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-primary-500"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
-      <div className="border border-dark-700 rounded-xl overflow-hidden shadow-sm">
+      {loading ? (
+        <div className="space-y-2" aria-label="Carregando publicações">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-red-500/30 p-6 text-center">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>Tentar novamente</Button>
+        </div>
+      ) : (
+      <>
+      <div className="space-y-2 md:hidden">
+        {filteredItems.length === 0 ? (
+          <p className="p-8 text-center text-sm text-gray-500">Nenhuma publicação cadastrada.</p>
+        ) : filteredItems.map((item) => (
+          <div key={item.id} className="rounded-xl border border-dark-700 bg-dark-900/50 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-gray-100">{item.name}</p>
+                <p className="font-mono text-xs text-gray-500">{item.code}</p>
+                <p className="mt-2 text-xs text-gray-400">{locations.find((location) => location.id === item.locationId)?.name || item.location?.name || "Geral"}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-dark-700 px-2 py-1 text-xs font-bold text-white">{item.quantity}</span>
+            </div>
+            <p className="mt-3 text-xs text-gray-400">{item.status.replace("_", " ")}</p>
+          </div>
+        ))}
+      </div>
+      <div className="hidden border border-dark-700 rounded-xl overflow-hidden shadow-sm md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-dark-900/60 text-gray-400 font-semibold border-b border-dark-700">
@@ -478,7 +710,7 @@ export const Reports: React.FC = () => {
                 </tr>
               ) : (
                 filteredItems.map(i => {
-                  const locName = coreStore.getLocations().find(l => l.id === i.locationId)?.name || i.location?.name || "Geral";
+                  const locName = locations.find(l => l.id === i.locationId)?.name || i.location?.name || "Geral";
                   return (
                     <tr key={i.id} className="hover:bg-dark-700/20 transition-colors">
                       <td className="p-3.5 font-mono font-bold text-primary-500">{i.code}</td>
@@ -502,6 +734,13 @@ export const Reports: React.FC = () => {
           </table>
         </div>
       </div>
+        <div className="flex items-center justify-between text-xs text-gray-400">
+          <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changePage("previous")}>Página anterior</Button>
+          <span>Página {pageCursors.length + 1}</span>
+          <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changePage("next")}>Carregar mais</Button>
+        </div>
+        </>
+        )}
     </Card>
   );
 };
@@ -510,133 +749,546 @@ export const Reports: React.FC = () => {
 export const AdminLogs: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState("");
+  const [entityFilter, setEntityFilter] = useState("");
+  const [userFilter, setUserFilter] = useState("");
+  const [periodFilter, setPeriodFilter] = useState<"ALL" | "TODAY" | "7" | "30" | "CUSTOM">("ALL");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [summary, setSummary] = useState<{ actionsToday: number; activeUsers: number; deletions: number } | null>(null);
+  const [summaryRefresh, setSummaryRefresh] = useState(0);
+  const [exporting, setExporting] = useState<"CSV" | "PDF" | null>(null);
+  const [existingTargets, setExistingTargets] = useState<Set<string>>(new Set());
+  const filterScope = useRef(0);
   const { showToast } = useToast();
+  const { role } = useAuth();
+  const { confirm, dialog } = useConfirm();
+
+  const filters = useMemo<AuditLogFilters>(() => {
+    let from: Date | undefined;
+    let to: Date | undefined;
+    const now = new Date();
+    if (periodFilter === "TODAY") {
+      from = new Date(now);
+      from.setHours(0, 0, 0, 0);
+      to = new Date(from);
+      to.setDate(to.getDate() + 1);
+    } else if (periodFilter === "7" || periodFilter === "30") {
+      from = new Date(now);
+      from.setDate(from.getDate() - Number(periodFilter));
+    } else if (periodFilter === "CUSTOM") {
+      if (customStart) from = new Date(`${customStart}T00:00:00`);
+      if (customEnd) {
+        to = new Date(`${customEnd}T00:00:00`);
+        to.setDate(to.getDate() + 1);
+      }
+    }
+    return {
+      action: actionFilter || undefined,
+      entity: entityFilter || undefined,
+      userId: userFilter || undefined,
+      from,
+      to
+    };
+  }, [actionFilter, customEnd, customStart, entityFilter, periodFilter, userFilter]);
+
+  const resetFilteredPage = () => {
+    filterScope.current += 1;
+    setLogs([]);
+    setLastVisible(null);
+    setHasMore(false);
+    setExpandedLogId(null);
+    setExistingTargets(new Set());
+  };
 
   useEffect(() => {
-    coreStore.refreshAuditLogs().then(() => {
-      setLogs(coreStore.getAuditLogs());
+    setLoading(true);
+    setLoadError("");
+    return subscribeAuditLogsPage(50, filters, (page) => {
+      setLogs(page.logs);
+      setLastVisible(page.lastVisible);
+      setHasMore(page.hasMore);
+      setLoading(false);
+      const currentScope = filterScope.current;
+      void getExistingAuditTargets(page.logs).then((targets) => {
+        if (currentScope !== filterScope.current) return;
+        setExistingTargets((previous) => new Set([...previous, ...targets]));
+      }).catch((error) => {
+        console.error("Falha ao verificar os destinos dos logs:", error);
+        showToast("Não foi possível verificar os links dos registros.", "error");
+      });
+    }, (error) => {
+      console.error("Falha ao carregar a auditoria:", error);
+      setLoadError("Não foi possível carregar a auditoria. Verifique suas permissões e tente novamente.");
+      setLoading(false);
     });
-  }, []);
+  }, [filters, refreshKey, showToast]);
 
-  const filteredLogs = logs.filter(l =>
-    (l.action || "").toLowerCase().includes(search.toLowerCase()) ||
-    (l.details || "").toLowerCase().includes(search.toLowerCase()) ||
-    (l.userName || "").toLowerCase().includes(search.toLowerCase())
-  );
-
-  const handleExportCSV = () => {
-    if (filteredLogs.length === 0) return;
-    let csvContent = "data:text/csv;charset=utf-8,Data,Acao,Escopo,Detalhes,Usuario\n";
-    filteredLogs.forEach(l => {
-      const date = new Date(l.createdAt).toLocaleString('pt-BR');
-      csvContent += `"${date}","${l.action}","${l.entity}","${l.details}","${l.userName}"\n`;
+  useEffect(() => {
+    void getAuditSummary().then(setSummary).catch((error) => {
+      console.error("Falha ao carregar os indicadores da auditoria:", error);
+      showToast("Não foi possível carregar os indicadores da auditoria.", "error");
     });
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `logs_auditoria_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast("Logs exportados em CSV!", "success");
+  }, [showToast, summaryRefresh]);
+
+  const searchFilteredLogs = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return logs;
+    return logs.filter((log) => [
+      log.action,
+      log.entity,
+      log.details,
+      log.userName,
+      log.userRole,
+      ...(log.changes || []).flatMap((change) => [change.field, change.before, change.after])
+    ].some((value) => String(value || "").toLocaleLowerCase("pt-BR").includes(term)));
+  }, [logs, search]);
+
+  const userOptions = useMemo(() => {
+    const options = new Map<string, string>();
+    logs.forEach((log) => {
+      if (log.userId) options.set(log.userId, log.userName || "Usuário desconhecido");
+    });
+    if (userFilter && !options.has(userFilter)) options.set(userFilter, "Usuário selecionado");
+    return [...options.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  }, [logs, userFilter]);
+
+  const exportLogs = async () => {
+    const allLogs = await getAllAuditLogs(filters);
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    return term
+      ? allLogs.filter((log) => [
+        log.action,
+        log.entity,
+        log.details,
+        log.userName,
+        log.userRole,
+        ...(log.changes || []).flatMap((change) => [change.field, change.before, change.after])
+      ].some((value) => String(value || "").toLocaleLowerCase("pt-BR").includes(term)))
+      : allLogs;
+  };
+
+  const handleExportCSV = async () => {
+    setExporting("CSV");
+    try {
+      const exportData = await exportLogs();
+      if (exportData.length === 0) {
+        showToast("Nenhum registro corresponde aos filtros atuais.", "warning");
+        return;
+      }
+      const csvCell = (value: unknown) => {
+        const text = String(value ?? "").replace(/^[=+\-@]/, (prefix) => `'${prefix}`);
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const rows = [
+        ["Data", "Usuário", "Papel", "Ação", "Entidade", "ID da entidade", "Detalhes", "Alterações"].map(csvCell).join(","),
+        ...exportData.map((log) => [
+          new Date(log.createdAt).toLocaleString("pt-BR"),
+          log.userName,
+          log.userRole,
+          log.action,
+          log.entity,
+          log.entityId,
+          log.details,
+          JSON.stringify(log.changes || [])
+        ].map(csvCell).join(","))
+      ];
+      const blob = new Blob(["\uFEFF", rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `itemhub_auditoria_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      await coreStore.recordAuditEvent("EXPORT", "AuditLog", `Exportou ${exportData.length} registros em CSV.`);
+      setSummaryRefresh((value) => value + 1);
+      showToast("Logs exportados em CSV!", "success");
+    } catch (error) {
+      console.error("Falha ao exportar os logs em CSV:", error);
+      showToast(error instanceof Error ? error.message : "Não foi possível exportar os logs em CSV.", "error");
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setExporting("PDF");
+    try {
+      const exportData = await exportLogs();
+      if (exportData.length === 0) {
+        showToast("Nenhum registro corresponde aos filtros atuais.", "warning");
+        return;
+      }
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable")
+      ]);
+      const doc = new jsPDF({ orientation: "landscape" });
+      doc.setFontSize(16);
+      doc.text("ItemHub - Trilha de Auditoria", 14, 16);
+      doc.setFontSize(9);
+      doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")}`, 14, 23);
+      autoTable(doc, {
+        startY: 30,
+        head: [["Data", "Usuário", "Papel", "Ação", "Entidade", "Detalhes"]],
+        body: exportData.map((log) => [
+          new Date(log.createdAt).toLocaleString("pt-BR"),
+          log.userName,
+          log.userRole,
+          log.action,
+          `${log.entity}${log.entityId ? ` (${log.entityId})` : ""}`,
+          `${log.details}${log.changes?.length
+            ? ` | ${log.changes.map((change) => `${change.field}: ${change.before || "—"} → ${change.after || "—"}`).join("; ")}`
+            : ""}`
+        ]),
+        styles: { fontSize: 7, cellPadding: 2, overflow: "linebreak" },
+        headStyles: { fillColor: [5, 8, 18] },
+        columnStyles: { 5: { cellWidth: 95 } }
+      });
+      doc.save(`itemhub_auditoria_${new Date().toISOString().slice(0, 10)}.pdf`);
+      await coreStore.recordAuditEvent("EXPORT", "AuditLog", `Exportou ${exportData.length} registros em PDF.`);
+      setSummaryRefresh((value) => value + 1);
+      showToast("Logs exportados em PDF!", "success");
+    } catch (error) {
+      console.error("Falha ao exportar os logs em PDF:", error);
+      showToast(error instanceof Error ? error.message : "Não foi possível exportar os logs em PDF.", "error");
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleClearLogs = async () => {
-    if (confirm("Deseja realmente excluir todos os registros de auditoria? Esta ação é irreversível.")) {
-      await coreStore.clearAuditLogs();
-      showToast("Trilha de auditoria limpa.", "info");
-      setLogs([]);
+    await confirm({
+      title: "Limpar a trilha de auditoria",
+      description: "Esta ação remove permanentemente todos os registros de auditoria e não pode ser desfeita.",
+      confirmText: "Limpar logs",
+      variant: "danger",
+      requiredText: "LIMPAR",
+      onConfirm: async () => {
+        await coreStore.clearAuditLogs();
+        resetFilteredPage();
+        setRefreshKey((key) => key + 1);
+        setSummaryRefresh((value) => value + 1);
+        showToast("Trilha de auditoria limpa.", "success");
+      }
+    });
+  };
+
+  const handleLoadMore = async () => {
+    if (!lastVisible || !hasMore || loadingMore) return;
+    const scope = filterScope.current;
+    setLoadingMore(true);
+    try {
+      const page = await getAuditLogsPage(50, lastVisible, filters);
+      if (scope !== filterScope.current) return;
+      setLogs((previous) => [...previous, ...page.logs]);
+      setLastVisible(page.lastVisible || lastVisible);
+      setHasMore(page.hasMore);
+      void getExistingAuditTargets(page.logs).then((targets) => {
+        if (scope === filterScope.current) {
+          setExistingTargets((previous) => new Set([...previous, ...targets]));
+        }
+      }).catch((error) => {
+        console.error("Falha ao verificar os destinos dos logs:", error);
+        showToast("Não foi possível verificar os links dos registros.", "error");
+      });
+    } catch (error) {
+      console.error("Falha ao carregar mais logs:", error);
+      showToast(error instanceof Error ? error.message : "Não foi possível carregar mais registros.", "error");
+    } finally {
+      setLoadingMore(false);
     }
+  };
+
+  const filterControls = (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <select
+        aria-label="Filtrar por período"
+        className="min-h-10 rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+        value={periodFilter}
+        onChange={(event) => {
+          resetFilteredPage();
+          setPeriodFilter(event.target.value as typeof periodFilter);
+        }}
+      >
+        <option value="ALL">Todo período</option>
+        <option value="TODAY">Hoje</option>
+        <option value="7">Últimos 7 dias</option>
+        <option value="30">Últimos 30 dias</option>
+        <option value="CUSTOM">Período personalizado</option>
+      </select>
+      <select
+        aria-label="Filtrar por usuário"
+        className="min-h-10 rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+        value={userFilter}
+        onChange={(event) => {
+          resetFilteredPage();
+          setUserFilter(event.target.value);
+        }}
+      >
+        <option value="">Todos os usuários</option>
+        {userOptions.map(([uid, name]) => <option key={uid} value={uid}>{name}</option>)}
+      </select>
+      <select
+        aria-label="Filtrar por ação"
+        className="min-h-10 rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+        value={actionFilter}
+        onChange={(event) => {
+          resetFilteredPage();
+          setActionFilter(event.target.value);
+        }}
+      >
+        <option value="">Todas as ações</option>
+        {["CREATE", "UPDATE", "DELETE", "STOCK_MOVEMENT", "ROLE_CHANGE", "BLOCK", "UNBLOCK", "USER_REMOVAL", "LOGIN", "LOGIN_REQUEST", "ACCESS_APPROVED", "ACCESS_REJECTED", "EXPORT", "RESET"].map((action) => (
+          <option key={action} value={action}>{action.replace(/_/g, " ")}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Filtrar por entidade"
+        className="min-h-10 rounded-xl border border-dark-600 bg-dark-900 px-3 text-xs text-gray-200"
+        value={entityFilter}
+        onChange={(event) => {
+          resetFilteredPage();
+          setEntityFilter(event.target.value);
+        }}
+      >
+        <option value="">Todas as entidades</option>
+        {["Item", "Categoria", "Estante", "User", "AccessRequest", "Sistema", "AuditLog"].map((entity) => (
+          <option key={entity} value={entity}>{entity}</option>
+        ))}
+      </select>
+      {periodFilter === "CUSTOM" && (
+        <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-4">
+          <Input
+            type="date"
+            aria-label="Data inicial"
+            value={customStart}
+            onChange={(event) => {
+              resetFilteredPage();
+              setCustomStart(event.target.value);
+            }}
+          />
+          <Input
+            type="date"
+            aria-label="Data final"
+            value={customEnd}
+            onChange={(event) => {
+              resetFilteredPage();
+              setCustomEnd(event.target.value);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+
+  const renderLogCard = (log: AuditLog, index: number, compact: boolean) => {
+    const actionTones: Record<string, string> = {
+      CREATE: "border-green-500/30 bg-green-500/10 text-green-300",
+      UPDATE: "border-yellow-500/30 bg-yellow-500/10 text-yellow-300",
+      DELETE: "border-red-500/30 bg-red-500/10 text-red-300",
+      STOCK_MOVEMENT: "border-primary-500/30 bg-primary-500/10 text-primary-300",
+      ROLE_CHANGE: "border-purple-500/30 bg-purple-500/10 text-purple-300",
+      BLOCK: "border-red-500/30 bg-red-500/10 text-red-300",
+      UNBLOCK: "border-green-500/30 bg-green-500/10 text-green-300",
+      USER_REMOVAL: "border-red-500/30 bg-red-500/10 text-red-300",
+      LOGIN: "border-gray-500/30 bg-gray-500/10 text-gray-300",
+      LOGIN_REQUEST: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+      ACCESS_APPROVED: "border-green-500/30 bg-green-500/10 text-green-300",
+      ACCESS_REJECTED: "border-red-500/30 bg-red-500/10 text-red-300",
+      EXPORT: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
+      RESET: "border-orange-500/30 bg-orange-500/10 text-orange-300"
+    };
+    const isExpanded = expandedLogId === log.id;
+    const itemTargetExists = existingTargets.has(`Item:${log.entityId}`);
+    const userTargetExists = existingTargets.has(`User:${log.entityId}`);
+
+    return (
+      <motion.article
+        key={log.id}
+        initial={{ opacity: 0, x: -8 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: Math.min(index * 0.02, 0.2) }}
+        className={`relative border border-dark-700/80 bg-dark-900/40 hover:bg-dark-900/60 ${compact ? "rounded-xl p-3" : "rounded-2xl p-4"}`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-black uppercase tracking-wide ${actionTones[log.action] || "border-dark-600 bg-dark-800 text-gray-300"}`}>
+              {log.action.replace(/_/g, " ")}
+            </span>
+            <h3 className="mt-2 text-xs font-semibold text-gray-100">{log.entity}</h3>
+          </div>
+          <time className="shrink-0 text-right text-[10px] text-gray-500">
+            {new Date(log.createdAt).toLocaleString("pt-BR")}
+          </time>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-gray-300">{log.details}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dark-700/60 pt-2 text-[10px] text-gray-500">
+          <span>{log.userName || "Usuário desconhecido"}</span>
+          <span>·</span>
+          <span>{log.userRole || "—"}</span>
+          {log.entityId && <span className="ml-auto font-mono text-gray-600">{log.entityId}</span>}
+        </div>
+        {(itemTargetExists || userTargetExists) && (
+          <div className="mt-2 flex gap-3">
+            {itemTargetExists && (
+              <Link to={`/items/${encodeURIComponent(log.entityId)}`} className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary-300 hover:text-primary-200">
+                Abrir item <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+            {userTargetExists && (
+              <Link to={`/admin/users?uid=${encodeURIComponent(log.entityId)}`} className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary-300 hover:text-primary-200">
+                Abrir usuário <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
+        )}
+        {!!log.changes?.length && (
+          <div className="mt-2">
+            <button
+              type="button"
+              className="text-[10px] font-semibold text-primary-300 underline underline-offset-2"
+              aria-expanded={isExpanded}
+              onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+            >
+              {isExpanded ? "Ocultar alterações" : `Ver ${log.changes.length} alterações`}
+            </button>
+            {isExpanded && (
+              <ul className="mt-2 space-y-1 rounded-lg bg-dark-950/70 p-2 text-[10px]">
+                {log.changes.map((change, changeIndex) => (
+                  <li key={`${log.id}-${change.field}-${changeIndex}`} className="text-gray-400">
+                    <strong className="text-gray-200">{change.field}</strong>: {change.before || "—"} → {change.after || "—"}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </motion.article>
+    );
   };
 
   return (
     <Card className="space-y-4">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+      <div className="flex flex-col gap-4">
         <div>
-          <h2 className="text-sm font-bold text-gray-100">Registros do Sistema</h2>
-          <p className="text-xs text-gray-400">Trilha de auditoria das ações realizadas pelos servos.</p>
+          <h2 className="text-sm font-bold text-gray-100">Trilha de auditoria</h2>
+          <p className="text-xs text-gray-400">Registro somente leitura das ações realizadas no ItemHub.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Input
-            placeholder="Filtrar por ação ou usuário..."
+            aria-label="Buscar nos registros"
+            placeholder="Buscar ação, usuário ou detalhe..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-48"
+            className="min-w-0 flex-1"
           />
-          <Button variant="danger" size="sm" onClick={handleClearLogs} className="gap-2 text-xs">
-            <Trash2 className="w-3 h-3" />
-            Limpar Logs
-          </Button>
-          <Button variant="primary" size="sm" onClick={handleExportCSV} className="gap-2 text-xs">
-            <Download className="w-3 h-3" />
-            CSV
-          </Button>
+          <DeviceSwitch
+            mobile={
+              <Button variant="outline" className="w-full gap-2" onClick={() => setIsFilterSheetOpen(true)}>
+                <Filter className="h-4 w-4" /> Filtros
+              </Button>
+            }
+            desktop={filterControls}
+          />
+          {role === "SUPER_ADMIN" && (
+            <Button variant="danger" size="sm" onClick={handleClearLogs} className="gap-2 text-xs">
+              <Trash2 className="w-3 h-3" />
+              Limpar Logs
+            </Button>
+          )}
+          <div className="flex gap-2">
+            <Button variant="primary" size="sm" onClick={handleExportCSV} isLoading={exporting === "CSV"} className="flex-1 gap-2 text-xs">
+              <Download className="w-3 h-3" /> CSV
+            </Button>
+            <Button variant="accent" size="sm" onClick={handleExportPDF} isLoading={exporting === "PDF"} className="flex-1 gap-2 text-xs">
+              <Printer className="w-3 h-3" /> PDF
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-        {filteredLogs.length === 0 ? (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: "Ações hoje", value: summary?.actionsToday ?? "—", icon: CalendarDays, color: "text-primary-300" },
+          { label: "Usuários ativos", value: summary?.activeUsers ?? "—", icon: Users, color: "text-green-300" },
+          { label: "Exclusões", value: summary?.deletions ?? "—", icon: Trash2, color: "text-red-300" }
+        ].map((metric) => (
+          <div key={metric.label} className="flex items-center gap-3 rounded-xl border border-dark-700 bg-dark-900/40 p-3">
+            <metric.icon className={`h-4 w-4 ${metric.color}`} />
+            <div>
+              <p className="text-[10px] text-gray-500">{metric.label}</p>
+              <p className="text-sm font-bold text-gray-100">{metric.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="space-y-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-red-500/30 p-6 text-center">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>Tentar novamente</Button>
+        </div>
+      ) : searchFilteredLogs.length === 0 ? (
           <p className="text-xs text-gray-500 text-center p-12 border border-dashed border-dark-700 rounded-2xl">
             Nenhum registro de auditoria encontrado.
           </p>
-        ) : (
-          <div className="space-y-2.5">
-            {filteredLogs.map((log, index) => {
-              const isCreate = log.action.includes('CREATE');
-              const isDelete = log.action.includes('DELETE');
-              const isUpdate = log.action.includes('UPDATE');
-              const isStock = log.action.includes('STOCK');
-
-              let Icon = Info;
-              let iconColor = "text-accent-blue";
-              let borderColor = "border-dark-700";
-
-              if (isCreate) { Icon = Plus; iconColor = "text-green-400"; }
-              else if (isDelete) { Icon = Trash; iconColor = "text-red-400"; }
-              else if (isUpdate) { Icon = Save; iconColor = "text-yellow-400"; }
-              else if (isStock) { Icon = Layers; iconColor = "text-primary-500"; }
-
-              return (
-                <motion.div
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: Math.min(index * 0.03, 0.3) }}
-                  key={log.id}
-                  className={`p-3.5 bg-dark-900/40 rounded-xl border ${borderColor} transition-all hover:bg-dark-900/60`}
-                >
-                  <div className="flex gap-3.5 items-start">
-                    <div className={`p-2 rounded-lg bg-dark-800 border border-dark-700 ${iconColor} shrink-0 mt-0.5`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-start mb-1">
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${iconColor}`}>
-                          {log.action.replace('_', ' ')}
-                        </span>
-                        <span className="text-[10px] text-gray-600 font-mono">
-                          {new Date(log.createdAt).toLocaleString('pt-BR')}
-                        </span>
-                      </div>
-
-                      <p className="text-gray-200 text-xs font-medium leading-relaxed mb-2">
-                        {log.details}
-                      </p>
-
-                      <div className="flex items-center gap-2 border-t border-dark-700/30 pt-1.5 mt-1.5 text-[10px]">
-                        <span className="text-gray-500">Servo: <span className="text-gray-300 font-semibold">{log.userName || "Sistema"}</span></span>
-                        <span className="text-gray-600 px-2 py-0.5 bg-dark-900 rounded-full ml-auto uppercase font-mono">
-                          {log.entity}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+      ) : (
+        <DeviceSwitch
+          mobile={<div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">{searchFilteredLogs.map((log, index) => renderLogCard(log, index, true))}</div>}
+          desktop={<div className="max-h-[65vh] space-y-2.5 overflow-y-auto pr-2 custom-scrollbar">{searchFilteredLogs.map((log, index) => renderLogCard(log, index, false))}</div>}
+        />
+      )}
+      {!loading && !loadError && hasMore && (
+        <div className="flex justify-center border-t border-dark-700 pt-3">
+          <Button variant="outline" onClick={handleLoadMore} isLoading={loadingMore} className="min-w-40">
+            Carregar mais registros
+          </Button>
+        </div>
+      )}
+      <AnimatePresence>
+        {isFilterSheetOpen && (
+          <motion.div
+            className="fixed inset-0 z-[60] flex items-end bg-black/70"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsFilterSheetOpen(false)}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filtros da auditoria"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 280 }}
+              className="max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border border-dark-700 bg-dark-800 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-100">Filtrar auditoria</h3>
+                <button aria-label="Fechar filtros" onClick={() => setIsFilterSheetOpen(false)} className="rounded-lg p-2 text-gray-400 hover:bg-dark-700 hover:text-white">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {filterControls}
+              <Button className="mt-4 w-full" onClick={() => setIsFilterSheetOpen(false)}>Aplicar filtros</Button>
+            </motion.div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
+      {dialog}
     </Card>
   );
 };

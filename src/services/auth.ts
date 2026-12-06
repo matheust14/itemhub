@@ -54,11 +54,11 @@ export async function registerWithEmail(name: string, email: string, password: s
 
 export async function loginWithEmail(email: string, password: string): Promise<User> {
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-  if (!credential.user.emailVerified) {
-    await firebaseSignOut(auth);
-    throw new Error("Confirme seu endereço de e-mail pelo link enviado antes de entrar.");
-  }
   return credential.user;
+}
+
+export async function resendVerificationEmail(user: User): Promise<void> {
+  await sendEmailVerification(user);
 }
 
 /**

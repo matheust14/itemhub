@@ -13,15 +13,11 @@ export const Calculator: React.FC = () => {
   const { showToast } = useToast();
 
   useEffect(() => {
-    coreStore.refreshCalcHistory().then(() => {
-      setHistory(coreStore.getCalcHistory());
+    return coreStore.subscribeCalcHistory(setHistory, (error) => {
+      console.error("Falha ao acompanhar o histórico da calculadora:", error);
+      showToast("Não foi possível carregar o histórico da calculadora.", "error");
     });
-  }, []);
-
-  const triggerHistoryRefresh = async () => {
-    await coreStore.refreshCalcHistory();
-    setHistory([...coreStore.getCalcHistory()]);
-  };
+  }, [showToast]);
 
   const appendChar = (char: string) => {
     if (display === "0" && char !== ".") {
@@ -53,7 +49,6 @@ export const Calculator: React.FC = () => {
       await coreStore.addCalcRow("Aritmética Básica", display, String(res));
       setDisplay(String(res));
       setEquation(`${display} =`);
-      await triggerHistoryRefresh();
     } catch (err: any) {
       setDisplay("Erro");
     }
@@ -77,7 +72,6 @@ export const Calculator: React.FC = () => {
       await coreStore.addCalcRow(funcName.toUpperCase(), label, String(res));
       setDisplay(String(res));
       setEquation(`${label} =`);
-      await triggerHistoryRefresh();
     } catch (err: any) {
       showToast(err.message || "Erro matemático", "error");
     }
@@ -168,7 +162,6 @@ export const Calculator: React.FC = () => {
                 onClick={async () => {
                   await coreStore.clearCalcHistory();
                   showToast("Histórico limpo.", "info");
-                  triggerHistoryRefresh();
                 }}
                 className="text-[10px] text-red-400 hover:underline flex items-center gap-1"
               >

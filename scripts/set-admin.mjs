@@ -9,8 +9,9 @@
 // Depois de rodar, a pessoa deve sair e entrar de novo para receber o novo papel.
 import { applicationDefault, cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
-const ROLES = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
+const ROLES = ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
 
 function credential() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
@@ -34,13 +35,28 @@ async function main() {
     throw new Error("A conta precisa ter o e-mail confirmado antes de receber um papel.");
   }
 
+  if (user.customClaims?.role === "SUPER_ADMIN" && role !== "SUPER_ADMIN") {
+    throw new Error("Uma conta SUPER_ADMIN não pode ser rebaixada.");
+  }
+
   const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
   await auth.setCustomUserClaims(user.uid, {
     ...(user.customClaims || {}),
     role,
     admin: isAdmin,
+    approved: true,
     blocked: false
   });
+  const db = getFirestore();
+  await db.collection("users").doc(user.uid).set({
+    role,
+    active: true,
+    status: "APPROVED",
+    decidedAt: FieldValue.serverTimestamp(),
+    decidedByName: "Configuração inicial",
+    papelAlteradoPorNome: "Configuração inicial",
+    papelAlteradoEm: FieldValue.serverTimestamp()
+  }, { merge: true });
   await auth.revokeRefreshTokens(user.uid);
   console.log(`Papel ${role} atribuído a ${email}. A pessoa deve entrar novamente no app.`);
 }

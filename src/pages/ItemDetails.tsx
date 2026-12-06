@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { coreStore, Item, StockMovement } from "../services/api.js";
-import { Card, Button, Input, Badge, Modal, Skeleton, useToast } from "../components/UI.js";
+import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, useConfirm, useToast } from "../components/UI.js";
 import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
+import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
 
 export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
   const { user, role } = useAuth();
 
   const [item, setItem] = useState<Item | null>(null);
@@ -18,44 +20,83 @@ export const ItemDetails: React.FC = () => {
   // Movimentação rápida
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
   const [isSavingMove, setIsSavingMove] = useState(false);
-  const [moveType, setMoveType] = useState<'ENTRADA' | 'SAIDA'>('ENTRADA');
+  const [moveType, setMoveType] = useState<StockMovement["type"]>('ENTRADA');
   const [moveQty, setMoveQty] = useState(1);
   const [moveReason, setMoveReason] = useState("");
+  const previousUpdate = useRef<string | null>(null);
 
   useEffect(() => {
-    loadItem();
-  }, [id]);
-
-  const loadItem = async () => {
     if (!id) return;
     setLoading(true);
-    await coreStore.refreshAll();
-    const allItems = coreStore.getItems();
-    const found = allItems.find(i => i.id === id);
-    if (!found) {
-      showToast("Publicação não encontrada.", "error");
-      navigate("/items");
-      return;
-    }
-    setItem(found);
+    previousUpdate.current = null;
+    const unsubscribeItem = subscribeItem(id, (nextItem) => {
+      if (!nextItem) {
+        showToast("Publicação não encontrada.", "error");
+        navigate("/items");
+        return;
+      }
+      if (
+        previousUpdate.current
+        && nextItem.updatedAt !== previousUpdate.current
+        && nextItem.updatedBy !== user?.uid
+      ) {
+        showToast(`Atualizado por ${nextItem.updatedByName || "Usuário desconhecido"} agora.`, "info");
+      }
+      previousUpdate.current = nextItem.updatedAt || null;
+      setItem(nextItem);
+      setLoading(false);
+    }, (error) => {
+      console.error("Falha ao acompanhar a publicação:", error);
+      showToast("Não foi possível sincronizar esta publicação.", "error");
+      setLoading(false);
+    });
+    const unsubscribeMovements = subscribeItemStockMovements(id, setMovements, (error) => {
+      console.error("Falha ao acompanhar as movimentações:", error);
+      showToast("Não foi possível sincronizar as movimentações.", "error");
+    });
+    return () => {
+      unsubscribeItem();
+      unsubscribeMovements();
+    };
+  }, [id, navigate, showToast, user?.uid]);
 
-    const allMovs = coreStore.getMovements().filter(m => m.itemId === id);
-    setMovements(allMovs);
-    setLoading(false);
+  const persistMovement = async () => {
+    if (!item) return;
+    await coreStore.registerStockMovement(item.id, moveQty, moveType, moveReason || `Registro de ${moveType.toLowerCase()} manual`);
+    showToast(`Movimentação de ${moveType} registrada com sucesso!`, "success");
+    setIsMoveModalOpen(false);
+    setMoveReason("");
+    setMoveQty(1);
   };
 
   const handleRegisterMovement = async () => {
     if (!item) return;
+    if (moveType !== "ENTRADA") {
+      const isAdjustment = moveType === "AJUSTE";
+      await confirm({
+        title: isAdjustment ? "Confirmar ajuste de estoque" : "Confirmar saída de estoque",
+        description: isAdjustment
+          ? <>Ajustar o saldo de <strong className="text-white">{item.name}</strong> de {currentQty} para <strong className="text-white">{projectQty} {item.unit}</strong>?</>
+          : <>Registrar a saída de <strong className="text-white">{moveQty} {item.unit}</strong> de <strong className="text-white">{item.name}</strong>? O saldo será atualizado de {currentQty} para {projectQty} {item.unit}.</>,
+        confirmText: isAdjustment ? "Confirmar ajuste" : "Registrar saída",
+        variant: "danger",
+        onConfirm: async () => {
+          setIsSavingMove(true);
+          try {
+            await persistMovement();
+          } finally {
+            setIsSavingMove(false);
+          }
+        }
+      });
+      return;
+    }
+
     setIsSavingMove(true);
     try {
-      await coreStore.registerStockMovement(item.id, moveQty, moveType, moveReason || `Registro de ${moveType.toLowerCase()} manual`);
-      showToast(`Movimentação de ${moveType} registrada com sucesso!`, "success");
-      setIsMoveModalOpen(false);
-      setMoveReason("");
-      setMoveQty(1);
-      await loadItem();
-    } catch (err: any) {
-      showToast(err.message || "Erro ao registrar movimentação.", "error");
+      await persistMovement();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Erro ao registrar movimentação.", "error");
     } finally {
       setIsSavingMove(false);
     }
@@ -75,11 +116,15 @@ export const ItemDetails: React.FC = () => {
   }
 
   if (!item) return null;
-  const canManageItem = item.createdBy === user?.uid || role === "ADMIN" || role === "SUPER_ADMIN";
+  const canManageItem = role !== "VIEWER";
 
   // Cálculo ao vivo do estoque após a operação
   const currentQty = item.quantity;
-  const projectQty = moveType === 'ENTRADA' ? currentQty + moveQty : Math.max(0, currentQty - moveQty);
+  const projectQty = moveType === 'ENTRADA'
+    ? currentQty + moveQty
+    : moveType === 'SAIDA'
+      ? Math.max(0, currentQty - moveQty)
+      : moveQty;
 
   return (
     <div className="space-y-6">
@@ -130,6 +175,14 @@ export const ItemDetails: React.FC = () => {
               <Badge status={item.status} />
             </div>
           </div>
+          <div className="border-t border-dark-700/60 pt-3">
+            <Attribution
+              createdByName={item.createdByName}
+              createdAt={item.createdAt}
+              updatedByName={item.updatedByName}
+              updatedAt={item.updatedAt}
+            />
+          </div>
         </Card>
 
         {/* Painel de Lançamento Rápido */}
@@ -156,10 +209,18 @@ export const ItemDetails: React.FC = () => {
             <Button
               variant="secondary"
               className="w-full gap-2 text-xs py-3 font-semibold hover:border-red-500/50 hover:bg-red-500/10 text-red-300"
-              onClick={() => { setMoveType('SAIDA'); setIsMoveModalOpen(true); }}
+              onClick={() => { setMoveType('SAIDA'); setMoveQty(1); setIsMoveModalOpen(true); }}
             >
               <TrendingDown className="w-4 h-4 text-red-400" />
               Lançar Saída (-)
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full gap-2 text-xs py-3 font-semibold"
+              onClick={() => { setMoveType('AJUSTE'); setMoveQty(currentQty); setIsMoveModalOpen(true); }}
+            >
+              <Layers className="w-4 h-4 text-yellow-400" />
+              Ajustar saldo
             </Button>
             <Link to="/calculator" className="block pt-2">
               <Button variant="outline" className="w-full gap-2 text-xs py-2.5">
@@ -167,7 +228,7 @@ export const ItemDetails: React.FC = () => {
                 Abrir Calculadora Auxiliar
               </Button>
             </Link>
-          </div> : <p className="text-xs text-gray-400">Somente quem cadastrou a publicação ou um administrador pode alterar o estoque.</p>}
+          </div> : <p className="text-xs text-gray-400">Seu papel permite apenas consultar esta publicação.</p>}
         </Card>
       </div>
 
@@ -195,7 +256,7 @@ export const ItemDetails: React.FC = () => {
                     <span className="text-gray-200 font-semibold">{m.reason}</span>
                   </div>
                   <span className="text-gray-500 text-[10px] block font-mono">
-                    {new Date(m.createdAt).toLocaleString('pt-BR')} &bull; Servo: {m.userName || "Admin"}
+                    <UserByline userName={m.userName} createdAt={m.createdAt} />
                   </span>
                 </div>
                 <div className="text-right font-mono">
@@ -213,10 +274,12 @@ export const ItemDetails: React.FC = () => {
       {/* Modal de Movimentação Rápida */}
       <Modal
         isOpen={isMoveModalOpen}
-        onClose={() => setIsMoveModalOpen(false)}
-        title={`Registrar ${moveType === 'ENTRADA' ? 'Entrada (+)' : 'Saída (-)'}`}
+        onClose={() => {
+          if (!isSavingMove) setIsMoveModalOpen(false);
+        }}
+        title={moveType === 'ENTRADA' ? "Registrar Entrada (+)" : moveType === 'SAIDA' ? "Registrar Saída (-)" : "Ajustar saldo"}
         onConfirm={handleRegisterMovement}
-        confirmText="Confirmar Lançamento"
+        confirmText={moveType === 'ENTRADA' ? "Confirmar Lançamento" : moveType === 'SAIDA' ? "Registrar saída" : "Confirmar ajuste"}
         confirmVariant={moveType === 'ENTRADA' ? 'success' : 'danger'}
         isLoading={isSavingMove}
       >
@@ -225,24 +288,32 @@ export const ItemDetails: React.FC = () => {
             <button
               type="button"
               className={`flex-1 p-2 rounded-lg text-xs font-bold transition-all ${moveType === 'ENTRADA' ? 'bg-green-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
-              onClick={() => setMoveType('ENTRADA')}
+              onClick={() => { setMoveType('ENTRADA'); if (moveType === 'AJUSTE') setMoveQty(1); }}
             >
               ENTRADA (+)
             </button>
             <button
               type="button"
               className={`flex-1 p-2 rounded-lg text-xs font-bold transition-all ${moveType === 'SAIDA' ? 'bg-red-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
-              onClick={() => setMoveType('SAIDA')}
+              onClick={() => { setMoveType('SAIDA'); if (moveType === 'AJUSTE') setMoveQty(1); }}
             >
               SAÍDA (-)
+            </button>
+            <button
+              type="button"
+              className={`flex-1 p-2 rounded-lg text-xs font-bold transition-all ${moveType === 'AJUSTE' ? 'bg-yellow-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              onClick={() => { setMoveType('AJUSTE'); setMoveQty(currentQty); }}
+            >
+              AJUSTE
             </button>
           </div>
 
           <Input
-            label="Quantidade de Exemplares"
+            label={moveType === 'AJUSTE' ? "Saldo após o ajuste" : "Quantidade de Exemplares"}
             type="number"
+            min={moveType === 'AJUSTE' ? 0 : 1}
             value={moveQty}
-            onChange={(e) => setMoveQty(Math.max(1, parseInt(e.target.value) || 1))}
+            onChange={(e) => setMoveQty(Math.max(moveType === 'AJUSTE' ? 0 : 1, parseInt(e.target.value) || 0))}
           />
 
           {/* Pré-visualização do Estoque Resultante */}
@@ -267,6 +338,7 @@ export const ItemDetails: React.FC = () => {
           />
         </div>
       </Modal>
+      {dialog}
     </div>
   );
 };

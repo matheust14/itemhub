@@ -4,10 +4,11 @@ export interface UserClaims {
   role: string;
   admin: boolean;
   blocked: boolean;
+  approved: boolean;
 }
 
 export const ADMIN_ROLES = ["ADMIN", "SUPER_ADMIN"];
-export const EDITOR_ROLES = ["MODERATOR", "ADMIN", "SUPER_ADMIN"];
+export const EDITOR_ROLES = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
 
 /**
  * Lê o papel do usuário nos custom claims do ID token do Firebase.
@@ -19,6 +20,7 @@ export async function getUserClaims(user: User, forceRefresh = false): Promise<U
   return {
     role,
     admin: token.claims.admin === true && ADMIN_ROLES.includes(role),
-    blocked: token.claims.blocked === true
+    blocked: token.claims.blocked === true,
+    approved: token.claims.approved === true
   };
 }

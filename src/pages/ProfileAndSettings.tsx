@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { Card, Button, Modal, useToast } from "../components/UI.js";
+import React, { useRef } from "react";
+import { Card, Button, useConfirm, useToast } from "../components/UI.js";
 import { Shield, AppWindow, Database, Download, Upload, Trash2, CheckCircle2 } from "lucide-react";
 import { coreStore } from "../services/api.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -59,20 +59,24 @@ export const Profile: React.FC = () => {
 
 export const Settings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
+  const { role } = useAuth();
 
-  const handleExportBackup = () => {
-    const data = coreStore.exportBackup();
-    const blob = new Blob([data], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `itemhub_backup_${new Date().toISOString().split('T')[0]}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showToast("Arquivo de backup baixado com sucesso!", "success");
+  const handleExportBackup = async () => {
+    try {
+      const data = await coreStore.exportBackup();
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `itemhub_backup_${new Date().toISOString().split('T')[0]}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("Arquivo de backup baixado com sucesso!", "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Não foi possível gerar o backup.", "error");
+    }
   };
 
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,17 +98,18 @@ export const Settings: React.FC = () => {
   };
 
   const handleResetData = async () => {
-    setIsResetting(true);
-    try {
-      await coreStore.resetAllData();
-      showToast("Sistema restaurado aos padrões de fábrica!", "success");
-      setIsResetModalOpen(false);
-      setTimeout(() => window.location.reload(), 1000);
-    } catch (err: any) {
-      showToast(err.message || "Erro ao restaurar sistema.", "error");
-    } finally {
-      setIsResetting(false);
-    }
+    await confirm({
+      title: "Confirmar redefinição do sistema",
+      description: <>Esta ação apagará permanentemente as publicações, movimentações, categorias, estantes e notificações; a auditoria será preservada. Digite <strong className="text-white">REDEFINIR</strong> para continuar.</>,
+      confirmText: "Redefinir sistema",
+      variant: "danger",
+      requiredText: "REDEFINIR",
+      onConfirm: async () => {
+        await coreStore.resetAllData();
+        showToast("Sistema restaurado aos padrões de fábrica!", "success");
+        setTimeout(() => window.location.reload(), 1000);
+      }
+    });
   };
 
   return (
@@ -130,7 +135,7 @@ export const Settings: React.FC = () => {
           <div className="flex justify-between items-center p-3.5 bg-dark-900/40 rounded-xl border border-dark-700">
             <div>
               <span className="font-semibold block text-gray-200">Sincronização em Tempo Real</span>
-              <span className="text-[11px] text-gray-500">Verificação de estoque a cada 5s com o Banco</span>
+              <span className="text-[11px] text-gray-500">Atualizações sincronizadas em tempo real pelo Firestore</span>
             </div>
             <span className="text-green-400 font-bold font-mono">LIGADO</span>
           </div>
@@ -181,28 +186,21 @@ export const Settings: React.FC = () => {
             </h3>
             <p className="text-[11px] text-gray-500 mt-1">Estas ações apagam dados permanentemente no Banco de Dados.</p>
           </div>
-          <Button variant="danger" size="sm" className="gap-2" onClick={() => setIsResetModalOpen(true)}>
-            <Trash2 className="w-4 h-4" />
-            Limpar Todo o Banco de Dados (Reset)
-          </Button>
+          {["ADMIN", "SUPER_ADMIN"].includes(role) && (
+            <Button
+              variant="danger"
+              size="sm"
+              className="gap-2"
+              onClick={() => void handleResetData()}
+            >
+              <Trash2 className="w-4 h-4" />
+              Limpar dados operacionais
+            </Button>
+          )}
         </div>
       </Card>
 
-      {/* Modal de Reset */}
-      <Modal
-        isOpen={isResetModalOpen}
-        onClose={() => setIsResetModalOpen(false)}
-        title="Confirmar Restauração do Banco de Dados"
-        onConfirm={handleResetData}
-        confirmText="Restaurar de Fábrica"
-        confirmVariant="danger"
-        isLoading={isResetting}
-      >
-        <p className="leading-relaxed">
-          ATENÇÃO: Esta ação apagará todas as publicações, movimentações e registros customizados,
-          restaurando os padrões de fábrica do Salão do Reino. Deseja continuar?
-        </p>
-      </Modal>
+      {dialog}
     </div>
   );
 };

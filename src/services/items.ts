@@ -1,9 +1,10 @@
 import {
   collection,
-  deleteDoc,
+  count,
   doc,
   endAt,
   getDoc,
+  getAggregateFromServer,
   getDocs,
   limit,
   onSnapshot,
@@ -11,18 +12,20 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  setDoc,
+  sum,
   startAfter,
   startAt,
   Timestamp,
-  updateDoc,
   where,
+  writeBatch,
   type DocumentData,
+  type QueryConstraint,
   type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
-import type { Item, StockMovement } from "./api.js";
+import type { AuditChange, Item, StockMovement } from "./api.js";
+import { createAuditLogWrite } from "./audit.js";
 import { uploadItemImage } from "./storage.js";
 
 const itemsCollection = collection(db, "items");
@@ -46,7 +49,17 @@ export interface ItemInput {
 
 export interface ItemFilters {
   categoryId?: string;
+  locationId?: string;
+  status?: Item["status"];
   namePrefix?: string;
+}
+
+export interface DashboardItemStats {
+  totalItems: number;
+  available: number;
+  lowStock: number;
+  unavailable: number;
+  totalQuantity: number;
 }
 
 export interface ItemPage {
@@ -119,6 +132,10 @@ function toItem(id: string, data: DocumentData): Item {
     supplier: typeof data.fornecedor === "string" ? data.fornecedor : undefined,
     imageUrl: typeof data.imagemUrl === "string" ? data.imagemUrl : undefined,
     createdBy: String(data.criadoPor ?? ""),
+    createdByName: typeof data.criadoPorNome === "string" ? data.criadoPorNome : undefined,
+    updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
+    updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
+    updatedAt: data.atualizadoEm ? asDate(data.atualizadoEm).toISOString() : undefined,
     createdAt: asDate(data.criadoEm).toISOString()
   };
 }
@@ -169,13 +186,86 @@ function itemDocument(input: ItemInput, userId: string) {
     status: calculateStatus(quantity, minQuantity),
     imagemUrl: finalImageUrl ?? null,
     criadoPor: userId,
+    criadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
+    atualizadoPor: userId,
+    atualizadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
     atualizadoEm: serverTimestamp()
   };
 }
 
-export async function listItems(): Promise<Item[]> {
-  const snapshot = await getDocs(query(itemsCollection, orderBy("criadoEm", "desc")));
-  return snapshot.docs.map((item) => toItem(item.id, item.data()));
+export async function listItems(filters: ItemFilters = {}): Promise<Item[]> {
+  const items: Item[] = [];
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  for (;;) {
+    const constraints: QueryConstraint[] = [];
+    if (filters.categoryId) constraints.push(where("categoriaId", "==", filters.categoryId));
+    if (filters.locationId) constraints.push(where("localizacaoId", "==", filters.locationId));
+    if (filters.status) constraints.push(where("status", "==", filters.status));
+    const prefix = filters.namePrefix ? normalizeName(filters.namePrefix) : "";
+    if (prefix) {
+      constraints.push(orderBy("nomeNormalizado"), startAt(prefix), endAt(`${prefix}\uf8ff`));
+    } else {
+      constraints.push(orderBy("criadoEm", "desc"));
+    }
+    if (cursor) constraints.push(startAfter(cursor));
+    constraints.push(limit(200));
+    const snapshot = await getDocs(query(itemsCollection, ...constraints));
+    items.push(...snapshot.docs.map((item) => toItem(item.id, item.data())));
+    if (snapshot.size < 200) return items;
+    cursor = snapshot.docs[snapshot.docs.length - 1] ?? null;
+    if (!cursor) return items;
+  }
+}
+
+export async function getDashboardItemStats(): Promise<DashboardItemStats> {
+  const [all, available, lowStock, unavailable] = await Promise.all([
+    getAggregateFromServer(query(itemsCollection), { total: count(), totalQuantity: sum("quantidade") }),
+    getAggregateFromServer(query(itemsCollection, where("status", "==", "DISPONIVEL")), { total: count() }),
+    getAggregateFromServer(query(itemsCollection, where("status", "==", "ESTOQUE_BAIXO")), { total: count() }),
+    getAggregateFromServer(query(itemsCollection, where("status", "==", "INDISPONIVEL")), { total: count() })
+  ]);
+  return {
+    totalItems: all.data().total ?? 0,
+    totalQuantity: all.data().totalQuantity ?? 0,
+    available: available.data().total ?? 0,
+    lowStock: lowStock.data().total ?? 0,
+    unavailable: unavailable.data().total ?? 0
+  };
+}
+
+export function subscribeRecentItems(
+  onItems: (items: Item[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(itemsCollection, orderBy("atualizadoEm", "desc"), limit(8)),
+    (snapshot) => onItems(snapshot.docs.map((item) => toItem(item.id, item.data()))),
+    onError
+  );
+}
+
+export function subscribeItem(
+  itemId: string,
+  onItem: (item: Item | null) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(itemsCollection, itemId),
+    (snapshot) => onItem(snapshot.exists() ? toItem(snapshot.id, snapshot.data()) : null),
+    onError
+  );
+}
+
+export function subscribeItemStockMovements(
+  itemId: string,
+  onMovements: (movements: StockMovement[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(movementsCollection, where("itemId", "==", itemId), orderBy("criadoEm", "desc"), limit(50)),
+    (snapshot) => onMovements(snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data()))),
+    onError
+  );
 }
 
 export async function getItem(id: string): Promise<Item | null> {
@@ -193,6 +283,12 @@ export function subscribeItemsPage(
   const constraints = [];
   if (filters.categoryId) {
     constraints.push(where("categoriaId", "==", filters.categoryId));
+  }
+  if (filters.locationId) {
+    constraints.push(where("localizacaoId", "==", filters.locationId));
+  }
+  if (filters.status) {
+    constraints.push(where("status", "==", filters.status));
   }
 
   const prefix = filters.namePrefix ? normalizeName(filters.namePrefix) : "";
@@ -226,55 +322,135 @@ export async function createItem(input: ItemInput, image?: File): Promise<Item> 
     const document = itemDocument(input, user.uid);
     const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
     const finalDocument = imageUrl === document.imagemUrl ? document : { ...document, imagemUrl: imageUrl ?? null };
-    await setDoc(itemRef, { ...finalDocument, criadoEm: serverTimestamp() });
+    const criadoEm = serverTimestamp();
+    const audit = await createAuditLogWrite(
+      "CREATE",
+      "Item",
+      `Criou "${input.name.trim()}" (${input.code.trim()})`,
+      itemRef.id
+    );
+    const batch = writeBatch(db);
+    batch.set(itemRef, { ...finalDocument, criadoEm });
+    batch.set(audit.ref, audit.data);
+    await batch.commit();
     return toItem(itemRef.id, { ...finalDocument, criadoEm: new Date() });
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
 }
 
-export async function updateItem(id: string, input: ItemInput, image?: File): Promise<void> {
+export async function updateItem(
+  id: string,
+  input: ItemInput,
+  image?: File,
+  changes: AuditChange[] = []
+): Promise<void> {
   try {
     const user = requireUser();
     const document = itemDocument(input, user.uid);
     const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
-    const { criadoPor, ...updatedDocument } = imageUrl === document.imagemUrl
+    const { criadoPor, criadoPorNome, ...updatedDocument } = imageUrl === document.imagemUrl
       ? document
       : { ...document, imagemUrl: imageUrl ?? null };
     void criadoPor;
-    await updateDoc(doc(db, "items", id), updatedDocument);
+    void criadoPorNome;
+    const batch = writeBatch(db);
+    batch.update(doc(db, "items", id), updatedDocument);
+    if (changes.length > 0) {
+      const audit = await createAuditLogWrite(
+        "UPDATE",
+        "Item",
+        `Editou "${input.name.trim()}" (${input.code.trim()})`,
+        id,
+        changes
+      );
+      batch.set(audit.ref, audit.data);
+    }
+    await batch.commit();
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
 }
 
-export async function deleteItem(id: string): Promise<void> {
+export async function deleteItem(id: string, details = `Excluiu "${id}"`): Promise<void> {
   try {
     requireUser();
-    await deleteDoc(doc(db, "items", id));
+    const audit = await createAuditLogWrite("DELETE", "Item", details, id);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "items", id));
+    batch.set(audit.ref, audit.data);
+    await batch.commit();
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
+}
+
+function toStockMovement(id: string, data: DocumentData): StockMovement {
+  return {
+    id,
+    itemId: String(data.itemId ?? ""),
+    itemName: String(data.itemName ?? "Publicação"),
+    quantity: Number(data.quantity ?? 0),
+    prevQuantity: Number(data.prevQuantity ?? 0),
+    nextQuantity: Number(data.nextQuantity ?? 0),
+    type: data.type,
+    reason: String(data.reason ?? ""),
+    userId: String(data.criadoPor ?? ""),
+    userName: String(data.userName ?? "Usuário"),
+    createdAt: asDate(data.criadoEm).toISOString()
+  };
 }
 
 export async function listStockMovements(): Promise<StockMovement[]> {
-  const snapshot = await getDocs(query(movementsCollection, orderBy("criadoEm", "desc")));
-  return snapshot.docs.map((movement) => {
-    const data = movement.data();
-    return {
-      id: movement.id,
-      itemId: String(data.itemId ?? ""),
-      itemName: String(data.itemName ?? "Publicação"),
-      quantity: Number(data.quantity ?? 0),
-      prevQuantity: Number(data.prevQuantity ?? 0),
-      nextQuantity: Number(data.nextQuantity ?? 0),
-      type: data.type,
-      reason: String(data.reason ?? ""),
-      userId: String(data.criadoPor ?? ""),
-      userName: String(data.userName ?? "Usuário"),
-      createdAt: asDate(data.criadoEm).toISOString()
-    };
-  });
+  const movements: StockMovement[] = [];
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  for (;;) {
+    const constraints: QueryConstraint[] = [orderBy("criadoEm", "desc")];
+    if (cursor) constraints.push(startAfter(cursor));
+    constraints.push(limit(200));
+    const snapshot = await getDocs(query(movementsCollection, ...constraints));
+    movements.push(...snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data())));
+    if (snapshot.size < 200) return movements;
+    cursor = snapshot.docs[snapshot.docs.length - 1] ?? null;
+    if (!cursor) return movements;
+  }
+}
+
+export function subscribeStockMovementsPage(
+  pageSize: number,
+  cursor: QueryDocumentSnapshot<DocumentData> | null,
+  onMovements: (movements: StockMovement[], lastVisible: QueryDocumentSnapshot<DocumentData> | null, hasMore: boolean) => void,
+  onError: (error: Error) => void,
+  type?: StockMovement["type"]
+): Unsubscribe {
+  const constraints: QueryConstraint[] = [];
+  if (type) constraints.push(where("type", "==", type));
+  constraints.push(orderBy("criadoEm", "desc"));
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(pageSize + 1));
+  return onSnapshot(
+    query(movementsCollection, ...constraints),
+    (snapshot) => {
+      const visibleDocs = snapshot.docs.slice(0, pageSize);
+      onMovements(
+        visibleDocs.map((movement) => toStockMovement(movement.id, movement.data())),
+        visibleDocs.length ? visibleDocs[visibleDocs.length - 1] : null,
+        snapshot.docs.length > pageSize
+      );
+    },
+    onError
+  );
+}
+
+export function subscribeRecentStockMovements(
+  onMovements: (movements: StockMovement[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(movementsCollection, orderBy("criadoEm", "desc"), limit(4)),
+    (snapshot) => onMovements(snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data()))),
+    onError
+  );
 }
 
 export async function registerStockMovement(
@@ -296,6 +472,12 @@ export async function registerStockMovement(
     const itemRef = doc(db, "items", item.id);
     const movementRef = doc(movementsCollection);
     const userName = (user.displayName || user.email || "Usuário").slice(0, 160);
+    const audit = await createAuditLogWrite(
+      "STOCK_MOVEMENT",
+      "StockMovement",
+      `${type} de ${quantity} em "${item.name}"`,
+      movementRef.id
+    );
 
     const movement = await runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(itemRef);
@@ -313,6 +495,8 @@ export async function registerStockMovement(
       transaction.update(itemRef, {
         quantidade: nextQuantity,
         status: calculateStatus(nextQuantity, minQuantity),
+        atualizadoPor: user.uid,
+        atualizadoPorNome: userName,
         atualizadoEm: serverTimestamp()
       });
       transaction.set(movementRef, {
@@ -327,6 +511,7 @@ export async function registerStockMovement(
         userName,
         criadoEm: serverTimestamp()
       });
+      transaction.set(audit.ref, audit.data);
 
       return {
         id: movementRef.id,

@@ -1,18 +1,63 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { coreStore, Item, Category, Location } from "../services/api.js";
-import { Card, Button, Input, Select, Textarea, Badge, Modal, Skeleton, useToast } from "../components/UI.js";
+import { coreStore, Item } from "../services/api.js";
+import { Card, Button, Input, Select, Textarea, Badge, Modal, Skeleton, Attribution, useConfirm, useToast } from "../components/UI.js";
 import { Plus, Search, Eye, Copy, Trash2, LayoutGrid, List, SlidersHorizontal, RefreshCw, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { subscribeItemsPage } from "../services/items.js";
 import { validateItemImage } from "../services/storage.js";
 import { useAuth } from "../hooks/useAuth.js";
+import { useTaxonomy } from "../contexts/TaxonomyContext.js";
+import { useDevice } from "../device/DeviceContext.js";
+import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 
+type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
+type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
+
+interface ItemsViewSettings {
+  search: string;
+  category: string;
+  location: string;
+  status: ItemsStatus;
+  sortBy: ItemsSort;
+  viewMode: "GRID" | "TABLE";
+}
+
+function readItemsViewSettings(uid?: string): ItemsViewSettings {
+  const defaults: ItemsViewSettings = {
+    search: "",
+    category: "",
+    location: "",
+    status: "",
+    sortBy: "NEWEST",
+    viewMode: "GRID"
+  };
+  if (!uid) return defaults;
+  try {
+    const stored = JSON.parse(localStorage.getItem(`itemhub-items-view:${uid}`) || "{}") as Partial<ItemsViewSettings>;
+    return {
+      ...defaults,
+      ...stored,
+      status: ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(stored.status || "") ? stored.status! : "",
+      sortBy: ["NEWEST", "NAME", "QTY_DESC", "QTY_ASC"].includes(stored.sortBy || "") ? stored.sortBy! : "NEWEST",
+      viewMode: stored.viewMode === "TABLE" ? "TABLE" : "GRID"
+    };
+  } catch (error) {
+    console.warn("Não foi possível carregar as preferências de publicações:", error);
+    return defaults;
+  }
+}
+
 export const Items: React.FC = () => {
+  const { role, user } = useAuth();
+  const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
+  const { categories, locations, retry: retryTaxonomy } = useTaxonomy();
+  const { isMobile } = useDevice();
+  const [searchParams] = useSearchParams();
+  const [savedView] = useState(() => readItemsViewSettings(user?.uid));
   const [items, setItems] = useState<Item[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -22,12 +67,24 @@ export const Items: React.FC = () => {
   const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
 
   // Filtros & Visualização
-  const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [sortBy, setSortBy] = useState<"NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC">("NEWEST");
-  const [viewMode, setViewMode] = useState<"GRID" | "TABLE">("GRID");
+  const [search, setSearch] = useState(() => searchParams.get("q") || savedView.search);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(savedView.category);
+  const [selectedLocation, setSelectedLocation] = useState(savedView.location);
+  const [selectedStatus, setSelectedStatus] = useState<ItemsStatus>(() => {
+    const status = searchParams.get("status") || savedView.status;
+    return ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status) ? status as ItemsStatus : "";
+  });
+  const [sortBy, setSortBy] = useState<ItemsSort>(savedView.sortBy);
+  const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
+  const [quickActionItemId, setQuickActionItemId] = useState("");
+  const [quickQuantities, setQuickQuantities] = useState<Record<string, number>>({});
+  const [expandedQuickActionsItemId, setExpandedQuickActionsItemId] = useState("");
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressActivatedItemId = useRef<string | null>(null);
+  const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
 
   // Modal de Cadastro/Edição
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -48,28 +105,67 @@ export const Items: React.FC = () => {
     price: "",
     imageUrl: ""
   });
+  const [formBaseline, setFormBaseline] = useState(form);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  // Modal de Confirmação de Exclusão
-  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
-
-  const { showToast } = useToast();
-  const { user, role } = useAuth();
-  const canManageItem = (item: Item) => item.createdBy === user?.uid
-    || role === "ADMIN"
-    || role === "SUPER_ADMIN";
+  const canEditItems = role !== "VIEWER";
+  const canDeleteItems = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   useEffect(() => {
-    coreStore.refreshCategories().then(() => setCategories([...coreStore.getCategories()]));
-    coreStore.refreshLocations().then(() => setLocations([...coreStore.getLocations()]));
-  }, []);
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setSelectedItemIds([]);
+    setIsSelectionMode(false);
+  }, [pageCursor, debouncedSearch, selectedCategory, selectedLocation, selectedStatus, refreshKey]);
+
+  useEffect(() => {
+    const status = searchParams.get("status") || "";
+    if (["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status)) {
+      setSelectedStatus(status as ItemsStatus);
+      setPageCursor(null);
+      setPageCursors([]);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const query = searchParams.get("q");
+    if (query === null) return;
+    setSearch(query);
+    setDebouncedSearch(query);
+    setPageCursor(null);
+    setPageCursors([]);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    try {
+      localStorage.setItem(`itemhub-items-view:${user.uid}`, JSON.stringify({
+        search,
+        category: selectedCategory,
+        location: selectedLocation,
+        status: selectedStatus,
+        sortBy,
+        viewMode
+      } satisfies ItemsViewSettings));
+    } catch (error) {
+      console.warn("Não foi possível salvar as preferências de publicações:", error);
+    }
+  }, [user?.uid, search, selectedCategory, selectedLocation, selectedStatus, sortBy, viewMode]);
 
   useEffect(() => {
     setLoading(true);
     setLoadError("");
     const unsubscribe = subscribeItemsPage(
-      { categoryId: selectedCategory || undefined, namePrefix: search || undefined },
+      {
+        categoryId: selectedCategory || undefined,
+        locationId: selectedLocation || undefined,
+        status: selectedStatus || undefined,
+        namePrefix: debouncedSearch || undefined
+      },
       12,
       pageCursor,
       (page) => {
@@ -85,7 +181,7 @@ export const Items: React.FC = () => {
       }
     );
     return unsubscribe;
-  }, [pageCursor, refreshKey, search, selectedCategory]);
+  }, [pageCursor, refreshKey, debouncedSearch, selectedCategory, selectedLocation, selectedStatus]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -101,13 +197,11 @@ export const Items: React.FC = () => {
     setLoading(true);
     setLoadError("");
     setRefreshKey((current) => current + 1);
-    const [categoriesResult, locationsResult] = await Promise.allSettled([
-      coreStore.refreshCategories(),
-      coreStore.refreshLocations()
-    ]);
-    if (categoriesResult.status === "fulfilled") setCategories([...coreStore.getCategories()]);
-    if (locationsResult.status === "fulfilled") setLocations([...coreStore.getLocations()]);
+    retryTaxonomy();
   };
+  const pullHandlers = usePullToRefresh(() => {
+    void refreshData();
+  });
 
   const goToNextPage = () => {
     if (!lastVisible || !hasMore) return;
@@ -136,7 +230,7 @@ export const Items: React.FC = () => {
   const handleOpenCreate = () => {
     setModalTitle("Registrar Nova Publicação");
     setFormErrors({});
-    setForm({
+    const newForm = {
       id: "",
       name: "",
       code: `PUB-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -149,7 +243,9 @@ export const Items: React.FC = () => {
       supplier: "Betel",
       price: "",
       imageUrl: ""
-    });
+    };
+    setForm(newForm);
+    setFormBaseline(newForm);
     setImageFile(null);
     setIsModalOpen(true);
   };
@@ -157,7 +253,7 @@ export const Items: React.FC = () => {
   const handleOpenEdit = (item: Item) => {
     setModalTitle("Editar Detalhes da Publicação");
     setFormErrors({});
-    setForm({
+    const editForm = {
       id: item.id,
       name: item.name,
       code: item.code,
@@ -170,9 +266,28 @@ export const Items: React.FC = () => {
       supplier: item.supplier || "Betel",
       price: item.price?.toString() || "",
       imageUrl: item.imageUrl || ""
-    });
+    };
+    setForm(editForm);
+    setFormBaseline(editForm);
     setImageFile(null);
     setIsModalOpen(true);
+  };
+
+  const handleRequestClose = async () => {
+    if (isSaving) return;
+    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline) || Boolean(imageFile);
+    if (!hasUnsavedChanges) {
+      setIsModalOpen(false);
+      return;
+    }
+
+    const accepted = await confirm({
+      title: "Descartar alterações?",
+      description: <>As alterações não salvas de <strong className="text-white">{form.name || "esta publicação"}</strong> serão perdidas.</>,
+      confirmText: "Descartar alterações",
+      variant: "danger"
+    });
+    if (accepted) setIsModalOpen(false);
   };
 
   const validateForm = () => {
@@ -235,15 +350,106 @@ export const Items: React.FC = () => {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deleteTargetId) return;
-    try {
-      await coreStore.deleteItem(deleteTargetId);
-      showToast("Publicação removida do estoque.", "info");
-      setDeleteTargetId(null);
-    } catch (err: any) {
-      showToast(err.message || "Erro ao remover publicação.", "error");
+  const requestDeleteItem = async (item: Item) => {
+    await confirm({
+      title: "Excluir item",
+      description: <>A publicação <strong className="text-white">{item.name}</strong> será removida permanentemente do inventário.</>,
+      confirmText: "Excluir item",
+      variant: "danger",
+      onConfirm: async () => {
+        await coreStore.deleteItem(item.id);
+        showToast(`Publicação "${item.name}" removida do estoque.`, "success");
+      }
+    });
+  };
+
+  const handleQuickMovement = async (item: Item, type: "ENTRADA" | "SAIDA") => {
+    const quantity = Math.max(1, Math.floor(quickQuantities[item.id] || 1));
+    if (type === "SAIDA") {
+      if (quantity > item.quantity) {
+        showToast("A saída não pode ser maior que o saldo disponível.", "error");
+        return;
+      }
+      const accepted = await confirm({
+        title: `Confirmar saída de ${quantity}`,
+        description: <>Será registrada uma saída de <strong className="text-white">{quantity} {item.unit}</strong> para <strong className="text-white">{item.name}</strong>.</>,
+        confirmText: "Registrar saída",
+        variant: "danger"
+      });
+      if (!accepted) return;
     }
+
+    const previousQuantity = item.quantity;
+    const nextQuantity = type === "ENTRADA" ? previousQuantity + quantity : previousQuantity - quantity;
+    const nextStatus: Item["status"] = nextQuantity <= 0
+      ? "INDISPONIVEL"
+      : nextQuantity <= item.minQuantity
+        ? "ESTOQUE_BAIXO"
+        : "DISPONIVEL";
+    setItems((current) => current.map((entry) => entry.id === item.id
+      ? { ...entry, quantity: nextQuantity, status: nextStatus }
+      : entry));
+    setQuickActionItemId(item.id);
+    try {
+      await coreStore.registerStockMovement(item.id, quantity, type, "Ação rápida no cartão");
+      showToast(type === "ENTRADA" ? "Entrada registrada." : "Saída registrada.", "success");
+    } catch (error) {
+      setItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, quantity: previousQuantity, status: item.status }
+        : entry));
+      showToast(error instanceof Error ? error.message : "Não foi possível registrar a movimentação.", "error");
+    } finally {
+      setQuickActionItemId("");
+    }
+  };
+
+  const toggleItemSelection = (itemId: string) => {
+    setIsSelectionMode(true);
+    setSelectedItemIds((current) => current.includes(itemId)
+      ? current.filter((id) => id !== itemId)
+      : [...current, itemId]);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const beginCardLongPress = (event: React.TouchEvent<HTMLDivElement>, itemId: string) => {
+    clearLongPress();
+    const target = event.target as HTMLElement;
+    if (target.closest("a, button, input, textarea, select")) return;
+    const touch = event.touches[0];
+    touchStartPosition.current = { x: touch.clientX, y: touch.clientY };
+    longPressTimer.current = window.setTimeout(() => {
+      longPressActivatedItemId.current = itemId;
+      toggleItemSelection(itemId);
+    }, 550);
+  };
+
+  const moveCardTouch = (event: React.TouchEvent<HTMLDivElement>, itemId: string) => {
+    const start = touchStartPosition.current;
+    const touch = event.touches[0];
+    if (!start) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+      clearLongPress();
+    }
+    if (isMobile && Math.abs(deltaX) > 70 && Math.abs(deltaY) < 50) {
+      setExpandedQuickActionsItemId(deltaX < 0 ? itemId : "");
+      touchStartPosition.current = null;
+    }
+  };
+
+  const endCardTouch = (itemId: string) => {
+    clearLongPress();
+    touchStartPosition.current = null;
+    window.setTimeout(() => {
+      if (longPressActivatedItemId.current === itemId) longPressActivatedItemId.current = null;
+    }, 700);
   };
 
   // Filtragem e Ordenação Reativa
@@ -259,9 +465,40 @@ export const Items: React.FC = () => {
       if (sortBy === "QTY_ASC") return a.quantity - b.quantity;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
+  const selectedItems = items.filter((item) => selectedItemIds.includes(item.id));
+
+  const handleBulkMovement = async (type: "ENTRADA" | "SAIDA") => {
+    if (!selectedItems.length) return;
+    if (type === "SAIDA") {
+      const accepted = await confirm({
+        title: `Confirmar saída para ${selectedItems.length} itens`,
+        description: <>Será registrada uma saída de <strong className="text-white">1 unidade</strong> para cada item selecionado: <strong className="text-white">{selectedItems.slice(0, 3).map((item) => item.name).join(", ")}{selectedItems.length > 3 ? ` e mais ${selectedItems.length - 3}` : ""}</strong>.</>,
+        confirmText: "Registrar saída em lote",
+        variant: "danger"
+      });
+      if (!accepted) return;
+    }
+
+    setQuickActionItemId("bulk");
+    const results = await Promise.allSettled(selectedItems.map((item) => (
+      Promise.resolve().then(() => coreStore.registerStockMovement(item.id, 1, type, "Ação em lote"))
+    )));
+    const failedIds = results.flatMap((result, index) => result.status === "rejected" ? [selectedItems[index].id] : []);
+    const succeededCount = results.length - failedIds.length;
+    if (failedIds.length) {
+      console.error("Algumas movimentações em lote falharam.", results.filter((result) => result.status === "rejected"));
+      setSelectedItemIds(failedIds);
+      showToast(`Registradas ${succeededCount}; falharam ${failedIds.length}. Os itens com falha continuam selecionados.`, "warning");
+    } else {
+      setSelectedItemIds([]);
+      setIsSelectionMode(false);
+      showToast(`Movimentação registrada para ${succeededCount} itens.`, "success");
+    }
+    setQuickActionItemId("");
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" {...pullHandlers}>
       {/* Header com Ações Globais */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
@@ -272,10 +509,12 @@ export const Items: React.FC = () => {
           <Button variant="outline" size="sm" onClick={() => void refreshData()} title="Atualizar">
             <RefreshCw className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="primary" onClick={handleOpenCreate} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Nova Publicação
-          </Button>
+          {canEditItems && (
+            <Button variant="primary" onClick={handleOpenCreate} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Nova Publicação
+            </Button>
+          )}
         </div>
       </div>
 
@@ -288,6 +527,9 @@ export const Items: React.FC = () => {
             <input
               type="text"
               placeholder="Pesquisar pelo início do título..."
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
               className="w-full bg-dark-900 border border-dark-600/80 rounded-xl pl-9 pr-8 py-2 text-xs text-white focus:outline-none focus:border-primary-500 transition-all placeholder-gray-500"
               value={search}
               onChange={(e) => {
@@ -321,7 +563,11 @@ export const Items: React.FC = () => {
           <select
             className="bg-dark-900 border border-dark-600/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
             value={selectedLocation}
-            onChange={(e) => setSelectedLocation(e.target.value)}
+            onChange={(e) => {
+              setSelectedLocation(e.target.value);
+              setPageCursor(null);
+              setPageCursors([]);
+            }}
           >
             <option value="">Todas as Estantes</option>
             {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -331,7 +577,11 @@ export const Items: React.FC = () => {
           <select
             className="bg-dark-900 border border-dark-600/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
+            onChange={(e) => {
+              setSelectedStatus(e.target.value as ItemsStatus);
+              setPageCursor(null);
+              setPageCursors([]);
+            }}
           >
             <option value="">Todos os Status</option>
             <option value="DISPONIVEL">Disponível</option>
@@ -382,6 +632,55 @@ export const Items: React.FC = () => {
         </div>
       </Card>
 
+      {canEditItems && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dark-700 bg-dark-800/60 p-3">
+          <div className="text-xs text-gray-300">
+            {selectedItemIds.length
+              ? `${selectedItemIds.length} item(ns) selecionado(s)`
+              : isSelectionMode ? "Toque nos itens para selecionar" : "Selecione itens para movimentação em lote"}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsSelectionMode((active) => !active);
+                setSelectedItemIds([]);
+              }}
+            >
+              {isSelectionMode ? "Cancelar seleção" : "Selecionar"}
+            </Button>
+            {isSelectionMode && filteredItems.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setSelectedItemIds(filteredItems.map((item) => item.id))}>
+                Selecionar página
+              </Button>
+            )}
+            {selectedItems.length > 0 && (
+              <>
+                <Button
+                  variant="success"
+                  size="sm"
+                  disabled={Boolean(quickActionItemId)}
+                  isLoading={quickActionItemId === "bulk"}
+                  onClick={() => void handleBulkMovement("ENTRADA")}
+                >
+                  Entrada +1
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={Boolean(quickActionItemId)}
+                  isLoading={quickActionItemId === "bulk"}
+                  onClick={() => void handleBulkMovement("SAIDA")}
+                >
+                  Saída −1
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Conteúdo: Skeleton Loading vs Dados */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -399,7 +698,7 @@ export const Items: React.FC = () => {
           <p className="text-sm font-semibold mb-1">Nenhuma publicação encontrada.</p>
           <p className="text-xs text-gray-500">Tente ajustar os termos de pesquisa ou remover os filtros aplicados.</p>
         </Card>
-      ) : viewMode === "GRID" ? (
+      ) : viewMode === "GRID" || isMobile ? (
         <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
             {filteredItems.map(item => {
@@ -414,6 +713,27 @@ export const Items: React.FC = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
+                  onTouchStart={(event) => beginCardLongPress(event, item.id)}
+                  onTouchMove={(event) => moveCardTouch(event, item.id)}
+                  onTouchEnd={() => endCardTouch(item.id)}
+                  onTouchCancel={() => {
+                    clearLongPress();
+                    touchStartPosition.current = null;
+                  }}
+                  onClickCapture={(event) => {
+                    if (longPressActivatedItemId.current === item.id) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      longPressActivatedItemId.current = null;
+                      return;
+                    }
+                    const target = event.target as HTMLElement;
+                    if (isSelectionMode && !target.closest("button, input, textarea, select")) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      toggleItemSelection(item.id);
+                    }
+                  }}
                   className="group bg-dark-800 border border-dark-700 hover:border-primary-500/50 rounded-2xl p-4 transition-all duration-200 hover:shadow-xl hover:shadow-primary-500/5 relative overflow-hidden flex flex-col justify-between"
                 >
                   <div className={`absolute left-0 top-0 bottom-0 w-1 ${
@@ -422,7 +742,21 @@ export const Items: React.FC = () => {
                   }`} />
 
                   <div>
-                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mb-3 h-32 w-full rounded-xl object-cover" />}
+                    {isSelectionMode && (
+                      <button
+                        type="button"
+                        aria-label={`${selectedItemIds.includes(item.id) ? "Desmarcar" : "Selecionar"} ${item.name}`}
+                        aria-pressed={selectedItemIds.includes(item.id)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleItemSelection(item.id);
+                        }}
+                        className={`mb-2 min-h-11 rounded-lg border px-3 text-xs font-semibold ${selectedItemIds.includes(item.id) ? "border-primary-400 bg-primary-500/15 text-primary-300" : "border-dark-600 bg-dark-900 text-gray-300"}`}
+                      >
+                        {selectedItemIds.includes(item.id) ? "Selecionado" : "Selecionar item"}
+                      </button>
+                    )}
+                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} width={256} height={128} loading="lazy" decoding="async" className="mb-3 h-32 w-full rounded-xl object-cover" />}
                     <div className="flex justify-between items-start mb-3 pl-2">
                       <div className="min-w-0 pr-2">
                         <Link to={`/items/${item.id}`} className="font-bold text-gray-100 hover:text-primary-500 transition-colors truncate block text-sm">
@@ -444,6 +778,64 @@ export const Items: React.FC = () => {
                         <span className="text-[10px] font-medium text-gray-300 truncate block">{locName}</span>
                       </div>
                     </div>
+                    {canEditItems && (
+                      <>
+                        {isMobile && (
+                          <button
+                            type="button"
+                            aria-expanded={expandedQuickActionsItemId === item.id}
+                            onClick={() => setExpandedQuickActionsItemId((current) => current === item.id ? "" : item.id)}
+                            className="mb-2 ml-2 min-h-11 rounded-lg border border-dark-600 bg-dark-900 px-3 text-xs font-semibold text-gray-300"
+                          >
+                            {expandedQuickActionsItemId === item.id ? "Fechar ações de estoque" : "Movimentar estoque"}
+                          </button>
+                        )}
+                        {(!isMobile || expandedQuickActionsItemId === item.id) && (
+                      <div className="mb-3 flex items-center gap-2 pl-2" aria-label={`Ações rápidas de estoque para ${item.name}`}>
+                        <input
+                          type="number"
+                          min={1}
+                          inputMode="numeric"
+                          enterKeyHint="done"
+                          autoComplete="off"
+                          aria-label={`Quantidade da movimentação para ${item.name}`}
+                          className="h-11 w-16 rounded-lg border border-dark-600 bg-dark-900 px-2 text-center text-sm text-white"
+                          value={quickQuantities[item.id] ?? 1}
+                          onChange={(event) => setQuickQuantities((current) => ({
+                            ...current,
+                            [item.id]: Math.max(1, Number.parseInt(event.target.value, 10) || 1)
+                          }))}
+                        />
+                        <button
+                          type="button"
+                          disabled={Boolean(quickActionItemId)}
+                          onClick={() => void handleQuickMovement(item, "SAIDA")}
+                          className="min-h-11 flex-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2 text-sm font-semibold text-red-300 disabled:opacity-50"
+                          aria-label={`Registrar saída de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
+                        >
+                          −{quickQuantities[item.id] ?? 1}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(quickActionItemId)}
+                          onClick={() => void handleQuickMovement(item, "ENTRADA")}
+                          className="min-h-11 flex-1 rounded-lg border border-green-500/30 bg-green-500/10 px-2 text-sm font-semibold text-green-300 disabled:opacity-50"
+                          aria-label={`Registrar entrada de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
+                        >
+                          +{quickQuantities[item.id] ?? 1}
+                        </button>
+                      </div>
+                        )}
+                      </>
+                    )}
+                    <div className="mb-3 pl-2">
+                      <Attribution
+                        createdByName={item.createdByName}
+                        createdAt={item.createdAt}
+                        updatedByName={item.updatedByName}
+                        updatedAt={item.updatedAt}
+                      />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-dark-700/50 pt-3 pl-2">
@@ -454,16 +846,18 @@ export const Items: React.FC = () => {
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                       </Link>
-                      {canManageItem(item) && (
+                      {canEditItems && (
                         <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 hover:text-white transition-colors" title="Editar">
                           <Plus className="w-3.5 h-3.5 rotate-45 scale-75" />
                         </button>
                       )}
-                      <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar">
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      {canManageItem(item) && (
-                        <button onClick={() => setDeleteTargetId(item.id)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Remover">
+                      {canEditItems && (
+                        <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar">
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDeleteItems && (
+                        <button onClick={() => void requestDeleteItem(item)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Remover">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -501,6 +895,12 @@ export const Items: React.FC = () => {
                         <Link to={`/items/${item.id}`} className="hover:text-primary-400 transition-colors">
                           {item.name}
                         </Link>
+                        <Attribution
+                          createdByName={item.createdByName}
+                          createdAt={item.createdAt}
+                          updatedByName={item.updatedByName}
+                          updatedAt={item.updatedAt}
+                        />
                       </td>
                       <td className="p-3.5 text-gray-400">{catName}</td>
                       <td className="p-3.5 text-gray-400">{locName}</td>
@@ -511,9 +911,9 @@ export const Items: React.FC = () => {
                           <Link to={`/items/${item.id}`}>
                             <button className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Detalhes"><Eye className="w-3.5 h-3.5" /></button>
                           </Link>
-                          {canManageItem(item) && <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Editar"><Plus className="w-3.5 h-3.5 rotate-45 scale-75" /></button>}
-                          <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar"><Copy className="w-3.5 h-3.5" /></button>
-                          {canManageItem(item) && <button onClick={() => setDeleteTargetId(item.id)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>}
+                          {canEditItems && <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Editar"><Plus className="w-3.5 h-3.5 rotate-45 scale-75" /></button>}
+                          {canEditItems && <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar"><Copy className="w-3.5 h-3.5" /></button>}
+                          {canDeleteItems && <button onClick={() => void requestDeleteItem(item)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>}
                         </div>
                       </td>
                     </tr>
@@ -531,10 +931,21 @@ export const Items: React.FC = () => {
         <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={goToNextPage}>Próxima página</Button>
       </div>
 
+      {canEditItems && (
+        <button
+          type="button"
+          onClick={handleOpenCreate}
+          aria-label="Nova publicação"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-xl shadow-primary-900/40 md:hidden"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
+
       {/* Modal de Formulário Completo com Validação */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => void handleRequestClose()}
         title={modalTitle}
         onConfirm={handleSave}
         confirmText="Salvar Publicação"
@@ -580,6 +991,9 @@ export const Items: React.FC = () => {
             <Input
               label="Quantidade *"
               type="number"
+              inputMode="numeric"
+              enterKeyHint="next"
+              autoComplete="off"
               value={form.quantity}
               onChange={(e) => setForm({ ...form, quantity: Math.max(0, parseInt(e.target.value) || 0) })}
               error={formErrors.quantity}
@@ -587,6 +1001,9 @@ export const Items: React.FC = () => {
             <Input
               label="Alerta Mínimo *"
               type="number"
+              inputMode="numeric"
+              enterKeyHint="next"
+              autoComplete="off"
               value={form.minQuantity}
               onChange={(e) => setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value) || 0) })}
               error={formErrors.minQuantity}
@@ -609,6 +1026,9 @@ export const Items: React.FC = () => {
           <Input
             label="Preço (opcional)"
             type="number"
+            inputMode="decimal"
+            enterKeyHint="done"
+            autoComplete="off"
             min="0"
             step="0.01"
             value={form.price}
@@ -638,20 +1058,7 @@ export const Items: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Modal de Confirmação de Exclusão */}
-      <Modal
-        isOpen={!!deleteTargetId}
-        onClose={() => setDeleteTargetId(null)}
-        title="Confirmar Exclusão"
-        onConfirm={confirmDelete}
-        confirmText="Excluir Definitivamente"
-        confirmVariant="danger"
-      >
-        <p className="leading-relaxed">
-          Tem certeza que deseja remover esta publicação do banco de dados?
-          Esta ação é permanente e removerá o item do inventário do Salão do Reino.
-        </p>
-      </Modal>
+      {dialog}
     </div>
   );
 };

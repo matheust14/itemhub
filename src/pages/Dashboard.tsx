@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { coreStore, Item, StockMovement } from "../services/api.js";
-import { Card, Badge, Modal, Skeleton, MetricSquareCard } from "../components/UI.js";
-import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText } from "lucide-react";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect, useMemo } from "react";
+import { Item, StockMovement } from "../services/api.js";
+import { Card, Skeleton, MetricSquareCard } from "../components/UI.js";
+import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText, RefreshCw } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
+import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "../services/items.js";
+import { useTaxonomy } from "../contexts/TaxonomyContext.js";
 import {
   BarChart,
   Bar,
@@ -15,54 +17,72 @@ import {
   Cell
 } from 'recharts';
 
+function formatRelativeTime(value: string): string {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "data indisponível";
+  const seconds = Math.round((timestamp - Date.now()) / 1000);
+  const formatter = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  const absoluteSeconds = Math.abs(seconds);
+  if (absoluteSeconds < 60) return formatter.format(seconds, "second");
+  if (absoluteSeconds < 3600) return formatter.format(Math.round(seconds / 60), "minute");
+  if (absoluteSeconds < 86400) return formatter.format(Math.round(seconds / 3600), "hour");
+  return formatter.format(Math.round(seconds / 86400), "day");
+}
+
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const { categories, locations, loading: taxonomyLoading, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [metrics, setMetrics] = useState({
     totalItems: 0,
     disponivel: 0,
     estoqueBaixo: 0,
     indisponivel: 0,
-    totalStockQuantity: 0,
-    totalCategories: 0,
-    totalLocations: 0
+    totalStockQuantity: 0
   });
   const [recentItems, setRecentItems] = useState<Item[]>([]);
   const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
   const [chartData, setChartData] = useState<any[]>([]);
 
-  // Modal de Detalhes
-  const [isDetailModalOpen, setIsModalOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState("");
-  const [filteredItems, setFilteredItems] = useState<Item[]>([]);
-
   useEffect(() => {
-    async function loadData() {
-      setLoading(true);
-      await coreStore.refreshAll();
-      const items = coreStore.getItems();
-      const movs = coreStore.getMovements();
-      const cats = coreStore.getCategories();
-      const locs = coreStore.getLocations();
+    setLoading(true);
+    setLoadError("");
+    const pending = new Set(["stats", "movements", "items"]);
+    const markReady = (key: string) => {
+      pending.delete(key);
+      if (pending.size === 0) setLoading(false);
+    };
+    const handleError = (key: string, error: Error) => {
+      console.error(`Falha ao sincronizar ${key} no painel:`, error);
+      setLoadError("Não foi possível sincronizar os dados do painel. Verifique a conexão e tente novamente.");
+      markReady(key);
+    };
 
-      const totalItems = items.length;
-      const disponivel = items.filter(i => i.status === "DISPONIVEL").length;
-      const estoqueBaixo = items.filter(i => i.status === "ESTOQUE_BAIXO").length;
-      const indisponivel = items.filter(i => i.status === "INDISPONIVEL").length;
-      const totalStockQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-
-      setMetrics({
-        totalItems,
-        disponivel,
-        estoqueBaixo,
-        indisponivel,
-        totalStockQuantity,
-        totalCategories: cats.length,
-        totalLocations: locs.length
-      });
-      setRecentItems(items.slice(0, 4));
-      setRecentMovements(movs.slice(0, 4));
-
+    const updateStats = () => {
+      getDashboardItemStats().then((stats) => {
+        setMetrics({
+          totalItems: stats.totalItems,
+          disponivel: stats.available,
+          estoqueBaixo: stats.lowStock,
+          indisponivel: stats.unavailable,
+          totalStockQuantity: stats.totalQuantity
+        });
+        markReady("stats");
+      }).catch((error: unknown) => handleError(
+        "estoque",
+        error instanceof Error ? error : new Error("Falha ao carregar os totais.")
+      ));
+    };
+    let statsTimer = 0;
+    const scheduleStatsRefresh = () => {
+      window.clearTimeout(statsTimer);
+      statsTimer = window.setTimeout(updateStats, 300);
+    };
+    const unsubscribeItems = subscribeRecentItems((items) => {
+      setRecentItems(items);
       const data = items.map(item => ({
         name: item.name.length > 12 ? item.name.substring(0, 10) + '...' : item.name,
         fullName: item.name,
@@ -70,40 +90,71 @@ export const Dashboard: React.FC = () => {
       })).sort((a, b) => b.quantidade - a.quantidade).slice(0, 7);
 
       setChartData(data);
-      setLoading(false);
-    }
-    loadData();
-  }, []);
+      markReady("items");
+      scheduleStatsRefresh();
+    }, (error) => handleError("publicações", error));
+    const unsubscribeMovements = subscribeRecentStockMovements(
+      setRecentMovements,
+      (error) => handleError("movimentações", error)
+    );
+    return () => {
+      window.clearTimeout(statsTimer);
+      unsubscribeItems();
+      unsubscribeMovements();
+    };
+  }, [refreshKey]);
 
   const handleCardClick = (status: string | 'TOTAL') => {
-    const allItems = coreStore.getItems();
-    let filtered: Item[] = [];
-    let title = "";
-
-    if (status === 'TOTAL') {
-      filtered = allItems;
-      title = "Todas as Publicações Cadastradas";
-    } else {
-      filtered = allItems.filter(i => i.status === status);
-      title = status === 'DISPONIVEL' ? "Publicações Disponíveis" :
-              status === 'ESTOQUE_BAIXO' ? "Publicações com Estoque Baixo" :
-              "Publicações Indisponíveis";
-    }
-
-    setFilteredItems(filtered);
-    setModalTitle(title);
-    setIsModalOpen(true);
+    navigate(status === "TOTAL" ? "/items" : `/items?status=${encodeURIComponent(status)}`);
   };
+
+  const activity = useMemo(() => [
+    ...recentItems.map((item) => ({
+      id: `item-${item.id}`,
+      itemId: item.id,
+      itemName: item.name,
+      userName: item.updatedByName || item.createdByName || "Usuário desconhecido",
+      action: item.updatedAt && item.updatedAt !== item.createdAt ? "atualizou o item" : "cadastrou o item",
+      createdAt: item.updatedAt || item.createdAt
+    })),
+    ...recentMovements.map((movement) => ({
+      id: `movement-${movement.id}`,
+      itemId: movement.itemId,
+      itemName: movement.itemName || "item",
+      userName: movement.userName || "Usuário desconhecido",
+      action: movement.type === "ENTRADA" ? "registrou uma entrada" : movement.type === "SAIDA" ? "registrou uma saída" : "ajustou o estoque",
+      createdAt: movement.createdAt
+    }))
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8), [recentItems, recentMovements]);
 
   const COLORS = ['#0066FF', '#00E0FF', '#34A853', '#FBBC05', '#EA4335', '#A855F7', '#EC4899'];
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
+
+  if (loadError || taxonomyError) {
+    return (
+      <Card className="p-6 text-center">
+        <p className="text-sm text-red-300">{loadError || taxonomyError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            retryTaxonomy();
+            setRefreshKey((current) => current + 1);
+          }}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white"
+        >
+          <RefreshCw className="h-4 w-4" />
+          Tentar novamente
+        </button>
+      </Card>
+    );
+  }
 
   const total = metrics.totalItems || 1;
   const pctDisponivel = Math.round((metrics.disponivel / total) * 100);
   const pctBaixo = Math.round((metrics.estoqueBaixo / total) * 100);
   const pctIndisponivel = Math.round((metrics.indisponivel / total) * 100);
 
-  if (loading) {
+  if (loading || taxonomyLoading) {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-1">
@@ -136,7 +187,10 @@ export const Dashboard: React.FC = () => {
           <p className="text-[11px] text-gray-400">Visão geral da literatura teocrática e dos insumos do Salão do Reino.</p>
         </div>
         <div className="flex gap-2">
-          <Link to="/items" className="px-3 py-1.5 bg-primary-500/10 hover:bg-primary-500/20 text-accent-blue border border-primary-500/30 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+          <button type="button" onClick={() => setRefreshKey((current) => current + 1)} className="min-h-11 min-w-11 rounded-xl border border-dark-700 bg-dark-800 text-gray-300 hover:text-white" aria-label="Atualizar indicadores">
+            <RefreshCw className="mx-auto h-4 w-4" />
+          </button>
+          <Link to="/items" className="min-h-11 px-3 py-1.5 bg-primary-500/10 hover:bg-primary-500/20 text-accent-blue border border-primary-500/30 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
             <span>Novo Lançamento</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
@@ -226,7 +280,7 @@ export const Dashboard: React.FC = () => {
             <div className="flex justify-between items-center mb-3">
               <h3 className="font-bold text-xs text-gray-200 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-accent-blue" />
-                Nível de Estoque por Publicação (Top 7)
+                Estoque dos itens atualizados recentemente
               </h3>
               <span className="text-[9px] bg-dark-900 px-2 py-0.5 rounded-full text-gray-400 font-mono border border-dark-700">Ao Vivo</span>
             </div>
@@ -274,12 +328,12 @@ export const Dashboard: React.FC = () => {
           <div className="grid grid-cols-2 gap-2 my-auto">
             <Link to="/categories" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-primary-500/40 rounded-xl text-center group transition-all">
               <Tags className="w-4 h-4 text-primary-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">{metrics.totalCategories} Categorias</span>
+              <span className="text-[10px] font-bold text-gray-300 block">{categories.length} Categorias</span>
             </Link>
 
             <Link to="/locations" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-accent-blue/40 rounded-xl text-center group transition-all">
               <MapPin className="w-4 h-4 text-accent-blue mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">{metrics.totalLocations} Estantes</span>
+              <span className="text-[10px] font-bold text-gray-300 block">{locations.length} Estantes</span>
             </Link>
 
             <Link to="/movements" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-green-500/40 rounded-xl text-center group transition-all">
@@ -295,85 +349,30 @@ export const Dashboard: React.FC = () => {
         </Card>
       </div>
 
-      {/* SEÇÃO INFERIOR COMPACTA: Publicações Recentes vs Últimos Lançamentos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {/* Adicionados recentemente */}
-        <Card className="p-4">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="font-bold text-xs text-gray-200">Publicações Recentes</h3>
-            <Link to="/items" className="text-[10px] text-primary-500 hover:underline font-semibold">Ver tudo &rarr;</Link>
-          </div>
-          <div className="space-y-2">
-            {recentItems.length === 0 ? (
-              <p className="text-xs text-gray-500 p-4 text-center italic">Nenhuma publicação cadastrada.</p>
-            ) : (
-              recentItems.map(item => (
-                <div key={item.id} className="flex justify-between items-center p-2.5 bg-dark-900/40 rounded-xl border border-dark-700/60 hover:border-dark-600 transition-colors">
-                  <div className="min-w-0 pr-2">
-                    <span className="text-xs font-semibold text-gray-200 block truncate">{item.name}</span>
-                    <span className="text-[10px] text-gray-500 font-mono">{item.code} &bull; Qtd: {item.quantity} {item.unit}</span>
-                  </div>
-                  <Badge status={item.status} />
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-
-        {/* Movimentações recentes */}
-        <Card className="p-4">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="font-bold text-xs text-gray-200">Últimas Saídas e Entradas</h3>
-            <Link to="/movements" className="text-[10px] text-primary-500 hover:underline font-semibold">Ver tudo &rarr;</Link>
-          </div>
-          <div className="space-y-2">
-            {recentMovements.length === 0 ? (
-              <p className="text-xs text-gray-500 p-4 text-center italic">Nenhum lançamento registrado.</p>
-            ) : (
-              recentMovements.map(mov => (
-                <div key={mov.id} className="flex justify-between items-center p-2.5 bg-dark-900/40 rounded-xl border border-dark-700/60">
-                  <div className="min-w-0 pr-2">
-                    <span className="text-xs font-semibold text-gray-200 block truncate">{mov.itemName}</span>
-                    <span className="text-[10px] text-gray-500 block truncate">Motivo: {mov.reason}</span>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className={`text-xs font-bold block font-mono ${mov.type === 'ENTRADA' ? 'text-green-400' : mov.type === 'SAIDA' ? 'text-red-400' : 'text-yellow-400'}`}>
-                      {mov.type === 'ENTRADA' ? '+' : mov.type === 'SAIDA' ? '-' : ''}{mov.quantity}
-                    </span>
-                    <span className="text-[9px] text-gray-500 font-mono uppercase">{mov.type}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-      </div>
-
-      {/* Modal de Detalhes do Card Selecionado */}
-      <Modal
-        isOpen={isDetailModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={modalTitle}
-      >
-        <div className="space-y-2 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
-          {filteredItems.length === 0 ? (
-            <p className="text-center text-gray-500 py-6 italic">Nenhuma publicação cadastrada nesta categoria.</p>
-          ) : (
-            filteredItems.map(item => (
-              <div key={item.id} className="flex justify-between items-center p-3 bg-dark-900/50 rounded-xl border border-dark-700/80">
-                <div>
-                  <p className="font-semibold text-gray-100">{item.name}</p>
-                  <p className="text-[10px] text-gray-500 font-mono">{item.code}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-primary-500">{item.quantity} {item.unit}</p>
-                  <Badge status={item.status} />
-                </div>
-              </div>
-            ))
-          )}
+      <Card className="p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-bold text-xs text-gray-200">Atividade recente</h3>
+          <Link to="/movements" className="text-[10px] text-primary-500 hover:underline font-semibold">Ver movimentações &rarr;</Link>
         </div>
-      </Modal>
+        <div className="space-y-2">
+          {activity.length === 0 ? (
+            <p className="p-4 text-center text-xs italic text-gray-500">Nenhuma atividade registrada.</p>
+          ) : activity.map((entry) => (
+            <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl border border-dark-700/60 bg-dark-900/40 p-3">
+              <div className="min-w-0">
+                <p className="truncate text-xs text-gray-200">
+                  <span className="font-semibold">{entry.userName}</span> {entry.action} em{" "}
+                  <Link to={`/items/${entry.itemId}`} className="font-semibold text-primary-400 hover:underline">{entry.itemName}</Link>
+                </p>
+                <time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString("pt-BR")} className="text-[10px] text-gray-500">
+                  {formatRelativeTime(entry.createdAt)}
+                </time>
+              </div>
+              <History className="h-4 w-4 shrink-0 text-accent-blue" />
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 };

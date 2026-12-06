@@ -22,8 +22,13 @@ import {
   X,
   User,
   Settings as SettingsIcon,
-  ArrowLeft
+  ArrowLeft,
+  Users,
+  Search,
+  UserCheck
 } from "lucide-react";
+import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { db } from "../firebase/config.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -33,6 +38,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isBellOpen, setIsBellOpen] = useState(false);
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [pendingApprovals, setPendingApprovals] = useState(0);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -41,11 +49,30 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const userName = user?.displayName || user?.email || "Usuário";
   const { showToast } = useToast();
   const { isDesktop, isCompact, isMobile } = useDevice();
+  const isAdmin = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
 
   // Ao crescer a janela até o layout desktop, o menu lateral deslizante deve fechar.
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
   }, [isDesktop]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)
+        || !target.matches("input, textarea, select, [contenteditable='true']")) return;
+      window.setTimeout(() => {
+        if (document.activeElement !== target) return;
+        target.scrollIntoView({
+          block: "center",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+        });
+      }, 250);
+    };
+    document.addEventListener("focusin", handleFocusIn);
+    return () => document.removeEventListener("focusin", handleFocusIn);
+  }, [isMobile]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -68,8 +95,62 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   useEffect(() => {
     // Firestore em tempo real (substitui o polling de 5 s da API antiga).
-    return coreStore.subscribeNotifications(setNotifications);
-  }, []);
+    return coreStore.subscribeNotifications(setNotifications, isAdmin);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin || !user) {
+      setPendingApprovals(0);
+      return;
+    }
+
+    const seenKey = `itemhub:seen-access-requests:${user.uid}`;
+    let seen = new Set<string>();
+    try {
+      const saved = sessionStorage.getItem(seenKey);
+      if (saved) seen = new Set(JSON.parse(saved) as string[]);
+    } catch (error) {
+      console.warn("Não foi possível restaurar as solicitações já vistas:", error);
+    }
+    let initialized = false;
+    const originalTitle = document.title;
+    const requestsQuery = query(
+      collection(db, "accessRequests"),
+      where("status", "==", "PENDING"),
+      orderBy("requestedAt", "desc"),
+      limit(50)
+    );
+    const unsubscribe = onSnapshot(requestsQuery, (snapshot) => {
+      setPendingApprovals(snapshot.size);
+      if (!initialized) {
+        snapshot.docs.forEach((entry) => seen.add(entry.id));
+        initialized = true;
+      } else {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type !== "added" || seen.has(change.doc.id)) return;
+          seen.add(change.doc.id);
+          const name = String(change.doc.data().displayName || "Uma pessoa");
+          showToast(`${name} pediu acesso ao ItemHub`, "info", {
+            label: "Revisar",
+            onClick: () => navigate("/admin/approvals")
+          });
+        });
+      }
+      try {
+        sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-200)));
+      } catch (error) {
+        console.warn("Não foi possível salvar as solicitações já vistas:", error);
+      }
+      document.title = snapshot.size > 0 ? `(${snapshot.size}) ItemHub` : originalTitle;
+    }, (error) => {
+      console.error("Não foi possível acompanhar as solicitações de acesso:", error);
+    });
+
+    return () => {
+      unsubscribe();
+      document.title = originalTitle;
+    };
+  }, [isAdmin, user, showToast, navigate]);
 
   const handleSmartBack = useCallback(() => {
     if (isMobileMenuOpen) {
@@ -97,9 +178,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setIsGlobalSearchOpen(true);
+        setIsBellOpen(false);
+        return;
+      }
       if (event.key !== "Escape") return;
       setIsMobileMenuOpen(false);
       setIsBellOpen(false);
+      setIsGlobalSearchOpen(false);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
@@ -115,6 +203,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       console.error("Falha ao encerrar sessão:", error);
       showToast("Não foi possível encerrar a sessão. Tente novamente.", "error");
     }
+  };
+
+  const handleGlobalSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = globalSearch.trim();
+    if (!query) return;
+    navigate(`/items?q=${encodeURIComponent(query)}`);
+    setIsGlobalSearchOpen(false);
+    setGlobalSearch("");
   };
 
   const navItems = [
@@ -136,6 +233,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   ];
 
   const adminItems = [
+    { label: "Aprovações", path: "/admin/approvals", icon: UserCheck },
+    { label: "Usuários e permissões", path: "/admin/users", icon: Users },
     { label: "Auditoria & Logs", path: "/admin/logs", icon: ShieldAlert },
   ];
 
@@ -148,6 +247,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     if (location.pathname === "/calculator") return "Calculadora / Auxiliar";
     if (location.pathname === "/reports") return "Relatórios / Inventário PDF";
     if (location.pathname === "/admin/logs") return "Administração / Registros do Sistema";
+    if (location.pathname === "/admin/users") return "Administração / Usuários e Permissões";
+    if (location.pathname === "/admin/approvals") return "Administração / Aprovação de acessos";
     if (location.pathname === "/profile") return "Usuário / Perfil";
     if (location.pathname === "/settings") return "Configurações / Opções";
     return "ItemHub / Detalhes";
@@ -219,6 +320,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                   >
                     <Icon className="w-4 h-4" />
                     {item.label}
+                    {item.path === "/admin/approvals" && pendingApprovals > 0 && (
+                      <span className="ml-auto min-w-5 rounded-full bg-red-500 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
+                        {pendingApprovals > 99 ? "99+" : pendingApprovals}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -325,6 +431,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setIsGlobalSearchOpen(true)}
+              className="p-2.5 bg-dark-700/50 hover:bg-dark-700 rounded-xl transition-all text-gray-300 hover:text-white border border-dark-600/50"
+              aria-label="Buscar itens"
+              title="Buscar (Ctrl+K)"
+            >
+              <Search className="w-4 h-4" />
+            </button>
             <div className="relative notification-container">
               <button
                 onClick={() => setIsBellOpen(!isBellOpen)}
@@ -385,10 +500,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                         }
 
                         return (
-                          <div key={n.id} className={`p-3 text-xs transition-colors ${bgColor}`}>
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              if (n.audience === "ADMIN") {
+                                navigate("/admin/approvals");
+                                setIsBellOpen(false);
+                              }
+                            }}
+                            className={`block w-full p-3 text-left text-xs transition-colors ${bgColor} ${n.audience === "ADMIN" ? "hover:bg-dark-700" : ""}`}
+                          >
                             <p className={`font-bold mb-0.5 ${titleColor}`}>{n.title}</p>
                             <p className={`leading-relaxed text-[11px] ${textColor}`}>{n.message}</p>
-                          </div>
+                            {n.audience === "ADMIN" && <span className="mt-1 inline-block text-[10px] font-semibold text-primary-400">Revisar solicitações →</span>}
+                          </button>
                         );
                       })
                     )}
@@ -423,6 +549,41 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             {children}
           </motion.div>
         </main>
+
+        <AnimatePresence>
+          {isGlobalSearchOpen && (
+            <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/75 p-4 pt-[15vh]" onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setIsGlobalSearchOpen(false);
+            }}>
+              <motion.form
+                role="dialog"
+                aria-modal="true"
+                aria-label="Busca global de itens"
+                onSubmit={handleGlobalSearch}
+                initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.98 }}
+                className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-dark-600 bg-dark-800 p-3 shadow-2xl"
+              >
+                <Search className="ml-2 h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+                <input
+                  autoFocus
+                  value={globalSearch}
+                  onChange={(event) => setGlobalSearch(event.target.value)}
+                  placeholder="Buscar publicações por nome..."
+                  aria-label="Buscar publicações por nome"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-3 text-sm text-white outline-none placeholder:text-gray-500"
+                />
+                <button type="submit" className="min-h-11 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-500">
+                  Buscar
+                </button>
+                <button type="button" onClick={() => setIsGlobalSearchOpen(false)} className="min-h-11 min-w-11 rounded-xl text-gray-400 hover:bg-dark-700 hover:text-white" aria-label="Fechar busca">
+                  <X className="mx-auto h-4 w-4" />
+                </button>
+              </motion.form>
+            </div>
+          )}
+        </AnimatePresence>
 
         {isMobile && (
           <nav

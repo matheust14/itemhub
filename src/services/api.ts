@@ -8,17 +8,21 @@ import {
   onSnapshot,
   orderBy,
   query,
+  startAfter,
   serverTimestamp,
   Timestamp,
-  updateDoc,
+  setDoc,
   where,
   writeBatch,
   type DocumentData,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
 import { calculatorWrapper } from "../lib/calculatorWrapper.js";
 import { auth, db } from "../firebase/config.js";
 import { getUserClaims } from "./claims.js";
+import { createAuditLogWrite, parseAuditLog } from "./audit.js";
 import {
   createItem as createFirestoreItem,
   deleteItem as deleteFirestoreItem,
@@ -48,6 +52,10 @@ export interface Item {
   supplier?: string;
   imageUrl?: string;
   createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  updatedAt?: string;
   createdAt: string;
   category?: Category;
   location?: Location;
@@ -56,11 +64,23 @@ export interface Item {
 export interface Category {
   id: string;
   name: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Location {
   id: string;
   name: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface StockMovement {
@@ -93,24 +113,49 @@ export interface Notification {
   message: string;
   isRead: boolean;
   type?: 'INFO' | 'WARNING' | 'CRITICAL';
+  audience?: "ALL" | "ADMIN";
   createdAt: string;
 }
 
 export interface AuditLog {
   id: string;
-  userId?: string;
-  userName?: string;
+  userId: string;
+  userName: string;
   user?: { id: string; name: string; email: string };
   action: string;
   entity: string;
+  entityId: string;
+  userRole: string;
   details: string;
+  changes?: Array<{ field: string; before: string; after: string }>;
   createdAt: string;
+}
+
+export type AuditAction =
+  | "CREATE"
+  | "UPDATE"
+  | "DELETE"
+  | "STOCK_MOVEMENT"
+  | "ROLE_CHANGE"
+  | "BLOCK"
+  | "UNBLOCK"
+  | "USER_REMOVAL"
+  | "LOGIN"
+  | "LOGIN_REQUEST"
+  | "ACCESS_APPROVED"
+  | "ACCESS_REJECTED"
+  | "EXPORT"
+  | "RESET";
+
+export interface AuditChange {
+  field: string;
+  before: string;
+  after: string;
 }
 
 type TaxonomyKind = "categories" | "locations";
 
 const BATCH_LIMIT = 400;
-
 function requireUser() {
   const user = auth.currentUser;
   if (!user) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
@@ -155,6 +200,7 @@ function toNotification(id: string, data: DocumentData): Notification {
     message: String(data.message ?? ""),
     isRead: data.isRead === true,
     type: data.type === "CRITICAL" || data.type === "WARNING" ? data.type : "INFO",
+    audience: data.audience === "ADMIN" ? "ADMIN" : "ALL",
     createdAt: toIso(data.criadoEm)
   };
 }
@@ -168,19 +214,6 @@ class ItemHubStore {
   private notifications: Notification[] = [];
   private auditLogs: AuditLog[] = [];
 
-  public async refreshAll() {
-    if (!auth.currentUser) return;
-    await Promise.allSettled([
-      this.refreshItems(),
-      this.refreshCategories(),
-      this.refreshLocations(),
-      this.refreshMovements(),
-      this.refreshNotifications(),
-      this.refreshCalcHistory(),
-      this.refreshAuditLogs()
-    ]);
-  }
-
   public async refreshItems() {
     try {
       this.items = await listItems();
@@ -191,7 +224,37 @@ class ItemHubStore {
 
   private async loadTaxonomy(kind: TaxonomyKind): Promise<Category[]> {
     const snapshot = await getDocs(query(collection(db, kind), orderBy("nome")));
-    return snapshot.docs.map((entry) => ({ id: entry.id, name: String(entry.data().nome ?? "") }));
+    return snapshot.docs.map((entry) => this.toTaxonomy(entry.id, entry.data()));
+  }
+
+  private toTaxonomy(id: string, data: DocumentData): Category {
+    return {
+      id,
+      name: String(data.nome ?? ""),
+      createdBy: typeof data.criadoPor === "string" ? data.criadoPor : undefined,
+      createdByName: typeof data.criadoPorNome === "string" ? data.criadoPorNome : undefined,
+      updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
+      updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
+      createdAt: data.criadoEm ? toIso(data.criadoEm) : undefined,
+      updatedAt: data.atualizadoEm ? toIso(data.atualizadoEm) : undefined
+    };
+  }
+
+  public subscribeTaxonomy(
+    kind: TaxonomyKind,
+    onChange: (records: Category[]) => void,
+    onError: (error: Error) => void
+  ): Unsubscribe {
+    return onSnapshot(
+      query(collection(db, kind), orderBy("nome")),
+      (snapshot) => {
+        const records = snapshot.docs.map((entry) => this.toTaxonomy(entry.id, entry.data()));
+        if (kind === "categories") this.categories = records;
+        else this.locations = records;
+        onChange(records);
+      },
+      onError
+    );
   }
 
   public async refreshCategories() {
@@ -220,7 +283,12 @@ class ItemHubStore {
 
   public async refreshNotifications() {
     try {
-      const snapshot = await getDocs(query(collection(db, "notifications"), orderBy("criadoEm", "desc"), limit(100)));
+      const snapshot = await getDocs(query(
+        collection(db, "notifications"),
+        where("audience", "==", "ALL"),
+        orderBy("criadoEm", "desc"),
+        limit(100)
+      ));
       this.notifications = snapshot.docs.map((entry) => toNotification(entry.id, entry.data()));
     } catch (err) {
       console.warn("Aviso: falha ao carregar notificações:", err);
@@ -228,9 +296,12 @@ class ItemHubStore {
   }
 
   /** Atualização em tempo real das notificações (substitui o polling a cada 5 s do backend). */
-  public subscribeNotifications(onChange: (list: Notification[]) => void): Unsubscribe {
+  public subscribeNotifications(onChange: (list: Notification[]) => void, isAdmin = false): Unsubscribe {
+    const audienceQuery = isAdmin
+      ? where("audience", "in", ["ALL", "ADMIN"])
+      : where("audience", "==", "ALL");
     return onSnapshot(
-      query(collection(db, "notifications"), orderBy("criadoEm", "desc"), limit(100)),
+      query(collection(db, "notifications"), audienceQuery, orderBy("criadoEm", "desc"), limit(100)),
       (snapshot) => {
         this.notifications = snapshot.docs.map((entry) => toNotification(entry.id, entry.data()));
         onChange([...this.notifications]);
@@ -239,26 +310,44 @@ class ItemHubStore {
     );
   }
 
-  public async refreshCalcHistory() {
+  public subscribeTaxonomyCount(
+    kind: TaxonomyKind,
+    onCount: (count: number) => void,
+    onError: (error: Error) => void
+  ): Unsubscribe {
+    return onSnapshot(
+      collection(db, kind),
+      (snapshot) => onCount(snapshot.size),
+      onError
+    );
+  }
+
+  public subscribeCalcHistory(
+    onChange: (rows: CalcHistory[]) => void,
+    onError: (error: Error) => void
+  ): Unsubscribe {
     const user = auth.currentUser;
-    if (!user) return;
-    try {
-      const snapshot = await getDocs(
-        query(collection(db, "users", user.uid, "calculatorHistory"), orderBy("criadoEm", "desc"), limit(50))
-      );
-      this.calcHistory = snapshot.docs.map((entry) => {
-        const data = entry.data();
-        return {
-          id: entry.id,
-          operation: String(data.operation ?? ""),
-          inputs: String(data.inputs ?? ""),
-          result: String(data.result ?? ""),
-          createdAt: toIso(data.criadoEm)
-        };
-      });
-    } catch (err) {
-      console.warn("Aviso: falha ao carregar histórico da calculadora:", err);
+    if (!user) {
+      onChange([]);
+      return () => {};
     }
+    return onSnapshot(
+      query(collection(db, "users", user.uid, "calculatorHistory"), orderBy("criadoEm", "desc"), limit(50)),
+      (snapshot) => {
+        this.calcHistory = snapshot.docs.map((entry) => {
+          const data = entry.data();
+          return {
+            id: entry.id,
+            operation: String(data.operation ?? ""),
+            inputs: String(data.inputs ?? ""),
+            result: String(data.result ?? ""),
+            createdAt: toIso(data.criadoEm)
+          };
+        });
+        onChange([...this.calcHistory]);
+      },
+      onError
+    );
   }
 
   public async refreshAuditLogs() {
@@ -270,21 +359,22 @@ class ItemHubStore {
         this.auditLogs = [];
         return;
       }
-      const snapshot = await getDocs(query(collection(db, "auditLogs"), orderBy("criadoEm", "desc"), limit(200)));
-      this.auditLogs = snapshot.docs.map((entry) => {
-        const data = entry.data();
-        return {
-          id: entry.id,
-          userId: String(data.userId ?? ""),
-          userName: String(data.userName ?? "Sistema"),
-          action: String(data.action ?? ""),
-          entity: String(data.entity ?? ""),
-          details: String(data.details ?? ""),
-          createdAt: toIso(data.criadoEm)
-        };
-      });
-    } catch (err) {
-      console.warn("Aviso: falha ao carregar logs de auditoria:", err);
+      const logs: AuditLog[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+      for (;;) {
+        const constraints: QueryConstraint[] = [orderBy("criadoEm", "desc")];
+        if (cursor) constraints.push(startAfter(cursor));
+        constraints.push(limit(BATCH_LIMIT));
+        const snapshot = await getDocs(query(collection(db, "auditLogs"), ...constraints));
+        logs.push(...snapshot.docs.map((entry) => parseAuditLog(entry.id, entry.data())));
+        if (snapshot.size < BATCH_LIMIT) break;
+        cursor = snapshot.docs[snapshot.docs.length - 1] ?? null;
+        if (!cursor) break;
+      }
+      this.auditLogs = logs;
+    } catch (error) {
+      console.error("Falha ao carregar logs de auditoria:", error);
+      throw friendlyError(error, "Não foi possível carregar a auditoria para o backup.");
     }
   }
 
@@ -302,21 +392,31 @@ class ItemHubStore {
   public getAuditLogs() { return this.auditLogs; }
 
   // Trilha de auditoria: nunca derruba a operação principal se falhar.
-  private async audit(action: string, entity: string, details: string) {
+  private async audit(
+    action: AuditAction,
+    entity: string,
+    details: string,
+    entityId = "",
+    changes: AuditChange[] = []
+  ) {
     const user = auth.currentUser;
     if (!user) return;
     try {
-      await addDoc(collection(db, "auditLogs"), {
-        userId: user.uid,
-        userName: (user.displayName || user.email || "Usuário").slice(0, 160),
-        action: action.slice(0, 60),
-        entity: entity.slice(0, 60),
-        details: details.slice(0, 500),
-        criadoEm: serverTimestamp()
-      });
+      const audit = await createAuditLogWrite(action, entity, details, entityId, changes);
+      await setDoc(audit.ref, audit.data);
     } catch (err) {
       console.warn("Aviso: não foi possível registrar a auditoria:", err);
     }
+  }
+
+  public async recordAuditEvent(
+    action: AuditAction,
+    entity: string,
+    details: string,
+    entityId = "",
+    changes: AuditChange[] = []
+  ) {
+    await this.audit(action, entity, details, entityId, changes);
   }
 
   private async notify(title: string, message: string, type: "INFO" | "WARNING" | "CRITICAL") {
@@ -328,6 +428,7 @@ class ItemHubStore {
         message: message.slice(0, 400),
         type,
         isRead: false,
+        audience: "ALL",
         criadoPor: user.uid,
         criadoEm: serverTimestamp()
       });
@@ -338,9 +439,7 @@ class ItemHubStore {
 
   // Itens (Firestore + Storage)
   public async createItem(itemData: ItemInput, image?: File) {
-    const created = await createFirestoreItem(this.withTaxonomyNames(itemData), image);
-    void this.audit("CREATE", "Item", `Criou "${created.name}" (${created.code})`);
-    return created;
+    return createFirestoreItem(this.withTaxonomyNames(itemData), image);
   }
 
   public async updateItem(id: string, updatedData: Partial<Item>, image?: File) {
@@ -364,19 +463,42 @@ class ItemHubStore {
       price: merged.price,
       imageUrl: merged.imageUrl
     });
-    await updateFirestoreItem(id, input, image);
-    void this.audit("UPDATE", "Item", `Editou "${merged.name}" (${merged.code})`);
+    const changeableFields: Array<keyof Item> = [
+      "name", "code", "categoryId", "locationId", "quantity",
+      "minQuantity", "unit", "supplier", "price"
+    ];
+    const changes = changeableFields
+      .filter((field) => currentItem[field] !== merged[field])
+      .map((field) => ({
+        field,
+        before: String(currentItem[field] ?? ""),
+        after: String(merged[field] ?? "")
+      }));
+    if (currentItem.description !== merged.description) {
+      changes.push({
+        field: "description",
+        before: currentItem.description ? "Preenchida" : "Vazia",
+        after: merged.description ? "Preenchida" : "Vazia"
+      });
+    }
+    if (currentItem.imageUrl !== merged.imageUrl) {
+      changes.push({
+        field: "imageUrl",
+        before: currentItem.imageUrl ? "Imagem definida" : "Sem imagem",
+        after: merged.imageUrl ? "Imagem definida" : "Sem imagem"
+      });
+    }
+    await updateFirestoreItem(id, input, image, changes);
   }
 
   public async deleteItem(id: string) {
     const existing = this.items.find((entry) => entry.id === id);
-    await deleteFirestoreItem(id);
-    void this.audit("DELETE", "Item", `Excluiu "${existing?.name ?? id}"`);
+    await deleteFirestoreItem(id, `Excluiu "${existing?.name ?? id}"`);
     return true;
   }
 
   public async registerStockMovement(itemId: string, qty: number, type: 'ENTRADA' | 'SAIDA' | 'AJUSTE', reason: string) {
-    const item = this.items.find((entry) => entry.id === itemId);
+    const item = this.items.find((entry) => entry.id === itemId) ?? await getFirestoreItem(itemId);
     if (!item) throw new Error("Publicação não encontrada.");
     const mov = await registerFirestoreStockMovement(item, qty, type, reason);
 
@@ -386,9 +508,6 @@ class ItemHubStore {
     } else if (next <= item.minQuantity) {
       void this.notify("Estoque baixo", `"${item.name}" chegou a ${next} ${item.unit} (mínimo ${item.minQuantity}).`, "WARNING");
     }
-    void this.audit("STOCK_MOVEMENT", "Item", `${type} de ${qty} em "${item.name}": ${reason}`);
-
-    await this.refreshMovements();
     return mov;
   }
 
@@ -410,14 +529,23 @@ class ItemHubStore {
       throw new Error("Já existe um registro com este nome.");
     }
     try {
-      const ref = await addDoc(collection(db, kind), {
+      const ref = doc(collection(db, kind));
+      const taxonomy = {
         nome: name,
         nomeNormalizado: normalized,
         criadoPor: user.uid,
+        criadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
+        atualizadoPor: user.uid,
+        atualizadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
         criadoEm: serverTimestamp(),
         atualizadoEm: serverTimestamp()
-      });
-      void this.audit("CREATE", kind === "categories" ? "Categoria" : "Estante", `Criou "${name}"`);
+      };
+      const entity = kind === "categories" ? "Categoria" : "Estante";
+      const audit = await createAuditLogWrite("CREATE", entity, `Criou "${name}"`, ref.id);
+      const batch = writeBatch(db);
+      batch.set(ref, taxonomy);
+      batch.set(audit.ref, audit.data);
+      await batch.commit();
       return { id: ref.id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível salvar o registro.");
@@ -429,7 +557,7 @@ class ItemHubStore {
   }
 
   private async renameTaxonomy(kind: TaxonomyKind, id: string, rawName: string) {
-    requireUser();
+    const user = requireUser();
     const name = rawName.trim();
     if (!name || name.length > 100) throw new Error("O nome deve ter entre 1 e 100 caracteres.");
     const normalized = normalizeName(name);
@@ -437,8 +565,21 @@ class ItemHubStore {
       throw new Error("Já existe um registro com este nome.");
     }
     try {
-      await updateDoc(doc(db, kind, id), { nome: name, nomeNormalizado: normalized, atualizadoEm: serverTimestamp() });
-      void this.audit("UPDATE", kind === "categories" ? "Categoria" : "Estante", `Renomeou para "${name}"`);
+      const previousName = this.getTaxonomy(kind).find((entry) => entry.id === id)?.name || "";
+      const entity = kind === "categories" ? "Categoria" : "Estante";
+      const audit = await createAuditLogWrite("UPDATE", entity, `Renomeou para "${name}"`, id, [
+        { field: "name", before: previousName, after: name }
+      ]);
+      const batch = writeBatch(db);
+      batch.update(doc(db, kind, id), {
+        nome: name,
+        nomeNormalizado: normalized,
+        atualizadoPor: user.uid,
+        atualizadoPorNome: (user.displayName || user.email || "Usuário desconhecido").slice(0, 160),
+        atualizadoEm: serverTimestamp()
+      });
+      batch.set(audit.ref, audit.data);
+      await batch.commit();
       return { id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível atualizar o registro.");
@@ -454,45 +595,39 @@ class ItemHubStore {
         throw new Error("Não é possível excluir: existem publicações vinculadas a este registro.");
       }
       const label = this.getTaxonomy(kind).find((entry) => entry.id === id)?.name ?? id;
-      await deleteDoc(doc(db, kind, id));
-      void this.audit("DELETE", kind === "categories" ? "Categoria" : "Estante", `Excluiu "${label}"`);
+      const entity = kind === "categories" ? "Categoria" : "Estante";
+      const audit = await createAuditLogWrite("DELETE", entity, `Excluiu "${label}"`, id);
+      const batch = writeBatch(db);
+      batch.delete(doc(db, kind, id));
+      batch.set(audit.ref, audit.data);
+      await batch.commit();
     } catch (error) {
       throw friendlyError(error, "Não foi possível excluir o registro.");
     }
   }
 
   public async addCategory(name: string) {
-    const created = await this.addTaxonomy("categories", name);
-    await this.refreshCategories();
-    return created;
+    return this.addTaxonomy("categories", name);
   }
 
   public async updateCategory(id: string, name: string) {
-    const updated = await this.renameTaxonomy("categories", id, name);
-    await this.refreshCategories();
-    return updated;
+    return this.renameTaxonomy("categories", id, name);
   }
 
   public async deleteCategory(id: string) {
     await this.removeTaxonomy("categories", id);
-    await this.refreshCategories();
   }
 
   public async addLocation(name: string) {
-    const created = await this.addTaxonomy("locations", name);
-    await this.refreshLocations();
-    return created;
+    return this.addTaxonomy("locations", name);
   }
 
   public async updateLocation(id: string, name: string) {
-    const updated = await this.renameTaxonomy("locations", id, name);
-    await this.refreshLocations();
-    return updated;
+    return this.renameTaxonomy("locations", id, name);
   }
 
   public async deleteLocation(id: string) {
     await this.removeTaxonomy("locations", id);
-    await this.refreshLocations();
   }
 
   // Calculadora (histórico por usuário: users/{uid}/calculatorHistory)
@@ -504,25 +639,30 @@ class ItemHubStore {
       result: result.slice(0, 120),
       criadoEm: serverTimestamp()
     });
-    await this.refreshCalcHistory();
-    return this.calcHistory.find((row) => row.id === ref.id) as CalcHistory;
+    return {
+      id: ref.id,
+      operation: operation.slice(0, 80),
+      inputs: inputs.slice(0, 300),
+      result: result.slice(0, 120),
+      createdAt: new Date().toISOString()
+    } satisfies CalcHistory;
   }
 
   public async clearCalcHistory() {
     const user = requireUser();
-    const snapshot = await getDocs(collection(db, "users", user.uid, "calculatorHistory"));
-    for (let start = 0; start < snapshot.docs.length; start += BATCH_LIMIT) {
+    const history = collection(db, "users", user.uid, "calculatorHistory");
+    for (;;) {
+      const snapshot = await getDocs(query(history, limit(BATCH_LIMIT)));
+      if (snapshot.empty) break;
       const batch = writeBatch(db);
-      snapshot.docs.slice(start, start + BATCH_LIMIT).forEach((entry) => batch.delete(entry.ref));
+      snapshot.docs.forEach((entry) => batch.delete(entry.ref));
       await batch.commit();
     }
-    await this.refreshCalcHistory();
   }
 
   public async deleteCalcRow(id: string) {
     const user = requireUser();
     await deleteDoc(doc(db, "users", user.uid, "calculatorHistory", id));
-    await this.refreshCalcHistory();
   }
 
   // Notificações
@@ -536,7 +676,6 @@ class ItemHubStore {
       });
       await batch.commit();
     }
-    await this.refreshNotifications();
   }
 
   public async clearNotifications() {
@@ -545,37 +684,58 @@ class ItemHubStore {
     } catch (error) {
       throw friendlyError(error, "Não foi possível limpar as notificações.");
     }
-    await this.refreshNotifications();
   }
 
   public async clearAuditLogs() {
     try {
-      await deleteCollectionDocs("auditLogs");
+      const user = requireUser();
+      const response = await fetch("/api/clear-audit-logs", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` }
+      });
+      const result: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = result && typeof result === "object" && "error" in result
+          ? String(result.error)
+          : "Não foi possível limpar os logs.";
+        throw new Error(message);
+      }
     } catch (error) {
       throw friendlyError(error, "Não foi possível limpar os logs.");
     }
-    await this.refreshAuditLogs();
+    this.auditLogs = [];
   }
 
-  /** Apaga todos os dados operacionais. Exclusivo para administradores (regras do Firestore). */
+  /** Apaga dados operacionais, preservando a auditoria para manter o registro do reset. */
   public async resetAllData() {
     try {
-      for (const name of ["items", "stockMovements", "categories", "locations", "notifications", "auditLogs"]) {
+      for (const name of ["items", "stockMovements", "categories", "locations", "notifications"]) {
         await deleteCollectionDocs(name);
       }
     } catch (error) {
       throw friendlyError(error, "Não foi possível redefinir o sistema.");
     }
-    void this.audit("RESET", "Sistema", "Redefiniu todos os dados do sistema");
-    await this.refreshAll();
+    void this.audit("RESET", "Sistema", "Redefiniu os dados operacionais do sistema");
+    this.items = [];
+    this.categories = [];
+    this.locations = [];
+    this.movements = [];
+    this.notifications = [];
   }
 
-  public exportBackup() {
+  public async exportBackup() {
+    const [items, categories, locations, movements] = await Promise.all([
+      listItems(),
+      this.loadTaxonomy("categories"),
+      this.loadTaxonomy("locations"),
+      listStockMovements(),
+      this.refreshAuditLogs()
+    ]);
     const data = {
-      items: this.items,
-      categories: this.categories,
-      locations: this.locations,
-      movements: this.movements,
+      items,
+      categories,
+      locations,
+      movements,
       auditLogs: this.auditLogs
     };
     return JSON.stringify(data, null, 2);
@@ -620,7 +780,6 @@ class ItemHubStore {
           }).catch(() => {});
         }
       }
-      await this.refreshAll();
       return true;
     } catch (e) {
       console.error("Erro ao importar backup:", e);
