@@ -265,7 +265,9 @@ service cloud.firestore {
         && request.resource.data.itemName is string
         && request.resource.data.itemName.size() <= 160
         && request.resource.data.quantity is int
-        && request.resource.data.quantity > 0
+        && (request.resource.data.type == 'AJUSTE'
+          ? request.resource.data.quantity >= 0
+          : request.resource.data.quantity > 0)
         && request.resource.data.quantity <= 1000000000
         && request.resource.data.prevQuantity is int
         && request.resource.data.nextQuantity is int

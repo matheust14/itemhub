@@ -53,7 +53,7 @@ export const Items: React.FC = () => {
   const { role, user } = useAuth();
   const { showToast } = useToast();
   const { confirm, dialog } = useConfirm();
-  const { categories, locations, retry: retryTaxonomy } = useTaxonomy();
+  const { categories, locations, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
   const { isMobile } = useDevice();
   const [searchParams] = useSearchParams();
   const [savedView] = useState(() => readItemsViewSettings(user?.uid));
@@ -106,10 +106,11 @@ export const Items: React.FC = () => {
     imageUrl: ""
   });
   const [formBaseline, setFormBaseline] = useState(form);
+  const [editRevision, setEditRevision] = useState<string | undefined>();
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  const canEditItems = role !== "VIEWER";
+  const canEditItems = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
   const canDeleteItems = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   useEffect(() => {
@@ -229,6 +230,7 @@ export const Items: React.FC = () => {
 
   const handleOpenCreate = () => {
     setModalTitle("Registrar Nova Publicação");
+    setEditRevision(undefined);
     setFormErrors({});
     const newForm = {
       id: "",
@@ -252,6 +254,7 @@ export const Items: React.FC = () => {
 
   const handleOpenEdit = (item: Item) => {
     setModalTitle("Editar Detalhes da Publicação");
+    setEditRevision(item.revision);
     setFormErrors({});
     const editForm = {
       id: item.id,
@@ -312,7 +315,7 @@ export const Items: React.FC = () => {
         await coreStore.updateItem(form.id, {
           ...form,
           price: form.price === "" ? null : Number(form.price)
-        }, imageFile || undefined);
+        }, imageFile || undefined, editRevision);
         showToast("Publicação atualizada com sucesso!", "success");
       } else {
         await coreStore.createItem({
@@ -379,24 +382,21 @@ export const Items: React.FC = () => {
       if (!accepted) return;
     }
 
-    const previousQuantity = item.quantity;
-    const nextQuantity = type === "ENTRADA" ? previousQuantity + quantity : previousQuantity - quantity;
-    const nextStatus: Item["status"] = nextQuantity <= 0
+    const optimisticQuantity = type === "ENTRADA" ? item.quantity + quantity : item.quantity - quantity;
+    const nextStatus: Item["status"] = optimisticQuantity <= 0
       ? "INDISPONIVEL"
-      : nextQuantity <= item.minQuantity
+      : optimisticQuantity <= item.minQuantity
         ? "ESTOQUE_BAIXO"
         : "DISPONIVEL";
     setItems((current) => current.map((entry) => entry.id === item.id
-      ? { ...entry, quantity: nextQuantity, status: nextStatus }
+      ? { ...entry, quantity: optimisticQuantity, status: nextStatus }
       : entry));
     setQuickActionItemId(item.id);
     try {
       await coreStore.registerStockMovement(item.id, quantity, type, "Ação rápida no cartão");
       showToast(type === "ENTRADA" ? "Entrada registrada." : "Saída registrada.", "success");
     } catch (error) {
-      setItems((current) => current.map((entry) => entry.id === item.id
-        ? { ...entry, quantity: previousQuantity, status: item.status }
-        : entry));
+      setRefreshKey((current) => current + 1);
       showToast(error instanceof Error ? error.message : "Não foi possível registrar a movimentação.", "error");
     } finally {
       setQuickActionItemId("");
@@ -520,6 +520,12 @@ export const Items: React.FC = () => {
 
       {/* Painel de Filtros e Busca */}
       <Card className="bg-dark-800/80 border border-dark-700/80 p-4 space-y-3">
+        {taxonomyError && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-300">
+            <span>{taxonomyError}</span>
+            <Button size="sm" variant="secondary" onClick={retryTaxonomy}>Tentar carregar categorias e estantes novamente</Button>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* Busca por texto */}
           <div className="relative lg:col-span-2">

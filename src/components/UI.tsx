@@ -96,18 +96,26 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const Select: React.FC<SelectProps> = ({ label, error, options, children, className = "", ...props }) => {
+  const generatedId = React.useId();
+  const selectId = props.id || generatedId;
+  const errorId = error ? `${selectId}-error` : undefined;
+  const describedBy = [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined;
+
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {label && <label className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
+      {label && <label htmlFor={selectId} className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
       <select
+        {...props}
+        id={selectId}
+        aria-invalid={error ? true : props["aria-invalid"]}
+        aria-describedby={describedBy}
         className={`w-full bg-dark-900 text-white px-3.5 py-2 border rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all text-xs border-dark-600/80 cursor-pointer ${
           error ? 'border-red-500/80' : ''
         } ${className}`}
-        {...props}
       >
         {options ? options.map(o => <option key={o.value} value={o.value}>{o.label}</option>) : children}
       </select>
-      {error && <span className="text-red-400 text-[11px] font-medium">{error}</span>}
+      {error && <span id={errorId} className="text-red-400 text-[11px] font-medium">{error}</span>}
     </div>
   );
 };
@@ -118,17 +126,25 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   error?: string;
 }
 
-export const Textarea: React.FC<TextareaProps> = ({ label, error, className = "", ...props }) => {
+export const Textarea: React.FC<TextareaProps> = ({ label, error, className = "", id, ...props }) => {
+  const generatedId = React.useId();
+  const textareaId = id || generatedId;
+  const errorId = error ? `${textareaId}-error` : undefined;
+  const describedBy = [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined;
+
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {label && <label className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
+      {label && <label htmlFor={textareaId} className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
       <textarea
+        {...props}
+        id={textareaId}
+        aria-invalid={error ? true : props["aria-invalid"]}
+        aria-describedby={describedBy}
         className={`w-full bg-dark-900 text-white px-3.5 py-2 border rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all text-xs border-dark-600/80 resize-none ${
           error ? 'border-red-500/80' : ''
         } ${className}`}
-        {...props}
       />
-      {error && <span className="text-red-400 text-[11px] font-medium">{error}</span>}
+      {error && <span id={errorId} className="text-red-400 text-[11px] font-medium">{error}</span>}
     </div>
   );
 };
@@ -242,8 +258,11 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
         {progressPercent !== undefined && (
           <div className="w-full bg-dark-900 rounded-full h-1.5 overflow-hidden">
             <div
-              className={`h-full transition-all duration-500 rounded-full ${progressFills[badgeVariant]}`}
-              style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+              className={`h-full motion-slow rounded-full ${progressFills[badgeVariant]}`}
+              style={{
+                transform: `scaleX(${Math.min(100, Math.max(0, progressPercent)) / 100})`,
+                transformOrigin: "left"
+              }}
             />
           </div>
         )}
@@ -310,7 +329,13 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -319,7 +344,7 @@ export const Modal: React.FC<ModalProps> = ({
             onClick={() => {
               if (!isLoading) onClose();
             }}
-            className="fixed inset-0 bg-black/75 backdrop-blur-md"
+            className="fixed inset-0 bg-black/75"
           />
 
           <motion.div
@@ -327,7 +352,7 @@ export const Modal: React.FC<ModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            transition={{ type: "spring", damping: 25, stiffness: 320 }}
+            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -360,7 +385,7 @@ export const Modal: React.FC<ModalProps> = ({
               )}
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
@@ -614,24 +639,47 @@ const ToastContext = createContext<ToastContextType>({
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timers = useRef(new Map<string, number>());
+  const actionInFlight = useRef(new Set<string>());
+
+  const removeToast = useCallback((id: string) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    timers.current.delete(id);
+    actionInFlight.current.delete(id);
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
 
   const showToast = useCallback((message: string, type: ToastItem['type'] = 'info', action?: ToastItem['action']) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     setToasts(prev => [...prev, { id, type, message, action }]);
 
-    setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id));
-    }, action ? 8000 : 3500);
+    const timer = window.setTimeout(() => removeToast(id), action ? 8000 : 3500);
+    timers.current.set(id, timer);
+  }, [removeToast]);
+
+  useEffect(() => () => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current.clear();
   }, []);
 
-  const removeToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  };
+  const runToastAction = useCallback(async (toast: ToastItem) => {
+    if (!toast.action || actionInFlight.current.has(toast.id)) return;
+    actionInFlight.current.add(toast.id);
+    try {
+      await toast.action.onClick();
+      removeToast(toast.id);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Não foi possível concluir esta ação.", "error");
+    } finally {
+      actionInFlight.current.delete(toast.id);
+    }
+  }, [removeToast, showToast]);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4">
+      <div aria-live="polite" className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4">
         <AnimatePresence>
           {toasts.map(toast => {
             const icons = {
@@ -655,6 +703,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 20, scale: 0.9 }}
                 transition={{ duration: 0.2 }}
+                role={toast.type === "error" ? "alert" : "status"}
                 className={`pointer-events-auto p-3.5 border rounded-xl shadow-xl flex items-center justify-between gap-3 text-xs ${styles[toast.type]}`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -664,10 +713,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 <div className="flex shrink-0 items-center gap-1">
                   {toast.action && (
                     <button
-                      onClick={() => {
-                        void toast.action?.onClick();
-                        removeToast(toast.id);
-                      }}
+                      onClick={() => void runToastAction(toast)}
+                      disabled={actionInFlight.current.has(toast.id)}
                       className="rounded px-1.5 py-1 font-bold text-primary-300 hover:bg-dark-700 hover:text-white"
                     >
                       {toast.action.label}

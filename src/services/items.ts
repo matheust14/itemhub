@@ -27,6 +27,7 @@ import { auth, db } from "../firebase/config.js";
 import type { AuditChange, Item, StockMovement } from "./api.js";
 import { createAuditLogWrite } from "./audit.js";
 import { uploadItemImage } from "./storage.js";
+import { trackSyncOperation } from "./syncStatus.js";
 
 const itemsCollection = collection(db, "items");
 const movementsCollection = collection(db, "stockMovements");
@@ -96,6 +97,10 @@ function asDate(value: unknown): Date {
   return new Date(0);
 }
 
+function timestampRevision(value: unknown): string | undefined {
+  return value instanceof Timestamp ? `${value.seconds}:${value.nanoseconds}` : undefined;
+}
+
 function calculateStatus(quantity: number, minimum: number, storedStatus?: string): Item["status"] {
   if (storedStatus === "INATIVO") return "INATIVO";
   if (quantity <= 0) return "INDISPONIVEL";
@@ -136,21 +141,27 @@ function toItem(id: string, data: DocumentData): Item {
     updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
     updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
     updatedAt: data.atualizadoEm ? asDate(data.atualizadoEm).toISOString() : undefined,
+    revision: timestampRevision(data.atualizadoEm),
     createdAt: asDate(data.criadoEm).toISOString()
   };
 }
 
 function itemDocument(input: ItemInput, userId: string) {
-  const textFields = [
+  const requiredTextFields = [
     [input.name, 160],
     [input.code, 80],
-    [input.description || "", 4000],
     [input.categoryName || "Geral", 100],
     [input.locationName || "Estante", 100],
-    [input.unit, 40],
+    [input.unit, 40]
+  ] as const;
+  const optionalTextFields = [
+    [input.description || "", 4000],
     [input.supplier || "", 160]
   ] as const;
-  if (textFields.some(([value, max]) => value.trim().length === 0 || value.length > max)) {
+  if (
+    requiredTextFields.some(([value, max]) => value.trim().length === 0 || value.length > max)
+    || optionalTextFields.some(([value, max]) => value.length > max)
+  ) {
     throw new Error("Revise os campos de texto: há valores vazios ou longos demais.");
   }
   if (
@@ -332,7 +343,7 @@ export async function createItem(input: ItemInput, image?: File): Promise<Item> 
     const batch = writeBatch(db);
     batch.set(itemRef, { ...finalDocument, criadoEm });
     batch.set(audit.ref, audit.data);
-    await batch.commit();
+    await trackSyncOperation(() => batch.commit());
     return toItem(itemRef.id, { ...finalDocument, criadoEm: new Date() });
   } catch (error) {
     throw new Error(getItemServiceError(error));
@@ -343,7 +354,8 @@ export async function updateItem(
   id: string,
   input: ItemInput,
   image?: File,
-  changes: AuditChange[] = []
+  changes: AuditChange[] = [],
+  expectedRevision?: string
 ): Promise<void> {
   try {
     const user = requireUser();
@@ -354,19 +366,25 @@ export async function updateItem(
       : { ...document, imagemUrl: imageUrl ?? null };
     void criadoPor;
     void criadoPorNome;
-    const batch = writeBatch(db);
-    batch.update(doc(db, "items", id), updatedDocument);
-    if (changes.length > 0) {
-      const audit = await createAuditLogWrite(
+    const itemRef = doc(db, "items", id);
+    const audit = changes.length > 0
+      ? await createAuditLogWrite(
         "UPDATE",
         "Item",
         `Editou "${input.name.trim()}" (${input.code.trim()})`,
         id,
         changes
-      );
-      batch.set(audit.ref, audit.data);
-    }
-    await batch.commit();
+      )
+      : null;
+    await trackSyncOperation(() => runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(itemRef);
+      if (!snapshot.exists()) throw new Error("Publicação não encontrada para edição.");
+      if (expectedRevision && timestampRevision(snapshot.data().atualizadoEm) !== expectedRevision) {
+        throw new Error("Esta publicação foi alterada por outra pessoa. Reabra o formulário antes de salvar.");
+      }
+      transaction.update(itemRef, updatedDocument);
+      if (audit) transaction.set(audit.ref, audit.data);
+    }));
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -379,7 +397,7 @@ export async function deleteItem(id: string, details = `Excluiu "${id}"`): Promi
     const batch = writeBatch(db);
     batch.delete(doc(db, "items", id));
     batch.set(audit.ref, audit.data);
-    await batch.commit();
+    await trackSyncOperation(() => batch.commit());
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -461,8 +479,11 @@ export async function registerStockMovement(
 ): Promise<StockMovement> {
   try {
     const user = requireUser();
-    if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 1_000_000_000) {
-      throw new Error("Informe uma quantidade maior que zero.");
+    const minimumQuantity = type === "AJUSTE" ? 0 : 1;
+    if (!Number.isInteger(quantity) || quantity < minimumQuantity || quantity > 1_000_000_000) {
+      throw new Error(type === "AJUSTE"
+        ? "Informe um saldo entre zero e 1.000.000.000."
+        : "Informe uma quantidade entre 1 e 1.000.000.000.");
     }
     const safeReason = reason.trim();
     if (!safeReason || safeReason.length > 500) {
@@ -479,19 +500,23 @@ export async function registerStockMovement(
       movementRef.id
     );
 
-    const movement = await runTransaction(db, async (transaction) => {
+    const movement = await trackSyncOperation(() => runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(itemRef);
       if (!snapshot.exists()) throw new Error("Publicação não encontrada.");
 
-      const previousQuantity = Number(snapshot.data().quantidade ?? 0);
+      const itemData = snapshot.data();
+      const previousQuantity = Number(itemData.quantidade ?? 0);
       const nextQuantity = type === "ENTRADA"
         ? previousQuantity + quantity
         : type === "SAIDA"
           ? previousQuantity - quantity
           : quantity;
       if (nextQuantity < 0) throw new Error("A saída não pode ser maior que o saldo disponível.");
+      if (nextQuantity > 1_000_000_000) throw new Error("O saldo excede o limite permitido.");
 
-      const minQuantity = Number(snapshot.data().quantidadeMinima ?? 0);
+      const minQuantity = Number(itemData.quantidadeMinima ?? 0);
+      const itemName = String(itemData.nome ?? item.name);
+      const unit = String(itemData.unidade ?? item.unit);
       transaction.update(itemRef, {
         quantidade: nextQuantity,
         status: calculateStatus(nextQuantity, minQuantity),
@@ -501,7 +526,7 @@ export async function registerStockMovement(
       });
       transaction.set(movementRef, {
         itemId: item.id,
-        itemName: item.name,
+        itemName,
         quantity,
         prevQuantity: previousQuantity,
         nextQuantity,
@@ -516,7 +541,7 @@ export async function registerStockMovement(
       return {
         id: movementRef.id,
         itemId: item.id,
-        itemName: item.name,
+        itemName,
         quantity,
         prevQuantity: previousQuantity,
         nextQuantity,
@@ -524,9 +549,11 @@ export async function registerStockMovement(
         reason: safeReason,
         userId: user.uid,
         userName,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        unit,
+        minQuantity
       } satisfies StockMovement;
-    });
+    }));
 
     return movement;
   } catch (error) {

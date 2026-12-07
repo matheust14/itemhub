@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { coreStore, Item, StockMovement } from "../services/api.js";
-import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, useConfirm, useToast } from "../components/UI.js";
+import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, useToast } from "../components/UI.js";
 import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
 import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
@@ -10,12 +10,14 @@ export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { confirm, dialog } = useConfirm();
   const { user, role } = useAuth();
 
   const [item, setItem] = useState<Item | null>(null);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [movementError, setMovementError] = useState("");
+  const [retryVersion, setRetryVersion] = useState(0);
 
   // Movimentação rápida
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
@@ -28,6 +30,8 @@ export const ItemDetails: React.FC = () => {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setLoadError("");
+    setMovementError("");
     previousUpdate.current = null;
     const unsubscribeItem = subscribeItem(id, (nextItem) => {
       if (!nextItem) {
@@ -47,18 +51,18 @@ export const ItemDetails: React.FC = () => {
       setLoading(false);
     }, (error) => {
       console.error("Falha ao acompanhar a publicação:", error);
-      showToast("Não foi possível sincronizar esta publicação.", "error");
+      setLoadError("Não foi possível carregar esta publicação. Verifique a conexão e tente novamente.");
       setLoading(false);
     });
     const unsubscribeMovements = subscribeItemStockMovements(id, setMovements, (error) => {
       console.error("Falha ao acompanhar as movimentações:", error);
-      showToast("Não foi possível sincronizar as movimentações.", "error");
+      setMovementError("Não foi possível carregar o histórico de movimentações.");
     });
     return () => {
       unsubscribeItem();
       unsubscribeMovements();
     };
-  }, [id, navigate, showToast, user?.uid]);
+  }, [id, navigate, showToast, user?.uid, retryVersion]);
 
   const persistMovement = async () => {
     if (!item) return;
@@ -70,28 +74,19 @@ export const ItemDetails: React.FC = () => {
   };
 
   const handleRegisterMovement = async () => {
-    if (!item) return;
-    if (moveType !== "ENTRADA") {
-      const isAdjustment = moveType === "AJUSTE";
-      await confirm({
-        title: isAdjustment ? "Confirmar ajuste de estoque" : "Confirmar saída de estoque",
-        description: isAdjustment
-          ? <>Ajustar o saldo de <strong className="text-white">{item.name}</strong> de {currentQty} para <strong className="text-white">{projectQty} {item.unit}</strong>?</>
-          : <>Registrar a saída de <strong className="text-white">{moveQty} {item.unit}</strong> de <strong className="text-white">{item.name}</strong>? O saldo será atualizado de {currentQty} para {projectQty} {item.unit}.</>,
-        confirmText: isAdjustment ? "Confirmar ajuste" : "Registrar saída",
-        variant: "danger",
-        onConfirm: async () => {
-          setIsSavingMove(true);
-          try {
-            await persistMovement();
-          } finally {
-            setIsSavingMove(false);
-          }
-        }
-      });
+    if (!item || isSavingMove) return;
+    if (moveType !== "AJUSTE" && moveQty < 1) {
+      showToast("Informe uma quantidade maior que zero.", "error");
       return;
     }
-
+    if (moveType === "SAIDA" && moveQty > currentQty) {
+      showToast("A saída não pode ser maior que o saldo disponível.", "error");
+      return;
+    }
+    if (moveQty > 1_000_000_000) {
+      showToast("A quantidade excede o limite permitido.", "error");
+      return;
+    }
     setIsSavingMove(true);
     try {
       await persistMovement();
@@ -115,15 +110,26 @@ export const ItemDetails: React.FC = () => {
     );
   }
 
+  if (loadError && !item) {
+    return (
+      <Card className="p-8 text-center text-red-300">
+        <p role="alert" className="text-sm font-semibold">{loadError}</p>
+        <Button variant="outline" className="mt-4" onClick={() => setRetryVersion((value) => value + 1)}>
+          Tentar novamente
+        </Button>
+      </Card>
+    );
+  }
+
   if (!item) return null;
-  const canManageItem = role !== "VIEWER";
+  const canManageItem = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   // Cálculo ao vivo do estoque após a operação
   const currentQty = item.quantity;
   const projectQty = moveType === 'ENTRADA'
     ? currentQty + moveQty
     : moveType === 'SAIDA'
-      ? Math.max(0, currentQty - moveQty)
+      ? currentQty - moveQty
       : moveQty;
 
   return (
@@ -239,7 +245,14 @@ export const ItemDetails: React.FC = () => {
           Histórico de Lançamentos desta Publicação
         </h3>
         <div className="space-y-2 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
-          {movements.length === 0 ? (
+          {movementError ? (
+            <div role="alert" className="rounded-xl border border-red-500/30 p-4 text-center text-xs text-red-300">
+              <p>{movementError}</p>
+              <Button size="sm" variant="secondary" className="mt-3" onClick={() => setRetryVersion((value) => value + 1)}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : movements.length === 0 ? (
             <p className="text-xs text-gray-500 p-8 text-center italic border border-dashed border-dark-700/60 rounded-xl">
               Nenhuma movimentação registrada para esta publicação.
             </p>
@@ -249,7 +262,7 @@ export const ItemDetails: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className={`font-mono font-bold px-2 py-0.5 rounded text-[10px] ${
-                      m.type === 'ENTRADA' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                      m.type === 'ENTRADA' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : m.type === 'SAIDA' ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-yellow-500/10 text-yellow-300 border border-yellow-500/20'
                     }`}>
                       {m.type}
                     </span>
@@ -260,10 +273,10 @@ export const ItemDetails: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-right font-mono">
-                  <span className={`font-bold text-sm block ${m.type === 'ENTRADA' ? 'text-green-400' : 'text-red-400'}`}>
-                    {m.type === 'ENTRADA' ? '+' : '-'}{m.quantity}
+                  <span className={`font-bold text-sm block ${m.type === 'ENTRADA' ? 'text-green-400' : m.type === 'SAIDA' ? 'text-red-400' : 'text-yellow-300'}`}>
+                    {m.type === 'ENTRADA' ? '+' : m.type === 'SAIDA' ? '-' : '→'}{m.quantity}
                   </span>
-                  <span className="text-[10px] text-gray-500">Saldo: {m.nextQuantity || '-'}</span>
+                  <span className="text-[10px] text-gray-500">Saldo: {m.nextQuantity ?? '-'}</span>
                 </div>
               </div>
             ))
@@ -280,7 +293,7 @@ export const ItemDetails: React.FC = () => {
         title={moveType === 'ENTRADA' ? "Registrar Entrada (+)" : moveType === 'SAIDA' ? "Registrar Saída (-)" : "Ajustar saldo"}
         onConfirm={handleRegisterMovement}
         confirmText={moveType === 'ENTRADA' ? "Confirmar Lançamento" : moveType === 'SAIDA' ? "Registrar saída" : "Confirmar ajuste"}
-        confirmVariant={moveType === 'ENTRADA' ? 'success' : 'danger'}
+        confirmVariant={moveType === 'ENTRADA' ? 'success' : moveType === 'AJUSTE' ? 'primary' : 'danger'}
         isLoading={isSavingMove}
       >
         <div className="space-y-4">
@@ -313,7 +326,11 @@ export const ItemDetails: React.FC = () => {
             type="number"
             min={moveType === 'AJUSTE' ? 0 : 1}
             value={moveQty}
-            onChange={(e) => setMoveQty(Math.max(moveType === 'AJUSTE' ? 0 : 1, parseInt(e.target.value) || 0))}
+            max={1_000_000_000}
+            onChange={(e) => {
+              const value = Number.parseInt(e.target.value, 10);
+              setMoveQty(Math.max(moveType === 'AJUSTE' ? 0 : 1, Number.isNaN(value) ? 0 : value));
+            }}
           />
 
           {/* Pré-visualização do Estoque Resultante */}
@@ -338,7 +355,6 @@ export const ItemDetails: React.FC = () => {
           />
         </div>
       </Modal>
-      {dialog}
     </div>
   );
 };

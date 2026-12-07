@@ -14,6 +14,7 @@ import { auth, db } from "../firebase/config.js";
 import { getUserClaims } from "../services/claims.js";
 import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";
+import { trackSyncOperation } from "../services/syncStatus.js";
 
 export type AccessStatus = "CHECKING" | "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED";
 
@@ -173,17 +174,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ultimoAcessoEm: serverTimestamp()
             };
             if (profileSnapshot.exists()) {
-              await setDoc(profileRef, profileIdentity, { merge: true });
+              await trackSyncOperation(() => setDoc(profileRef, profileIdentity, { merge: true }));
             } else {
-              await setDoc(profileRef, {
+              await trackSyncOperation(() => setDoc(profileRef, {
                 ...profileIdentity,
                 role: claims.role,
                 active: true,
                 status: "APPROVED",
                 criadoEm: serverTimestamp()
-              });
+              }));
             }
-            void addDoc(collection(db, "auditLogs"), {
+            void trackSyncOperation(() => addDoc(collection(db, "auditLogs"), {
               userId: currentUser.uid,
               userName: (currentUser.displayName || currentUser.email || "Usuário").slice(0, 160),
               userRole: claims.role,
@@ -192,7 +193,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               entityId: currentUser.uid,
               details: "Entrou no ItemHub.",
               criadoEm: serverTimestamp()
-            }).catch((error) => console.error("Não foi possível registrar o login na auditoria:", error));
+            })).catch((error) => console.error("Não foi possível registrar o login na auditoria:", error));
           }
 
           if (profileStatus !== "PENDING" && profileStatus !== "REJECTED" && profileStatus !== "BLOCKED"

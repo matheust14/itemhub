@@ -1,13 +1,14 @@
 import type { User } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../firebase/config.js";
+import { trackSyncOperation } from "./syncStatus.js";
 
 export async function requestAccess(user: User): Promise<void> {
   const token = await user.getIdToken();
-  const response = await fetch("/api/request-access", {
+  const response = await trackSyncOperation(() => fetch("/api/request-access", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` }
-  });
+  }));
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     const body = await response.json().catch(() => ({})) as { error?: string };
@@ -62,5 +63,5 @@ async function createLocalRequest(user: User): Promise<void> {
       criadoEm: timestamp
     });
   }
-  await batch.commit();
+  await trackSyncOperation(() => batch.commit());
 }

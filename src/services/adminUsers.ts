@@ -14,6 +14,7 @@ import {
   type Unsubscribe
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
+import { trackSyncOperation } from "./syncStatus.js";
 
 export type AppRole = "VIEWER" | "USER" | "MODERATOR" | "ADMIN" | "SUPER_ADMIN";
 export type UserStatusFilter = "ALL" | "ACTIVE" | "BLOCKED";
@@ -93,14 +94,14 @@ async function postAdminAction(path: string, body: Record<string, unknown>): Pro
   const user = auth.currentUser;
   if (!user) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
   const token = await user.getIdToken();
-  const response = await fetch(path, {
+  const response = await trackSyncOperation(() => fetch(path, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify(body)
-  });
+  }));
   const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = result && typeof result === "object" && "error" in result

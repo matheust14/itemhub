@@ -9,6 +9,10 @@
   --itemhub-primary: #0066ff;
   --itemhub-text: #ffffff;
   --itemhub-focus: #00e0ff;
+  --transition-fast: 150ms;
+  --transition-base: 250ms;
+  --transition-slow: 400ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 body {
@@ -41,9 +45,50 @@ a,
 input,
 textarea,
 select {
-  transition-property: color, background-color, border-color, box-shadow, opacity;
-  transition-duration: 0.18s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: transform, opacity;
+  transition-duration: var(--transition-base);
+  transition-timing-function: var(--ease-standard);
+}
+
+.transition-all,
+.transition,
+.transition-colors,
+.transition-opacity,
+.transition-transform {
+  transition-property: transform, opacity;
+  transition-duration: var(--transition-base);
+  transition-timing-function: var(--ease-standard);
+}
+
+.duration-75,
+.duration-100,
+.duration-150 {
+  transition-duration: var(--transition-fast);
+}
+
+.duration-200 {
+  transition-duration: var(--transition-base);
+}
+
+.duration-300,
+.duration-500,
+.duration-700 {
+  transition-duration: var(--transition-slow);
+}
+
+.motion-fast {
+  transition: transform var(--transition-fast) var(--ease-standard),
+    opacity var(--transition-fast) var(--ease-standard);
+}
+
+.motion-base {
+  transition: transform var(--transition-base) var(--ease-standard),
+    opacity var(--transition-base) var(--ease-standard);
+}
+
+.motion-slow {
+  transition: transform var(--transition-slow) var(--ease-standard),
+    opacity var(--transition-slow) var(--ease-standard);
 }
 
 button,
@@ -80,6 +125,12 @@ button:active:not(:disabled) {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .motion-fast,
+  .motion-base,
+  .motion-slow {
     transition-duration: 0.01ms !important;
   }
 }

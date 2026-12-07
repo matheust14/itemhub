@@ -23,6 +23,7 @@ import { calculatorWrapper } from "../lib/calculatorWrapper.js";
 import { auth, db } from "../firebase/config.js";
 import { getUserClaims } from "./claims.js";
 import { createAuditLogWrite, parseAuditLog } from "./audit.js";
+import { trackSyncOperation } from "./syncStatus.js";
 import {
   createItem as createFirestoreItem,
   deleteItem as deleteFirestoreItem,
@@ -56,6 +57,7 @@ export interface Item {
   updatedBy?: string;
   updatedByName?: string;
   updatedAt?: string;
+  revision?: string;
   createdAt: string;
   category?: Category;
   location?: Location;
@@ -96,6 +98,8 @@ export interface StockMovement {
   userId?: string;
   userName?: string;
   user?: { id: string; name: string; email: string };
+  unit?: string;
+  minQuantity?: number;
   createdAt: string;
 }
 
@@ -188,7 +192,7 @@ async function deleteCollectionDocs(name: string): Promise<void> {
     if (snapshot.empty) return;
     const batch = writeBatch(db);
     snapshot.docs.forEach((entry) => batch.delete(entry.ref));
-    await batch.commit();
+    await trackSyncOperation(() => batch.commit());
     if (snapshot.size < BATCH_LIMIT) return;
   }
 }
@@ -296,7 +300,11 @@ class ItemHubStore {
   }
 
   /** Atualização em tempo real das notificações (substitui o polling a cada 5 s do backend). */
-  public subscribeNotifications(onChange: (list: Notification[]) => void, isAdmin = false): Unsubscribe {
+  public subscribeNotifications(
+    onChange: (list: Notification[]) => void,
+    isAdmin = false,
+    onError?: (error: Error) => void
+  ): Unsubscribe {
     const audienceQuery = isAdmin
       ? where("audience", "in", ["ALL", "ADMIN"])
       : where("audience", "==", "ALL");
@@ -306,7 +314,10 @@ class ItemHubStore {
         this.notifications = snapshot.docs.map((entry) => toNotification(entry.id, entry.data()));
         onChange([...this.notifications]);
       },
-      (err) => console.warn("Aviso: falha ao acompanhar notificações:", err)
+      (error) => {
+        console.warn("Aviso: falha ao acompanhar notificações:", error);
+        onError?.(error);
+      }
     );
   }
 
@@ -379,7 +390,7 @@ class ItemHubStore {
   }
 
   public checkStockAlerts() {
-    this.refreshNotifications().catch(() => {});
+    return this.refreshNotifications();
   }
 
   // Getters para renderização reativa
@@ -403,7 +414,7 @@ class ItemHubStore {
     if (!user) return;
     try {
       const audit = await createAuditLogWrite(action, entity, details, entityId, changes);
-      await setDoc(audit.ref, audit.data);
+      await trackSyncOperation(() => setDoc(audit.ref, audit.data));
     } catch (err) {
       console.warn("Aviso: não foi possível registrar a auditoria:", err);
     }
@@ -423,7 +434,7 @@ class ItemHubStore {
     const user = auth.currentUser;
     if (!user) return;
     try {
-      await addDoc(collection(db, "notifications"), {
+      await trackSyncOperation(() => addDoc(collection(db, "notifications"), {
         title: title.slice(0, 120),
         message: message.slice(0, 400),
         type,
@@ -431,7 +442,7 @@ class ItemHubStore {
         audience: "ALL",
         criadoPor: user.uid,
         criadoEm: serverTimestamp()
-      });
+      }));
     } catch (err) {
       console.warn("Aviso: não foi possível criar a notificação:", err);
     }
@@ -442,10 +453,18 @@ class ItemHubStore {
     return createFirestoreItem(this.withTaxonomyNames(itemData), image);
   }
 
-  public async updateItem(id: string, updatedData: Partial<Item>, image?: File) {
+  public async updateItem(
+    id: string,
+    updatedData: Partial<Item>,
+    image?: File,
+    expectedRevision?: string
+  ) {
     const currentItem = await getFirestoreItem(id);
     if (!currentItem) {
       throw new Error("Publicação não encontrada para edição.");
+    }
+    if (expectedRevision && currentItem.revision !== expectedRevision) {
+      throw new Error("Esta publicação foi alterada por outra pessoa. Reabra o formulário antes de salvar.");
     }
     const merged = { ...currentItem, ...updatedData };
     const input = this.withTaxonomyNames({
@@ -488,7 +507,7 @@ class ItemHubStore {
         after: merged.imageUrl ? "Imagem definida" : "Sem imagem"
       });
     }
-    await updateFirestoreItem(id, input, image, changes);
+    await updateFirestoreItem(id, input, image, changes, expectedRevision);
   }
 
   public async deleteItem(id: string) {
@@ -503,10 +522,13 @@ class ItemHubStore {
     const mov = await registerFirestoreStockMovement(item, qty, type, reason);
 
     const next = mov.nextQuantity ?? 0;
+    const itemName = mov.itemName || item.name;
+    const minQuantity = mov.minQuantity ?? item.minQuantity;
+    const unit = mov.unit || item.unit;
     if (next <= 0) {
-      void this.notify("Estoque zerado", `"${item.name}" está sem exemplares.`, "CRITICAL");
-    } else if (next <= item.minQuantity) {
-      void this.notify("Estoque baixo", `"${item.name}" chegou a ${next} ${item.unit} (mínimo ${item.minQuantity}).`, "WARNING");
+      void this.notify("Estoque zerado", `"${itemName}" está sem exemplares.`, "CRITICAL");
+    } else if (next <= minQuantity) {
+      void this.notify("Estoque baixo", `"${itemName}" chegou a ${next} ${unit} (mínimo ${minQuantity}).`, "WARNING");
     }
     return mov;
   }
@@ -545,7 +567,7 @@ class ItemHubStore {
       const batch = writeBatch(db);
       batch.set(ref, taxonomy);
       batch.set(audit.ref, audit.data);
-      await batch.commit();
+      await trackSyncOperation(() => batch.commit());
       return { id: ref.id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível salvar o registro.");
@@ -579,7 +601,7 @@ class ItemHubStore {
         atualizadoEm: serverTimestamp()
       });
       batch.set(audit.ref, audit.data);
-      await batch.commit();
+      await trackSyncOperation(() => batch.commit());
       return { id, name };
     } catch (error) {
       throw friendlyError(error, "Não foi possível atualizar o registro.");
@@ -600,7 +622,7 @@ class ItemHubStore {
       const batch = writeBatch(db);
       batch.delete(doc(db, kind, id));
       batch.set(audit.ref, audit.data);
-      await batch.commit();
+      await trackSyncOperation(() => batch.commit());
     } catch (error) {
       throw friendlyError(error, "Não foi possível excluir o registro.");
     }
@@ -633,12 +655,12 @@ class ItemHubStore {
   // Calculadora (histórico por usuário: users/{uid}/calculatorHistory)
   public async addCalcRow(operation: string, inputs: string, result: string) {
     const user = requireUser();
-    const ref = await addDoc(collection(db, "users", user.uid, "calculatorHistory"), {
+    const ref = await trackSyncOperation(() => addDoc(collection(db, "users", user.uid, "calculatorHistory"), {
       operation: operation.slice(0, 80),
       inputs: inputs.slice(0, 300),
       result: result.slice(0, 120),
       criadoEm: serverTimestamp()
-    });
+    }));
     return {
       id: ref.id,
       operation: operation.slice(0, 80),
@@ -656,13 +678,13 @@ class ItemHubStore {
       if (snapshot.empty) break;
       const batch = writeBatch(db);
       snapshot.docs.forEach((entry) => batch.delete(entry.ref));
-      await batch.commit();
+      await trackSyncOperation(() => batch.commit());
     }
   }
 
   public async deleteCalcRow(id: string) {
     const user = requireUser();
-    await deleteDoc(doc(db, "users", user.uid, "calculatorHistory", id));
+    await trackSyncOperation(() => deleteDoc(doc(db, "users", user.uid, "calculatorHistory", id)));
   }
 
   // Notificações
@@ -674,7 +696,7 @@ class ItemHubStore {
       unread.slice(start, start + BATCH_LIMIT).forEach((entry) => {
         batch.update(doc(db, "notifications", entry.id), { isRead: true });
       });
-      await batch.commit();
+      await trackSyncOperation(() => batch.commit());
     }
   }
 
@@ -689,10 +711,11 @@ class ItemHubStore {
   public async clearAuditLogs() {
     try {
       const user = requireUser();
-      const response = await fetch("/api/clear-audit-logs", {
+      const token = await user.getIdToken();
+      const response = await trackSyncOperation(() => fetch("/api/clear-audit-logs", {
         method: "POST",
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` }
-      });
+        headers: { Authorization: `Bearer ${token}` }
+      }));
       const result: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         const message = result && typeof result === "object" && "error" in result
@@ -741,29 +764,41 @@ class ItemHubStore {
     return JSON.stringify(data, null, 2);
   }
 
-  public async importBackup(jsonString: string) {
-    try {
-      const data = JSON.parse(jsonString);
-      // Mapeia ids antigos -> ids novos para que os itens apontem para as taxonomias recém-criadas.
-      const categoryIds = new Map<string, string>();
-      const locationIds = new Map<string, string>();
+  public async importBackup(jsonString: string): Promise<void> {
+    const data = JSON.parse(jsonString);
+    if (!data || typeof data !== "object" || Array.isArray(data)
+      || !["categories", "locations", "items"].some((key) => Array.isArray(data[key]))) {
+      throw new Error("O arquivo não contém uma estrutura de backup compatível.");
+    }
+    if (["categories", "locations", "items"].some((key) => data[key] !== undefined && !Array.isArray(data[key]))) {
+      throw new Error("O backup contém uma lista de dados em formato inválido.");
+    }
 
-      if (Array.isArray(data.categories)) {
-        for (const cat of data.categories) {
-          const existing = this.categories.find((entry) => normalizeName(entry.name) === normalizeName(String(cat.name)));
-          const target = existing ?? await this.addCategory(String(cat.name)).catch(() => undefined);
-          if (target && cat.id) categoryIds.set(String(cat.id), target.id);
-        }
+    // Mapeia ids antigos -> ids novos para que os itens apontem para as taxonomias recém-criadas.
+    const categoryIds = new Map<string, string>();
+    const locationIds = new Map<string, string>();
+
+    if (Array.isArray(data.categories)) {
+      for (const [index, cat] of data.categories.entries()) {
+        const name = typeof cat?.name === "string" ? cat.name.trim() : "";
+        if (!name) throw new Error(`A categoria ${index + 1} não possui um nome válido.`);
+        const existing = this.categories.find((entry) => normalizeName(entry.name) === normalizeName(name));
+        const target = existing ?? await this.addCategory(name);
+        if (cat.id) categoryIds.set(String(cat.id), target.id);
       }
-      if (Array.isArray(data.locations)) {
-        for (const loc of data.locations) {
-          const existing = this.locations.find((entry) => normalizeName(entry.name) === normalizeName(String(loc.name)));
-          const target = existing ?? await this.addLocation(String(loc.name)).catch(() => undefined);
-          if (target && loc.id) locationIds.set(String(loc.id), target.id);
-        }
+    }
+    if (Array.isArray(data.locations)) {
+      for (const [index, loc] of data.locations.entries()) {
+        const name = typeof loc?.name === "string" ? loc.name.trim() : "";
+        if (!name) throw new Error(`A estante ${index + 1} não possui um nome válido.`);
+        const existing = this.locations.find((entry) => normalizeName(entry.name) === normalizeName(name));
+        const target = existing ?? await this.addLocation(name);
+        if (loc.id) locationIds.set(String(loc.id), target.id);
       }
-      if (Array.isArray(data.items)) {
-        for (const item of data.items) {
+    }
+    if (Array.isArray(data.items)) {
+      for (const [index, item] of data.items.entries()) {
+        try {
           await this.createItem({
             name: item.name,
             code: item.code,
@@ -777,13 +812,12 @@ class ItemHubStore {
             unit: item.unit,
             supplier: item.supplier,
             price: item.price ?? null
-          }).catch(() => {});
+          });
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : "erro desconhecido";
+          throw new Error(`Importação parcial: falha ao restaurar a publicação ${index + 1}: ${detail}. Registros anteriores podem já ter sido restaurados.`);
         }
       }
-      return true;
-    } catch (e) {
-      console.error("Erro ao importar backup:", e);
-      return false;
     }
   }
 }

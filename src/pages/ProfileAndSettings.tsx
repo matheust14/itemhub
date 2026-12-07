@@ -11,6 +11,21 @@ export const Profile: React.FC = () => {
   const userEmail = user?.email || "";
   const userPicture = user?.photoURL;
   const authProvider = user?.providerData.some((provider) => provider.providerId === "google.com") ? "GOOGLE" : "FIREBASE";
+  const isAdministrator = role === "ADMIN" || role === "SUPER_ADMIN";
+  const accessLabel = isAdministrator
+    ? "ACESSO ADMINISTRATIVO"
+    : role === "MODERATOR"
+      ? "MODERAÇÃO"
+      : role === "USER"
+        ? "GESTÃO OPERACIONAL"
+        : "SOMENTE CONSULTA";
+  const accessDescription = isAdministrator
+    ? "Sua conta possui permissões administrativas para gerenciar usuários, configurações e dados do ItemHub."
+    : role === "MODERATOR"
+      ? "Sua conta pode gerenciar publicações, categorias, estantes e exclusões autorizadas."
+      : role === "USER"
+        ? "Sua conta pode cadastrar e atualizar publicações e registrar movimentações de estoque."
+        : "Sua conta pode consultar os dados, sem permissões para alterá-los.";
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -45,12 +60,12 @@ export const Profile: React.FC = () => {
             <span className="text-gray-500 block mb-1">Nível de Privilégio</span>
             <span className="text-green-400 font-semibold flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              ACESSO IRRESTRITO
+              {accessLabel}
             </span>
           </div>
         </div>
         <p className="text-gray-400 leading-relaxed text-[11px]">
-          Sua conta possui permissão completa para homologar taxonomias, executar relatórios e inspecionar a trilha de auditoria do ItemHub.
+          {accessDescription}
         </p>
       </Card>
     </div>
@@ -82,17 +97,32 @@ export const Settings: React.FC = () => {
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const clearSelection = () => {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    };
 
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const content = event.target?.result as string;
-      const ok = await coreStore.importBackup(content);
-      if (ok) {
+      const content = event.target?.result;
+      if (typeof content !== "string") {
+        showToast("Não foi possível ler o arquivo selecionado.", "error");
+        clearSelection();
+        return;
+      }
+      try {
+        await coreStore.importBackup(content);
         showToast("Dados de backup restaurados no banco de dados!", "success");
         setTimeout(() => window.location.reload(), 1000);
-      } else {
-        showToast("Erro ao importar arquivo. Verifique se o formato está correto.", "error");
+      } catch (error) {
+        console.error("Falha ao importar backup:", error);
+        showToast(error instanceof Error ? error.message : "Não foi possível importar o backup.", "error");
+      } finally {
+        clearSelection();
       }
+    };
+    reader.onerror = () => {
+      showToast("Não foi possível ler o arquivo selecionado.", "error");
+      clearSelection();
     };
     reader.readAsText(file);
   };

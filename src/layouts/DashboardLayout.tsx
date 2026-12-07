@@ -6,7 +6,8 @@ import { Logo } from "../components/Logo.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useDevice } from "../device/DeviceContext.js";
 import { logout } from "../services/auth.js";
-import { useToast } from "../components/UI.js";
+import { useConfirm, useToast } from "../components/UI.js";
+import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import {
   LayoutDashboard,
   Package,
@@ -25,7 +26,10 @@ import {
   ArrowLeft,
   Users,
   Search,
-  UserCheck
+  UserCheck,
+  Wifi,
+  WifiOff,
+  Loader2
 } from "lucide-react";
 import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "../firebase/config.js";
@@ -37,6 +41,9 @@ interface DashboardLayoutProps {
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState("");
+  const [notificationsRetry, setNotificationsRetry] = useState(0);
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
@@ -48,8 +55,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const userRole = role;
   const userName = user?.displayName || user?.email || "Usuário";
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
   const { isDesktop, isCompact, isMobile } = useDevice();
+  const syncStatus = useSyncStatus();
   const isAdmin = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
+  const syncStatusLabel = syncStatus === "offline"
+    ? "Sem conexão de rede."
+    : syncStatus === "syncing"
+      ? "Há alterações aguardando confirmação do servidor."
+      : "Conectado; sem operações pendentes.";
 
   // Ao crescer a janela até o layout desktop, o menu lateral deslizante deve fechar.
   useEffect(() => {
@@ -95,8 +109,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   useEffect(() => {
     // Firestore em tempo real (substitui o polling de 5 s da API antiga).
-    return coreStore.subscribeNotifications(setNotifications, isAdmin);
-  }, [isAdmin]);
+    setNotificationsLoading(true);
+    setNotificationsError("");
+    return coreStore.subscribeNotifications(
+      (list) => {
+        setNotifications(list);
+        setNotificationsLoading(false);
+      },
+      isAdmin,
+      (error) => {
+        console.error("Não foi possível acompanhar notificações:", error);
+        setNotificationsError("Não foi possível carregar as notificações.");
+        setNotificationsLoading(false);
+      }
+    );
+  }, [isAdmin, notificationsRetry]);
 
   useEffect(() => {
     if (!isAdmin || !user) {
@@ -263,11 +290,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   };
 
   const handleClearNotifications = async () => {
-    try {
-      await coreStore.clearNotifications();
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível limpar as notificações.", "error");
-    }
+    const accepted = await confirm({
+      title: "Limpar notificações",
+      description: "As notificações compartilhadas serão removidas para todos os usuários.",
+      confirmText: "Limpar notificações",
+      variant: "danger",
+      onConfirm: () => coreStore.clearNotifications()
+    });
+    if (accepted) showToast("Notificações removidas.", "success");
   };
 
   const SidebarContent = () => (
@@ -370,12 +400,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
       <AnimatePresence>
         {isCompact && isMobileMenuOpen && (
-          <div className="fixed inset-0 z-50 flex overflow-hidden">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex overflow-hidden"
+          >
+            <div
+              className="fixed inset-0 bg-black/70"
               onClick={() => setIsMobileMenuOpen(false)}
             />
             <motion.div
@@ -393,12 +425,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 <X className="w-5 h-5" />
               </button>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       <div className="flex-1 flex flex-col h-full min-w-0 bg-[#050812]">
-        <header className="h-16 border-b border-dark-700/80 bg-dark-800/60 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
+        <header className="h-16 border-b border-dark-700/80 bg-dark-800 px-4 sm:px-6 flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3">
             {isCompact && (
               <button
@@ -431,6 +463,24 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-4">
+            <span
+              role="status"
+              aria-live="polite"
+              aria-label={syncStatusLabel}
+              title={syncStatusLabel}
+              className={`inline-flex items-center gap-1.5 text-[10px] font-medium ${
+                syncStatus === "offline" ? "text-yellow-300" : syncStatus === "syncing" ? "text-blue-300" : "text-green-300"
+              }`}
+            >
+              {syncStatus === "offline"
+                ? <WifiOff className="h-4 w-4" aria-hidden="true" />
+                : syncStatus === "syncing"
+                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  : <Wifi className="h-4 w-4" aria-hidden="true" />}
+              <span className="hidden sm:inline">
+                {syncStatus === "offline" ? "Offline" : syncStatus === "syncing" ? "Sincronizando" : "Sincronizado"}
+              </span>
+            </span>
             <button
               type="button"
               onClick={() => setIsGlobalSearchOpen(true)}
@@ -456,7 +506,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                   <motion.div
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.2 }}
                     className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-80 bg-dark-800 border border-dark-700 rounded-xl shadow-2xl z-50 overflow-hidden"
                   >
@@ -472,7 +522,24 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                     </div>
                   </div>
                   <div className="max-h-64 overflow-y-auto divide-y divide-dark-700/60">
-                    {notifications.length === 0 ? (
+                    {notificationsLoading ? (
+                      <div className="space-y-3 p-4" aria-label="Carregando notificações">
+                        <div className="h-3 w-2/3 animate-pulse rounded bg-dark-700" />
+                        <div className="h-3 w-full animate-pulse rounded bg-dark-700" />
+                        <div className="h-3 w-4/5 animate-pulse rounded bg-dark-700" />
+                      </div>
+                    ) : notificationsError ? (
+                      <div className="p-4 text-center text-xs text-red-300" role="alert">
+                        <p>{notificationsError}</p>
+                        <button
+                          type="button"
+                          className="mt-2 font-semibold underline"
+                          onClick={() => setNotificationsRetry((value) => value + 1)}
+                        >
+                          Tentar novamente
+                        </button>
+                      </div>
+                    ) : notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-gray-500">Nenhuma notificação importante no momento.</div>
                     ) : (
                       notifications.map(n => {
@@ -552,9 +619,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
         <AnimatePresence>
           {isGlobalSearchOpen && (
-            <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/75 p-4 pt-[15vh]" onMouseDown={(event) => {
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[60] flex items-start justify-center bg-black/75 p-4 pt-[15vh]"
+              onMouseDown={(event) => {
               if (event.target === event.currentTarget) setIsGlobalSearchOpen(false);
-            }}>
+              }}
+            >
               <motion.form
                 role="dialog"
                 aria-modal="true"
@@ -581,14 +654,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                   <X className="mx-auto h-4 w-4" />
                 </button>
               </motion.form>
-            </div>
+            </motion.div>
           )}
         </AnimatePresence>
 
         {isMobile && (
           <nav
             aria-label="Navegação principal"
-            className="shrink-0 border-t border-dark-700/80 bg-dark-800/95 backdrop-blur-md grid grid-cols-5"
+            className="shrink-0 border-t border-dark-700/80 bg-dark-800 grid grid-cols-5"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             {mobileTabs.map((tab) => {
@@ -616,6 +689,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           </nav>
         )}
       </div>
+      {dialog}
     </div>
   );
 };

@@ -445,6 +445,17 @@ test("stock movements: users can add shared records but cannot edit or delete", 
     await setDoc(doc(context.firestore(), "items", "movement-item"), itemFor("movement-user"));
   });
   await assertSucceeds(setDoc(doc(user, "stockMovements", "movement-1"), movementFor("movement-user")));
+  await assertSucceeds(setDoc(doc(user, "stockMovements", "zero-adjustment"), {
+    ...movementFor("movement-user"),
+    quantity: 0,
+    nextQuantity: 0,
+    type: "AJUSTE"
+  }));
+  await assertFails(setDoc(doc(user, "stockMovements", "zero-entry"), {
+    ...movementFor("movement-user"),
+    quantity: 0,
+    type: "ENTRADA"
+  }));
   await assertFails(updateDoc(doc(user, "stockMovements", "movement-1"), { reason: "edited" }));
   await assertFails(setDoc(doc(actor("movement-viewer", "VIEWER").firestore(), "stockMovements", "viewer"), movementFor("movement-viewer")));
   await assertFails(deleteDoc(doc(moderator, "stockMovements", "movement-1")));

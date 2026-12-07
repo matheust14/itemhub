@@ -22,9 +22,10 @@ import { Link } from "react-router-dom";
 
 // 1. Categorias & Localizações Integradas
 export const CategoriesAndLocations: React.FC = () => {
-  const { categories, locations } = useTaxonomy();
+  const { categories, locations, loading, error, retry } = useTaxonomy();
   const [newCat, setNewCat] = useState("");
   const [newLoc, setNewLoc] = useState("");
+  const [savingAction, setSavingAction] = useState<string | null>(null);
 
   const [editingCat, setEditingCat] = useState<{id: string, name: string} | null>(null);
   const [editingLoc, setEditingLoc] = useState<{id: string, name: string} | null>(null);
@@ -36,45 +37,59 @@ export const CategoriesAndLocations: React.FC = () => {
 
   const handleAddCat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCat.trim()) return;
+    if (!newCat.trim() || savingAction) return;
+    setSavingAction("category");
     try {
       await coreStore.addCategory(newCat.trim());
       showToast(`Categoria "${newCat.trim()}" adicionada!`, "success");
       setNewCat("");
     } catch (err: any) {
       showToast(err.message || "Erro ao adicionar categoria.", "error");
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const handleAddLoc = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newLoc.trim()) return;
+    if (!newLoc.trim() || savingAction) return;
+    setSavingAction("location");
     try {
       await coreStore.addLocation(newLoc.trim());
       showToast(`Estante "${newLoc.trim()}" adicionada!`, "success");
       setNewLoc("");
     } catch (err: any) {
       showToast(err.message || "Erro ao adicionar localização.", "error");
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const handleEditCat = async (id: string, name: string) => {
+    if (savingAction) return;
+    setSavingAction("edit-category");
     try {
       await coreStore.updateCategory(id, name);
       showToast("Categoria atualizada!", "success");
       setEditingCat(null);
     } catch (err: any) {
       showToast(err.message || "Erro ao editar categoria.", "error");
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const handleEditLoc = async (id: string, name: string) => {
+    if (savingAction) return;
+    setSavingAction("edit-location");
     try {
       await coreStore.updateLocation(id, name);
       showToast("Localização atualizada!", "success");
       setEditingLoc(null);
     } catch (err: any) {
       showToast(err.message || "Erro ao editar localização.", "error");
+    } finally {
+      setSavingAction(null);
     }
   };
 
@@ -118,18 +133,30 @@ export const CategoriesAndLocations: React.FC = () => {
       confirmText: `Excluir ${label}`,
       variant: "danger",
       onConfirm: async () => {
-        if (type === "CAT") {
-          await coreStore.deleteCategory(id);
-        } else {
-          await coreStore.deleteLocation(id);
+        setSavingAction("delete");
+        try {
+          if (type === "CAT") {
+            await coreStore.deleteCategory(id);
+          } else {
+            await coreStore.deleteLocation(id);
+          }
+          showToast(`${type === "CAT" ? "Categoria" : "Estante"} removida.`, "success");
+        } finally {
+          setSavingAction(null);
         }
-        showToast(`${type === "CAT" ? "Categoria" : "Estante"} removida.`, "success");
       }
     });
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="space-y-4">
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-xs text-red-300">
+          <span>{error}</span>
+          <Button size="sm" variant="secondary" onClick={retry}>Tentar novamente</Button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Categorias */}
       <Card className="space-y-4">
         <div>
@@ -142,13 +169,15 @@ export const CategoriesAndLocations: React.FC = () => {
 
         {canManageTaxonomy && (
           <form onSubmit={handleAddCat} className="flex gap-2">
-            <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} />
-            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+            <Input placeholder="Nova categoria..." value={newCat} onChange={(e) => setNewCat(e.target.value)} disabled={savingAction !== null} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0" isLoading={savingAction === "category"} disabled={savingAction !== null && savingAction !== "category"}><Plus className="w-4 h-4" /></Button>
           </form>
         )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
-          {categories.map(c => (
+          {loading && categories.length === 0 ? <Skeleton className="h-16 w-full" /> : categories.length === 0 ? (
+            <p className="py-4 text-center text-xs text-gray-500">Nenhuma categoria cadastrada.</p>
+          ) : categories.map(c => (
             <div key={c.id} className="p-2.5 bg-dark-900/40 rounded-xl border border-dark-700/60 text-xs flex justify-between items-center text-gray-200 hover:bg-dark-900/60 transition-colors">
               {editingCat?.id === c.id ? (
                 <div className="flex items-center gap-2 w-full">
@@ -156,9 +185,10 @@ export const CategoriesAndLocations: React.FC = () => {
                     className="bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1 flex-1 text-white text-xs focus:outline-none focus:border-primary-500"
                     value={editingCat.name}
                     onChange={(e) => setEditingCat({ ...editingCat, name: e.target.value })}
+                    disabled={savingAction !== null}
                   />
-                  <button onClick={() => handleEditCat(c.id, editingCat.name)} className="text-green-400 hover:text-green-300 p-1"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => void cancelEditCat()} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
+                  <button type="button" disabled={savingAction !== null} onClick={() => void handleEditCat(c.id, editingCat.name)} className="text-green-400 hover:text-green-300 p-1 disabled:opacity-50"><Check className="w-4 h-4" /></button>
+                  <button type="button" disabled={savingAction !== null} onClick={() => void cancelEditCat()} className="text-red-400 hover:text-red-300 p-1 disabled:opacity-50"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
                 <>
@@ -172,8 +202,8 @@ export const CategoriesAndLocations: React.FC = () => {
                     />
                   </div>
                   {canManageTaxonomy && <div className="flex gap-1">
-                    <button onClick={() => setEditingCat({ id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-primary-400"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => void requestDeleteTaxonomy("CAT", c.id, c.name)} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" disabled={savingAction !== null} onClick={() => setEditingCat({ id: c.id, name: c.name })} className="p-1 text-gray-400 hover:text-primary-400 disabled:opacity-50"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" disabled={savingAction !== null} onClick={() => void requestDeleteTaxonomy("CAT", c.id, c.name)} className="p-1 text-gray-400 hover:text-red-400 disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>}
                 </>
               )}
@@ -194,13 +224,15 @@ export const CategoriesAndLocations: React.FC = () => {
 
         {canManageTaxonomy && (
           <form onSubmit={handleAddLoc} className="flex gap-2">
-            <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
-            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0"><Plus className="w-4 h-4" /></Button>
+            <Input placeholder="Nova localização..." value={newLoc} onChange={(e) => setNewLoc(e.target.value)} disabled={savingAction !== null} />
+            <Button type="submit" variant="primary" size="sm" className="p-2.5 shrink-0" isLoading={savingAction === "location"} disabled={savingAction !== null && savingAction !== "location"}><Plus className="w-4 h-4" /></Button>
           </form>
         )}
 
         <div className="space-y-1.5 max-h-72 overflow-y-auto pr-2 custom-scrollbar">
-          {locations.map(l => (
+          {loading && locations.length === 0 ? <Skeleton className="h-16 w-full" /> : locations.length === 0 ? (
+            <p className="py-4 text-center text-xs text-gray-500">Nenhuma estante cadastrada.</p>
+          ) : locations.map(l => (
             <div key={l.id} className="p-2.5 bg-dark-900/40 rounded-xl border border-dark-700/60 text-xs flex justify-between items-center text-gray-200 hover:bg-dark-900/60 transition-colors">
               {editingLoc?.id === l.id ? (
                 <div className="flex items-center gap-2 w-full">
@@ -208,9 +240,10 @@ export const CategoriesAndLocations: React.FC = () => {
                     className="bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1 flex-1 text-white text-xs focus:outline-none focus:border-primary-500"
                     value={editingLoc.name}
                     onChange={(e) => setEditingLoc({ ...editingLoc, name: e.target.value })}
+                    disabled={savingAction !== null}
                   />
-                  <button onClick={() => handleEditLoc(l.id, editingLoc.name)} className="text-green-400 hover:text-green-300 p-1"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => void cancelEditLoc()} className="text-red-400 hover:text-red-300 p-1"><X className="w-4 h-4" /></button>
+                  <button type="button" disabled={savingAction !== null} onClick={() => void handleEditLoc(l.id, editingLoc.name)} className="text-green-400 hover:text-green-300 p-1 disabled:opacity-50"><Check className="w-4 h-4" /></button>
+                  <button type="button" disabled={savingAction !== null} onClick={() => void cancelEditLoc()} className="text-red-400 hover:text-red-300 p-1 disabled:opacity-50"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
                 <>
@@ -224,8 +257,8 @@ export const CategoriesAndLocations: React.FC = () => {
                     />
                   </div>
                   {canManageTaxonomy && <div className="flex gap-1">
-                    <button onClick={() => setEditingLoc({ id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-accent-blue"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => void requestDeleteTaxonomy("LOC", l.id, l.name)} className="p-1 text-gray-400 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" disabled={savingAction !== null} onClick={() => setEditingLoc({ id: l.id, name: l.name })} className="p-1 text-gray-400 hover:text-accent-blue disabled:opacity-50"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" disabled={savingAction !== null} onClick={() => void requestDeleteTaxonomy("LOC", l.id, l.name)} className="p-1 text-gray-400 hover:text-red-400 disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>}
                 </>
               )}
@@ -235,6 +268,7 @@ export const CategoriesAndLocations: React.FC = () => {
       </Card>
 
       {dialog}
+      </div>
     </div>
   );
 };
