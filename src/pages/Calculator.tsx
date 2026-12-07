@@ -2,13 +2,20 @@ import React, { useState, useEffect } from "react";
 import { coreStore, calculatorWrapper, CalcHistory } from "../services/api.js";
 import { Card, Button, useToast } from "../components/UI.js";
 import { Delete, Trash2, Clipboard } from "lucide-react";
+import {
+  appendCalculatorInput,
+  backspaceCalculatorInput,
+  evaluateExpression
+} from "../lib/calculatorExpression.js";
 
 type TabType = 'BASICA' | 'CIENTIFICA' | 'HISTORICO';
+type ScientificOperation = "sqrt" | "sin" | "cos" | "tan" | "log" | "ln" | "exp" | "sqr";
 
 export const Calculator: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('BASICA');
   const [display, setDisplay] = useState("0");
   const [equation, setEquation] = useState("");
+  const [hasCalculated, setHasCalculated] = useState(false);
   const [history, setHistory] = useState<CalcHistory[]>([]);
   const { showToast } = useToast();
 
@@ -20,66 +27,89 @@ export const Calculator: React.FC = () => {
   }, [showToast]);
 
   const appendChar = (char: string) => {
-    if (display === "0" && char !== ".") {
-      setDisplay(char);
-    } else {
-      setDisplay(display + char);
-    }
+    setDisplay(appendCalculatorInput(display, char, hasCalculated));
+    setHasCalculated(false);
+    setEquation("");
   };
 
   const handleClear = () => {
     setDisplay("0");
     setEquation("");
+    setHasCalculated(false);
   };
 
   const handleBackspace = () => {
-    if (display.length > 1) {
-      setDisplay(display.slice(0, -1));
-    } else {
-      setDisplay("0");
-    }
+    setEquation("");
+    setDisplay(backspaceCalculatorInput(display, hasCalculated));
+    setHasCalculated(false);
   };
 
   const calculateStandard = async () => {
+    const expression = display;
+    let result: number;
     try {
-      const processed = display.replace(/×/g, "*").replace(/÷/g, "/");
-      const res = Function(`return (${processed})`)();
-      if (res === undefined || isNaN(res)) throw new Error("Expressão inválida");
-
-      await coreStore.addCalcRow("Aritmética Básica", display, String(res));
-      setDisplay(String(res));
-      setEquation(`${display} =`);
-    } catch (err: any) {
+      result = evaluateExpression(expression);
+    } catch (error) {
       setDisplay("Erro");
+      setEquation(`${expression} =`);
+      showToast(error instanceof Error ? error.message : "Expressão inválida.", "error");
+      return;
     }
-  };
 
-  const runScientific = async (funcName: string) => {
+    setDisplay(String(result));
+    setEquation(`${expression} =`);
+    setHasCalculated(true);
     try {
-      const val = parseFloat(display);
-      let res = 0;
-      let label = "";
-
-      if (funcName === "sqrt") { res = calculatorWrapper.raizQuadrada(val); label = `√(${val})`; }
-      else if (funcName === "sin") { res = calculatorWrapper.seno(val); label = `sin(${val}°)`; }
-      else if (funcName === "cos") { res = calculatorWrapper.cosseno(val); label = `cos(${val}°)`; }
-      else if (funcName === "tan") { res = calculatorWrapper.tangente(val); label = `tan(${val}°)`; }
-      else if (funcName === "log") { res = calculatorWrapper.log10(val); label = `log10(${val})`; }
-      else if (funcName === "ln") { res = calculatorWrapper.ln(val); label = `ln(${val})`; }
-      else if (funcName === "exp") { res = calculatorWrapper.exp(val); label = `e^(${val})`; }
-      else if (funcName === "sqr") { res = calculatorWrapper.areaQuadrado(val); label = `(${val})²`; }
-
-      await coreStore.addCalcRow(funcName.toUpperCase(), label, String(res));
-      setDisplay(String(res));
-      setEquation(`${label} =`);
-    } catch (err: any) {
-      showToast(err.message || "Erro matemático", "error");
+      await coreStore.addCalcRow("Aritmética Básica", expression, String(result));
+    } catch (error) {
+      console.error("Não foi possível salvar o cálculo no histórico:", error);
+      showToast("Cálculo realizado, mas não foi possível salvar no histórico.", "error");
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    showToast("Resultado copiado para a área de transferência!", "success");
+  const runScientific = async (funcName: ScientificOperation) => {
+    let value: number;
+    let result: number;
+    let label: string;
+
+    try {
+      value = evaluateExpression(display);
+      switch (funcName) {
+        case "sqrt": result = calculatorWrapper.raizQuadrada(value); label = `√(${value})`; break;
+        case "sin": result = calculatorWrapper.seno(value); label = `sin(${value}°)`; break;
+        case "cos": result = calculatorWrapper.cosseno(value); label = `cos(${value}°)`; break;
+        case "tan": result = calculatorWrapper.tangente(value); label = `tan(${value}°)`; break;
+        case "log": result = calculatorWrapper.log10(value); label = `log10(${value})`; break;
+        case "ln": result = calculatorWrapper.ln(value); label = `ln(${value})`; break;
+        case "exp": result = calculatorWrapper.exp(value); label = `e^(${value})`; break;
+        case "sqr": result = calculatorWrapper.areaQuadrado(value); label = `(${value})²`; break;
+        default: throw new Error("Operação científica inválida.");
+      }
+      if (!Number.isFinite(result)) throw new Error("Resultado fora do intervalo permitido.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Erro matemático.", "error");
+      return;
+    }
+
+    setDisplay(String(result));
+    setEquation(`${label} =`);
+    setHasCalculated(true);
+    try {
+      await coreStore.addCalcRow(funcName.toUpperCase(), label, String(result));
+    } catch (error) {
+      console.error("Não foi possível salvar o cálculo no histórico:", error);
+      showToast("Cálculo realizado, mas não foi possível salvar no histórico.", "error");
+    }
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Resultado copiado para a área de transferência!", "success");
+    } catch (error) {
+      console.error("Não foi possível copiar o resultado:", error);
+      showToast("Não foi possível copiar o resultado.", "error");
+    }
   };
 
   const tabs: { id: TabType; label: string }[] = [
@@ -160,8 +190,13 @@ export const Calculator: React.FC = () => {
               <h3 className="font-bold text-gray-200">Histórico de Cálculos Recentes</h3>
               <button
                 onClick={async () => {
-                  await coreStore.clearCalcHistory();
-                  showToast("Histórico limpo.", "info");
+                  try {
+                    await coreStore.clearCalcHistory();
+                    showToast("Histórico limpo.", "info");
+                  } catch (error) {
+                    console.error("Não foi possível limpar o histórico da calculadora:", error);
+                    showToast("Não foi possível limpar o histórico.", "error");
+                  }
                 }}
                 className="text-[10px] text-red-400 hover:underline flex items-center gap-1"
               >

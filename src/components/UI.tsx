@@ -66,13 +66,17 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   icon?: React.ReactNode;
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, icon, className = "", ...props }) => {
+export const Input: React.FC<InputProps> = ({ label, error, icon, className = "", id, ...props }) => {
+  const generatedId = React.useId();
+  const inputId = id || generatedId;
+
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {label && <label className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
+      {label && <label htmlFor={inputId} className="text-xs font-semibold text-gray-300 tracking-wide">{label}</label>}
       <div className="relative flex items-center">
         {icon && <div className="absolute left-3 text-gray-400 pointer-events-none">{icon}</div>}
         <input
+          id={inputId}
           className={`w-full bg-dark-900 text-white px-3.5 py-2 border rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all text-xs font-normal placeholder-gray-500 ${
             icon ? 'pl-9' : ''
           } ${error ? 'border-red-500/80 focus:border-red-500' : 'border-dark-600/80'} ${className}`}

@@ -51,6 +51,12 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+button:has(> svg:only-child) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 button:active:not(:disabled) {
   filter: brightness(1.12);
 }

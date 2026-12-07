@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test:calculator": "node --test tests/calculator-expression.test.mjs",
     "test:security:rules": "firebase emulators:exec --only firestore,storage \"node --test tests/firebase-rules.test.mjs\"",
     "admin:promote": "node scripts/set-admin.mjs",
     "data:backfill-approved": "node scripts/backfill-approved.mjs",
