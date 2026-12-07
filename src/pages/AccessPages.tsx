@@ -63,7 +63,7 @@ export const PendingAccess: React.FC = () => {
           <p className="text-xs font-semibold text-primary-300">Solicitação enviada aos administradores</p>
           <p className="mt-1 text-xs text-gray-400">
             {requestedAt ? `Solicitada em ${formatDate(requestedAt)}.` : "A solicitação está sendo registrada."}
-            {" "}Você será avisado assim que uma decisão for tomada.
+            {" "}O resultado aparecerá aqui no ItemHub; não enviamos e-mail sobre a aprovação. Se sair, entre novamente para consultar o status.
           </p>
         </div>
         {error && <p role="alert" className="text-left text-xs text-red-300">{error}</p>}
