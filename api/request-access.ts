@@ -11,6 +11,56 @@ import {
 const RESUBMISSION_DELAY_MS = 24 * 60 * 60 * 1000;
 const MAX_REQUESTS = 3;
 
+async function sendAdminAccessRequestEmail(input: {
+  uid: string;
+  requestCount: number;
+  displayName: string;
+  email: string;
+  provider: string;
+}): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
+  if (!apiKey || !from || !adminEmail) {
+    throw new ApiError(503, "Notificação por e-mail não configurada. Configure o Resend na Vercel.");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": `itemhub-access-${input.uid}-${input.requestCount}`
+      },
+      body: JSON.stringify({
+        from,
+        to: [adminEmail],
+        subject: "Nova solicitação de acesso ao ItemHub",
+        text: [
+          "Uma nova solicitação de acesso aguarda aprovação no ItemHub.",
+          "",
+          `Nome: ${input.displayName}`,
+          `E-mail: ${input.email || "não informado"}`,
+          `Método de cadastro: ${input.provider === "google" ? "Google" : "E-mail e senha"}`,
+          `Solicitação: ${input.requestCount}`,
+          "",
+          "Entre no ItemHub com uma conta administradora e abra Administração > Aprovações."
+        ].join("\n")
+      })
+    });
+  } catch (error) {
+    console.error("Não foi possível conectar à API do Resend.", error);
+    throw new ApiError(502, "A solicitação foi registrada, mas o serviço de e-mail está indisponível.");
+  }
+
+  if (!response.ok) {
+    console.error(`Resend recusou o e-mail de solicitação de acesso (HTTP ${response.status}).`);
+    throw new ApiError(502, "A solicitação foi registrada, mas o e-mail para o administrador não foi enviado.");
+  }
+}
+
 export default async function handler(request: Request): Promise<Response> {
   try {
     const token = await requireVerifiedUser(request);
@@ -34,12 +84,18 @@ export default async function handler(request: Request): Promise<Response> {
       const existing = requestSnapshot.data();
 
       if (token.approved === true || profile?.status === "APPROVED") {
-        return { status: "APPROVED" };
+        return { status: "APPROVED" as const };
       }
       if (token.blocked === true || profile?.status === "BLOCKED" || profile?.active === false) {
-        return { status: "BLOCKED" };
+        return { status: "BLOCKED" as const };
       }
-      if (existing?.status === "PENDING") return { status: "PENDING" };
+      if (existing?.status === "PENDING") {
+        return {
+          status: "PENDING" as const,
+          shouldNotifyAdmin: !existing.notificationEmailSentAt,
+          requestCount: Number(existing.requestCount || 1)
+        };
+      }
 
       const requestCount = Number(existing?.requestCount || 0);
       const currentRole = String(profile?.role || "");
@@ -67,6 +123,7 @@ export default async function handler(request: Request): Promise<Response> {
         decidedAt: FieldValue.delete(),
         decidedBy: FieldValue.delete(),
         decidedByName: FieldValue.delete(),
+        notificationEmailSentAt: FieldValue.delete(),
         decisionNote: FieldValue.delete()
       };
       transaction.set(requestRef, requestedFields, { merge: true });
@@ -116,8 +173,19 @@ export default async function handler(request: Request): Promise<Response> {
         criadoPor: token.uid,
         criadoEm: auditTimestamp()
       });
-      return { status: "PENDING" };
+      return { status: "PENDING" as const, shouldNotifyAdmin: true, requestCount: nextRequestCount };
     });
+
+    if (result.status === "PENDING" && result.shouldNotifyAdmin) {
+      await sendAdminAccessRequestEmail({
+        uid: token.uid,
+        requestCount: result.requestCount,
+        displayName,
+        email,
+        provider
+      });
+      await requestRef.update({ notificationEmailSentAt: FieldValue.serverTimestamp() });
+    }
 
     return jsonResponse(200, result);
   } catch (error) {

@@ -148,7 +148,11 @@ Os endpoints `/api/request-access`, `/api/approve-access` e `/api/reject-access`
 token com Firebase Admin. Decisões atualizam a solicitação, o perfil e a auditoria em transação e
 aplicam `approved`/`role` aos custom claims. Rejeições também revogam refresh tokens. A tela
 `/admin/approvals` recebe pedidos pendentes em tempo real; notificações administrativas usam
-`audience: "ADMIN"` e não são consultáveis por outros papéis.
+`audience: "ADMIN"` e não são consultáveis por outros papéis. Novas solicitações também enviam um
+e-mail ao administrador pela API do Resend; configure `ADMIN_NOTIFICATION_EMAIL`, `RESEND_API_KEY`
+e `RESEND_FROM_EMAIL` no ambiente server-side da Vercel. O remetente precisa estar verificado no
+Resend. Se o envio falhar, a solicitação fica registrada e uma nova verificação do status tenta
+enviar o e-mail novamente.
 
 Crie uma conta no site e confirme o e-mail. Para conceder o primeiro papel `SUPER_ADMIN` (ou
 `ADMIN`), use uma credencial Firebase Admin privada e o e-mail da conta:
@@ -196,6 +200,9 @@ npm run dev                  # http://localhost:3000
    segurança (CSP, HSTS...) e cache de `/assets`.
 3. **Settings → Environment Variables**: cadastre as variáveis do `.env.example`
    (`VITE_FIREBASE_*` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para *Production* e *Preview*.
+   Para avisos de novas solicitações de acesso por e-mail, cadastre também `ADMIN_NOTIFICATION_EMAIL`
+   (por exemplo, o e-mail do administrador), `RESEND_API_KEY` e `RESEND_FROM_EMAIL` como variáveis
+   privadas. Crie uma chave no Resend e verifique o domínio/remetente antes de usar em produção.
    Para habilitar `/api/request-access`, `/api/approve-access`, `/api/reject-access`,
    `/api/set-role`, `/api/set-blocked`, `/api/remove-user` e `/api/clear-audit-logs`, cadastre também
    `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada de ambiente da Vercel: cole o JSON
