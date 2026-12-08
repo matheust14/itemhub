@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Item, StockMovement } from "../services/api.js";
-import { Card, Skeleton, MetricSquareCard, Button, EmptyState } from "../components/UI.js";
+import { Item, StockMovement } from "@/services/api.js";
+import { Card, Skeleton, MetricSquareCard, Button, EmptyState } from "@/components/UI.js";
 import {
   Package,
   CheckCircle2,
@@ -17,11 +17,11 @@ import {
   RefreshCw
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth.js";
-import { useTheme } from "../contexts/ThemeContext.js";
-import { designTokens } from "../theme/tokens.js";
-import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "../services/items.js";
-import { useTaxonomy } from "../contexts/TaxonomyContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { useTheme } from "@/contexts/ThemeContext.js";
+import { designTokens } from "@/theme/tokens.js";
+import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "@/services/items.js";
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";
 import {
   BarChart,

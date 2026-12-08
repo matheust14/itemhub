@@ -13,7 +13,7 @@ const PendingAccess = lazy(() => import("../pages/AccessPages.js").then((module)
 const AccessDenied = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.AccessDenied })));
 const VerifyEmail = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.VerifyEmail })));
 const AdminApprovals = lazy(() => import("../pages/AdminApprovals.js").then((module) => ({ default: module.AdminApprovals })));
-const Dashboard = lazy(() => import("../pages/Dashboard.js").then((module) => ({ default: module.Dashboard })));
+const Dashboard = lazy(() => import("@/features/dashboard").then((module) => ({ default: module.Dashboard })));
 const Items = lazy(() => import("../pages/Items.js").then((module) => ({ default: module.Items })));
 const ItemDetails = lazy(() => import("../pages/ItemDetails.js").then((module) => ({ default: module.ItemDetails })));
 const CategoriesAndLocations = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.CategoriesAndLocations })));
