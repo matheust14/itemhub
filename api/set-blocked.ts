@@ -12,7 +12,7 @@ import {
   type AppRole
 } from "./_admin.js";
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   try {
     const actor = await requireAdmin(request);
     const body = await parseRequestBody(request);
@@ -79,3 +79,5 @@ export default async function handler(request: Request): Promise<Response> {
     return handleApiError(error);
   }
 }
+
+export default { fetch: handler };

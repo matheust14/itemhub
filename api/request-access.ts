@@ -61,7 +61,7 @@ async function sendAdminAccessRequestEmail(input: {
   }
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   try {
     const token = await requireVerifiedUser(request);
     const { auth, db } = getAdminServices();
@@ -192,3 +192,5 @@ export default async function handler(request: Request): Promise<Response> {
     return handleApiError(error);
   }
 }
+
+export default { fetch: handler };

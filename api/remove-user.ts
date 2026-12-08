@@ -10,7 +10,7 @@ import {
   roleFromUser
 } from "./_admin.js";
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   try {
     const actor = await requireAdmin(request);
     if (actor.role !== "SUPER_ADMIN") {
@@ -71,3 +71,5 @@ export default async function handler(request: Request): Promise<Response> {
     return handleApiError(error);
   }
 }
+
+export default { fetch: handler };
