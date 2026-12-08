@@ -48,7 +48,7 @@ import {
   subscribeAuditLogsPage,
   type AuditLogFilters
 } from "../services/audit.js";
-import { generateAuditPdf, generateInventoryPdf } from "../lib/pdfReport.js";
+import { generateAuditPdf, generateInventoryPdf, saveOrSharePdf } from "../lib/pdfReport.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Link } from "react-router-dom";
 
@@ -753,7 +753,7 @@ export const Reports: React.FC = () => {
       }
 
       const generatedBy = user?.displayName || user?.email || "Usuário autenticado";
-      const { blob, fileName, doc } = await generateInventoryPdf({
+      const { fileName, doc } = await generateInventoryPdf({
         items: exportItems,
         resolveLocationName: (item) =>
           locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Geral",
@@ -761,16 +761,12 @@ export const Reports: React.FC = () => {
         searchFilter: debouncedSearch || undefined,
       });
 
-      const pdfFile = new File([blob], fileName, { type: "application/pdf" });
-      if (device.isCompact && typeof navigator.canShare === "function" && navigator.canShare({ files: [pdfFile] })) {
-        try {
-          await navigator.share({ title: "Relatório de Inventário", files: [pdfFile] });
-        } catch (shareError) {
-          if ((shareError as DOMException).name !== "AbortError") doc.save(fileName);
-        }
-      } else {
-        doc.save(fileName);
-      }
+      await saveOrSharePdf({
+        doc,
+        fileName,
+        shareTitle: "Relatório de Inventário",
+        isCompact: device.isCompact,
+      });
       showToast("Relatório PDF gerado com sucesso!", "success");
     } catch (error) {
       console.error(error);
@@ -788,7 +784,10 @@ export const Reports: React.FC = () => {
         showToast("Nenhuma publicação corresponde aos filtros atuais.", "warning");
         return;
       }
-      const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+      const escapeCsv = (value: string | number) => {
+        const text = String(value).replace(/^[\u0000-\u0020]*[=+\-@]/, (prefix) => `'${prefix}`);
+        return `"${text.replace(/"/g, '""')}"`;
+      };
       const rows = [
         ["Código", "Nome", "Localização", "Quantidade", "Status"],
         ...exportItems.map((item) => [
@@ -871,7 +870,11 @@ export const Reports: React.FC = () => {
           aria-label="Filtrar publicações do relatório"
           icon={<Search className="w-4 h-4" />}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setCursor(null);
+            setPageCursors([]);
+          }}
         />
       </div>
 
@@ -986,6 +989,7 @@ export const AdminLogs: React.FC = () => {
   const [exporting, setExporting] = useState<"CSV" | "PDF" | null>(null);
   const [existingTargets, setExistingTargets] = useState<Set<string>>(new Set());
   const filterScope = useRef(0);
+  const device = useDevice();
   const { showToast } = useToast();
   const { user, role } = useAuth();
   const { confirm, dialog } = useConfirm();
@@ -1116,7 +1120,7 @@ export const AdminLogs: React.FC = () => {
         return;
       }
       const csvCell = (value: unknown) => {
-        const text = String(value ?? "").replace(/^[=+\-@]/, (prefix) => `'${prefix}`);
+        const text = String(value ?? "").replace(/^[\u0000-\u0020]*[=+\-@]/, (prefix) => `'${prefix}`);
         return `"${text.replace(/"/g, '""')}"`;
       };
       const rows = [
@@ -1175,7 +1179,12 @@ export const AdminLogs: React.FC = () => {
         filterSummary: activeFilters.length ? activeFilters.join(" · ") : undefined,
       });
 
-      doc.save(fileName);
+      await saveOrSharePdf({
+        doc,
+        fileName,
+        shareTitle: "Trilha de Auditoria",
+        isCompact: device.isCompact,
+      });
       await coreStore.recordAuditEvent("EXPORT", "AuditLog", `Exportou ${exportData.length} registros em PDF.`);
       setSummaryRefresh((value) => value + 1);
       showToast("Logs exportados em PDF!", "success");
