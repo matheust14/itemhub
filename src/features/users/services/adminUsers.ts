@@ -14,8 +14,8 @@ import {
   type Unsubscribe
 } from "firebase/firestore";
 import { db } from "@/core/firebase";
-import { backendRequest, jsonBody } from "./backend.js";
-import { trackSyncOperation } from "./syncStatus.js";
+import { backendRequest, jsonBody } from "@/services/backend.js";
+import { trackSyncOperation } from "@/services/syncStatus.js";
 import type { AppRole } from "@/core/security";
 
 export type { AppRole };

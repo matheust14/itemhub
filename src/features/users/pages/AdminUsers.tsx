@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Card, Button, Input, Select, TableSkeleton, EmptyState, Skeleton, useConfirm, useToast } from "../components/UI.js";
+import { Card, Button, Input, Select, TableSkeleton, EmptyState, Skeleton, useConfirm, useToast } from "@/components/UI.js";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth.js";
+import { useAuth } from "@/hooks/useAuth.js";
 import { APP_ROLES, can } from "@/core/security";
-import { useDevice } from "../device/DeviceContext.js";
+import { useDevice } from "@/device/DeviceContext.js";
 import {
   removeUserAccess,
   setUserBlocked,

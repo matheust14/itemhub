@@ -14,11 +14,11 @@ import {
 } from "firebase/firestore";
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
 import { db } from "@/core/firebase";
-import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "../components/UI.js";
-import { DeviceSwitch } from "../device/DeviceContext.js";
-import { useAuth } from "../hooks/useAuth.js";
+import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "@/components/UI.js";
+import { DeviceSwitch } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
 import { APP_ROLES, can, type AppRole } from "@/core/security";
-import { backendRequest, jsonBody } from "../services/backend.js";
+import { backendRequest, jsonBody } from "@/services/backend.js";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 

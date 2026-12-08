@@ -12,7 +12,7 @@ const ForgotPassword = lazy(() => import("../pages/AuthPages.js").then((module) 
 const PendingAccess = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.PendingAccess })));
 const AccessDenied = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.AccessDenied })));
 const VerifyEmail = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.VerifyEmail })));
-const AdminApprovals = lazy(() => import("../pages/AdminApprovals.js").then((module) => ({ default: module.AdminApprovals })));
+const AdminApprovals = lazy(() => import("@/features/users").then((module) => ({ default: module.AdminApprovals })));
 const Dashboard = lazy(() => import("@/features/dashboard").then((module) => ({ default: module.Dashboard })));
 const Items = lazy(() => import("@/features/items").then((module) => ({ default: module.Items })));
 const ItemDetails = lazy(() => import("@/features/items").then((module) => ({ default: module.ItemDetails })));
@@ -23,7 +23,7 @@ const AdminLogs = lazy(() => import("../pages/OperationalPages.js").then((module
 const Calculator = lazy(() => import("@/features/calculator").then((module) => ({ default: module.Calculator })));
 const Profile = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Profile })));
 const Settings = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings })));
-const AdminUsers = lazy(() => import("../pages/AdminUsers.js").then((module) => ({ default: module.AdminUsers })));
+const AdminUsers = lazy(() => import("@/features/users").then((module) => ({ default: module.AdminUsers })));
 const AdminMfa = lazy(() => import("../pages/AdminMfa.js").then((module) => ({ default: module.AdminMfa })));
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
