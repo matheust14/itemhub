@@ -3,7 +3,12 @@ import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../firebase/config.js";
 import { trackSyncOperation } from "./syncStatus.js";
 
-export async function requestAccess(user: User): Promise<void> {
+export interface AccessRequestResult {
+  status?: "PENDING" | "APPROVED" | "BLOCKED";
+  notificationWarning?: string;
+}
+
+export async function requestAccess(user: User): Promise<AccessRequestResult> {
   const token = await user.getIdToken();
   const response = await trackSyncOperation(() => fetch("/api/request-access", {
     method: "POST",
@@ -11,15 +16,23 @@ export async function requestAccess(user: User): Promise<void> {
   }));
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
-    const body = await response.json().catch(() => ({})) as { error?: string };
+    const body = await response.json().catch(() => ({})) as {
+      error?: string;
+      notificationWarning?: string;
+      status?: AccessRequestResult["status"];
+    };
     if (!response.ok) throw new Error(body.error || "Não foi possível registrar sua solicitação de acesso.");
-    return;
+    return {
+      status: body.status,
+      notificationWarning: body.notificationWarning
+    };
   }
 
   if (!import.meta.env.DEV) {
     throw new Error("O serviço de solicitação de acesso não respondeu corretamente.");
   }
   await createLocalRequest(user);
+  return { status: "PENDING" };
 }
 
 async function createLocalRequest(user: User): Promise<void> {

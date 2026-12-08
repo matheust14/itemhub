@@ -738,7 +738,7 @@ class ItemHubStore {
     } catch (error) {
       throw friendlyError(error, "Não foi possível redefinir o sistema.");
     }
-    void this.audit("RESET", "Sistema", "Redefiniu os dados operacionais do sistema");
+    await this.audit("RESET", "Sistema", "Redefiniu os dados operacionais do sistema");
     this.items = [];
     this.categories = [];
     this.locations = [];

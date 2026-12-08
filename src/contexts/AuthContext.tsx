@@ -26,7 +26,7 @@ interface AuthContextValue {
   loading: boolean;
   requestedAt: string;
   rejectionReason: string;
-  refreshAccess: () => Promise<void>;
+  refreshAccess: (requestIfPending?: boolean) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -50,7 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [sessionVersion, setSessionVersion] = useState(0);
   const { showToast } = useToast();
 
-  const refreshAccess = useCallback(async () => {
+  const refreshAccess = useCallback(async (requestIfPending = true) => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
     if (!currentUser.emailVerified) {
@@ -88,10 +88,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     setStatus("PENDING");
-    if (!profileSnapshot.exists() || profileStatus === "PENDING") {
-      await requestAccess(currentUser);
+    if (requestIfPending && (!profileSnapshot.exists() || profileStatus === "PENDING")) {
+      const requestResult = await requestAccess(currentUser);
+      if (requestResult.notificationWarning) {
+        showToast(requestResult.notificationWarning, "warning");
+      }
     }
-  }, [status]);
+  }, [showToast, status]);
 
   useEffect(() => {
     let active = true;
@@ -149,7 +152,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else if (!claims.approved) {
             setStatus("PENDING");
             try {
-              await requestAccess(currentUser);
+              const requestResult = await requestAccess(currentUser);
+              if (requestResult.notificationWarning) {
+                showToast(requestResult.notificationWarning, "warning");
+              }
               profileSnapshot = await getDoc(profileRef);
               profile = profileSnapshot.data();
               profileStatus = String(profile?.status || "PENDING");

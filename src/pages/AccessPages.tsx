@@ -210,9 +210,13 @@ export const AccessDenied: React.FC = () => {
     setBusy(true);
     setError("");
     try {
-      await requestAccess(user);
-      await refreshAccess();
-      showToast("Nova solicitação enviada aos administradores.", "success");
+      const requestResult = await requestAccess(user);
+      await refreshAccess(false);
+      if (requestResult.notificationWarning) {
+        showToast(requestResult.notificationWarning, "warning");
+      } else {
+        showToast("Nova solicitação enviada aos administradores.", "success");
+      }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Não foi possível enviar uma nova solicitação.";
       setError(message);

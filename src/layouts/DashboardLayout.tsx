@@ -566,9 +566,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                             <button type="button" onClick={handleMarkAllRead} className="text-[11px] font-medium text-primary-text hover:underline">
                               Marcar lidas
                             </button>
-                            <button type="button" onClick={handleClearNotifications} className="text-[11px] font-medium text-danger hover:underline">
-                              Limpar
-                            </button>
+                            {isAdmin && (
+                              <button type="button" onClick={handleClearNotifications} className="text-[11px] font-medium text-danger hover:underline">
+                                Limpar
+                              </button>
+                            )}
                           </>
                         )}
                       </div>

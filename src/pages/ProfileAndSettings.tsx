@@ -108,6 +108,7 @@ export const Settings: React.FC = () => {
   const { confirm, dialog } = useConfirm();
   const { role } = useAuth();
   const { mode, setMode } = useTheme();
+  const canRestoreBackup = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   const handleExportBackup = async () => {
     try {
@@ -271,16 +272,24 @@ export const Settings: React.FC = () => {
             <p className="text-xs text-ink-secondary leading-relaxed">
               Carrega um backup JSON exportado anteriormente no sistema.
             </p>
-            <input
-              type="file"
-              accept=".json"
-              ref={fileInputRef}
-              onChange={handleImportBackup}
-              className="hidden"
-            />
-            <Button variant="primary" size="sm" className="w-full" onClick={() => fileInputRef.current?.click()}>
-              Importar backup JSON
-            </Button>
+            {canRestoreBackup ? (
+              <>
+                <input
+                  type="file"
+                  accept=".json"
+                  ref={fileInputRef}
+                  onChange={handleImportBackup}
+                  className="hidden"
+                />
+                <Button variant="primary" size="sm" className="w-full" onClick={() => fileInputRef.current?.click()}>
+                  Importar backup JSON
+                </Button>
+              </>
+            ) : (
+              <p className="text-xs text-ink-muted">
+                Restaurar backup exige permissão de Moderador ou Administrador.
+              </p>
+            )}
           </div>
         </div>
       </Card>

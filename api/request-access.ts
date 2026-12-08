@@ -176,18 +176,37 @@ async function handler(request: Request): Promise<Response> {
       return { status: "PENDING" as const, shouldNotifyAdmin: true, requestCount: nextRequestCount };
     });
 
+    let notificationWarning: string | undefined;
     if (result.status === "PENDING" && result.shouldNotifyAdmin) {
-      await sendAdminAccessRequestEmail({
-        uid: token.uid,
-        requestCount: result.requestCount,
-        displayName,
-        email,
-        provider
-      });
-      await requestRef.update({ notificationEmailSentAt: FieldValue.serverTimestamp() });
+      try {
+        await sendAdminAccessRequestEmail({
+          uid: token.uid,
+          requestCount: result.requestCount,
+          displayName,
+          email,
+          provider
+        });
+      } catch (error) {
+        console.error("A solicitação foi registrada, mas a notificação por e-mail falhou.", error);
+        notificationWarning = error instanceof Error
+          ? error.message
+          : "A solicitação foi registrada, mas a notificação por e-mail falhou.";
+      }
+
+      if (!notificationWarning) {
+        try {
+          await requestRef.update({ notificationEmailSentAt: FieldValue.serverTimestamp() });
+        } catch (error) {
+          console.error("O e-mail foi enviado, mas não foi possível registrar a confirmação.", error);
+          notificationWarning = "Solicitação registrada e e-mail enviado, mas não foi possível salvar a confirmação do envio.";
+        }
+      }
     }
 
-    return jsonResponse(200, result);
+    return jsonResponse(200, {
+      ...result,
+      ...(notificationWarning ? { notificationWarning } : {})
+    });
   } catch (error) {
     return handleApiError(error);
   }

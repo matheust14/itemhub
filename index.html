@@ -16,19 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <script>
-      (function () {
-        try {
-          var mode = localStorage.getItem('itemhub-theme') || 'dark';
-          var resolved = mode === 'system'
-            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-            : (mode === 'light' ? 'light' : 'dark');
-          document.documentElement.setAttribute('data-theme', resolved);
-          if (resolved === 'dark') document.documentElement.classList.add('dark');
-          document.documentElement.style.colorScheme = resolved;
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body class="bg-canvas text-ink antialiased">
     <noscript>O ItemHub precisa de JavaScript para funcionar.</noscript>
