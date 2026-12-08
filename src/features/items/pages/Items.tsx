@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { coreStore, Item } from "../services/api.js";
+import { coreStore, Item } from "@/services/api.js";
 import {
   Card,
   Button,
@@ -15,7 +15,7 @@ import {
   EmptyState,
   useConfirm,
   useToast
-} from "../components/UI.js";
+} from "@/components/UI.js";
 import {
   Plus,
   Search,
@@ -31,13 +31,13 @@ import {
   Package
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { subscribeItemsPage } from "../services/items.js";
-import { validateItemImage } from "../services/storage.js";
-import { useAuth } from "../hooks/useAuth.js";
-import { usePermission } from "../hooks/usePermission.js";
-import { useTaxonomy } from "../contexts/TaxonomyContext.js";
-import { useDevice } from "../device/DeviceContext.js";
-import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
+import { subscribeItemsPage } from "@/services/items.js";
+import { validateItemImage } from "@/services/storage.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { usePermission } from "@/hooks/usePermission.js";
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
+import { useDevice } from "@/device/DeviceContext.js";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";

@@ -14,8 +14,8 @@ const AccessDenied = lazy(() => import("../pages/AccessPages.js").then((module) 
 const VerifyEmail = lazy(() => import("../pages/AccessPages.js").then((module) => ({ default: module.VerifyEmail })));
 const AdminApprovals = lazy(() => import("../pages/AdminApprovals.js").then((module) => ({ default: module.AdminApprovals })));
 const Dashboard = lazy(() => import("@/features/dashboard").then((module) => ({ default: module.Dashboard })));
-const Items = lazy(() => import("../pages/Items.js").then((module) => ({ default: module.Items })));
-const ItemDetails = lazy(() => import("../pages/ItemDetails.js").then((module) => ({ default: module.ItemDetails })));
+const Items = lazy(() => import("@/features/items").then((module) => ({ default: module.Items })));
+const ItemDetails = lazy(() => import("@/features/items").then((module) => ({ default: module.ItemDetails })));
 const CategoriesAndLocations = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.CategoriesAndLocations })));
 const MovementsHistory = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.MovementsHistory })));
 const Reports = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.Reports })));
