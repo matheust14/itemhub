@@ -1,0 +1,4 @@
+app:
+  force-https: true
+  cors:
+    allowed-origins: ${FRONTEND_ORIGINS}

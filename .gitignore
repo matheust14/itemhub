@@ -10,6 +10,10 @@ dist
 .runtimeconfig.json
 serviceAccount*.json
 *-firebase-adminsdk-*.json
+backend/target/
+backend/.env
+backend/.env.*
+!backend/.env.example
 credentials*.json
 *.pem
 *.key
