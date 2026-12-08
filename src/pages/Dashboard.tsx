@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Item, StockMovement } from "../services/api.js";
 import { Card, Skeleton, MetricSquareCard, Button, EmptyState } from "../components/UI.js";
 import {
@@ -15,12 +16,13 @@ import {
   FileText,
   RefreshCw
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { useTheme } from "../contexts/ThemeContext.js";
 import { designTokens } from "../theme/tokens.js";
 import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "../services/items.js";
 import { useTaxonomy } from "../contexts/TaxonomyContext.js";
+import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";
 import {
   BarChart,
   Bar,
@@ -49,6 +51,7 @@ export const Dashboard: React.FC = () => {
   const { resolvedTheme } = useTheme();
   const { categories, locations, loading: taxonomyLoading, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -134,9 +137,35 @@ export const Dashboard: React.FC = () => {
     };
   }, [refreshKey]);
 
-  const handleCardClick = (status: string | "TOTAL") => {
-    navigate(status === "TOTAL" ? "/items" : `/items?status=${encodeURIComponent(status)}`);
+  const detailParam = searchParams.get("detail");
+  const detailKind: DashboardDetailKind | null =
+    detailParam === "items"
+    || detailParam === "stock"
+    || detailParam === "categories"
+    || detailParam === "locations"
+    || detailParam === "movements"
+      ? detailParam
+      : null;
+  const statusParam = searchParams.get("detailStatus");
+  const detailItemStatus = statusParam === "DISPONIVEL"
+    || statusParam === "ESTOQUE_BAIXO"
+    || statusParam === "INDISPONIVEL"
+    || statusParam === "INATIVO"
+      ? statusParam
+      : undefined;
+  const openDetail = (kind: DashboardDetailKind, status?: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("detail", kind);
+    if (status) nextParams.set("detailStatus", status);
+    else nextParams.delete("detailStatus");
+    setSearchParams(nextParams, { preventScrollReset: true });
   };
+  const closeDetail = useCallback(() => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("detail");
+    nextParams.delete("detailStatus");
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
+  }, [searchParams, setSearchParams]);
 
   const activity = useMemo(
     () =>
@@ -266,9 +295,9 @@ export const Dashboard: React.FC = () => {
           icon={<Package className="w-4 h-4" />}
           subtitle="Títulos no acervo"
           progressPercent={100}
-          onClick={() => handleCardClick("TOTAL")}
+          onClick={() => openDetail("items")}
           trendText="100% catalogados"
-          footerActionText="Acervo →"
+          footerActionText="Abrir gráficos →"
         />
 
         <MetricSquareCard
@@ -279,9 +308,9 @@ export const Dashboard: React.FC = () => {
           icon={<CheckCircle2 className="w-4 h-4" />}
           subtitle="Saldo regular"
           progressPercent={pctDisponivel}
-          onClick={() => handleCardClick("DISPONIVEL")}
+          onClick={() => openDetail("items", "DISPONIVEL")}
           trendText={`${pctDisponivel}% do acervo`}
-          footerActionText="Detalhes →"
+          footerActionText="Abrir gráficos →"
         />
 
         <MetricSquareCard
@@ -292,9 +321,9 @@ export const Dashboard: React.FC = () => {
           icon={<AlertTriangle className="w-4 h-4" />}
           subtitle="Abaixo do mínimo"
           progressPercent={pctBaixo}
-          onClick={() => handleCardClick("ESTOQUE_BAIXO")}
+          onClick={() => openDetail("items", "ESTOQUE_BAIXO")}
           trendText={`${pctBaixo}% em alerta`}
-          footerActionText="Ver itens →"
+          footerActionText="Abrir gráficos →"
         />
 
         <MetricSquareCard
@@ -305,9 +334,9 @@ export const Dashboard: React.FC = () => {
           icon={<XCircle className="w-4 h-4" />}
           subtitle="Sem exemplares"
           progressPercent={pctIndisponivel}
-          onClick={() => handleCardClick("INDISPONIVEL")}
+          onClick={() => openDetail("items", "INDISPONIVEL")}
           trendText={`${pctIndisponivel}% zerados`}
-          footerActionText="Repor →"
+          footerActionText="Abrir gráficos →"
         />
 
         <div className="sm:col-span-2 lg:col-span-1">
@@ -321,6 +350,8 @@ export const Dashboard: React.FC = () => {
             subtitle="Volume no salão"
             progressPercent={Math.min(100, Math.round((metrics.totalStockQuantity / 1000) * 100))}
             trendText="Total de cópias"
+            onClick={() => openDetail("stock")}
+            footerActionText="Abrir gráficos →"
           />
         </div>
       </div>
@@ -395,32 +426,35 @@ export const Dashboard: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3 my-auto">
-            <Link
-              to="/categories"
-              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            <button
+              type="button"
+              onClick={() => openDetail("categories")}
+              className="min-h-[44px] p-3.5 text-left bg-surface-muted/50 hover:bg-surface-muted active:scale-[0.98] border border-line hover:border-line-strong rounded-xl group motion-fast touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <Tags className="w-4 h-4 text-primary-text mb-2" />
               <span className="text-sm font-semibold text-ink block tabular-nums">{categories.length}</span>
               <span className="text-xs text-ink-secondary">Categorias</span>
-            </Link>
+            </button>
 
-            <Link
-              to="/locations"
-              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            <button
+              type="button"
+              onClick={() => openDetail("locations")}
+              className="min-h-[44px] p-3.5 text-left bg-surface-muted/50 hover:bg-surface-muted active:scale-[0.98] border border-line hover:border-line-strong rounded-xl group motion-fast touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <MapPin className="w-4 h-4 text-accent mb-2" />
               <span className="text-sm font-semibold text-ink block tabular-nums">{locations.length}</span>
               <span className="text-xs text-ink-secondary">Estantes</span>
-            </Link>
+            </button>
 
-            <Link
-              to="/movements"
-              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            <button
+              type="button"
+              onClick={() => openDetail("movements")}
+              className="min-h-[44px] p-3.5 text-left bg-surface-muted/50 hover:bg-surface-muted active:scale-[0.98] border border-line hover:border-line-strong rounded-xl group motion-fast touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <History className="w-4 h-4 text-success mb-2" />
               <span className="text-sm font-semibold text-ink block">Movimentações</span>
               <span className="text-xs text-ink-secondary">Entradas e saídas</span>
-            </Link>
+            </button>
 
             <Link
               to="/reports"
@@ -479,6 +513,20 @@ export const Dashboard: React.FC = () => {
           )}
         </div>
       </Card>
+
+      <AnimatePresence>
+        {detailKind && (
+          <DashboardDetail
+            key={`${detailKind}-${detailItemStatus || "all"}`}
+            kind={detailKind}
+            itemStatus={detailItemStatus}
+            categories={categories}
+            locations={locations}
+            onClose={closeDetail}
+            onNavigate={navigate}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

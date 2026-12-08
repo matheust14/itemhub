@@ -437,6 +437,33 @@ export async function listStockMovements(): Promise<StockMovement[]> {
   }
 }
 
+export async function listStockMovementsInRange(
+  startDate: Date,
+  endDateExclusive: Date
+): Promise<StockMovement[]> {
+  if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDateExclusive.getTime())
+    || startDate >= endDateExclusive) {
+    throw new Error("Informe um período válido para consultar as movimentações.");
+  }
+
+  const movements: StockMovement[] = [];
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  for (;;) {
+    const constraints: QueryConstraint[] = [
+      where("criadoEm", ">=", Timestamp.fromDate(startDate)),
+      where("criadoEm", "<", Timestamp.fromDate(endDateExclusive)),
+      orderBy("criadoEm", "desc")
+    ];
+    if (cursor) constraints.push(startAfter(cursor));
+    constraints.push(limit(200));
+    const snapshot = await getDocs(query(movementsCollection, ...constraints));
+    movements.push(...snapshot.docs.map((movement) => toStockMovement(movement.id, movement.data())));
+    if (snapshot.size < 200) return movements;
+    cursor = snapshot.docs[snapshot.docs.length - 1] ?? null;
+    if (!cursor) return movements;
+  }
+}
+
 export function subscribeStockMovementsPage(
   pageSize: number,
   cursor: QueryDocumentSnapshot<DocumentData> | null,

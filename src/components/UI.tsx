@@ -252,7 +252,7 @@ interface MetricSquareCardProps {
   icon: React.ReactNode;
   subtitle?: string;
   progressPercent?: number;
-  onClick?: () => void;
+  onClick: () => void;
   trendText?: string;
   footerActionText?: string;
 }
@@ -294,25 +294,11 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     accent: "bg-accent",
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!onClick) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onClick();
-    }
-  };
-
   return (
-    <div
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
+    <button
+      type="button"
       onClick={onClick}
-      onKeyDown={handleKeyDown}
-      className={`bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-sm flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none ${
-        onClick
-          ? "cursor-pointer hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-          : ""
-      }`}
+      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-sm flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <div className="flex items-center justify-between gap-2">
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 motion-fast ${iconTones[badgeVariant]}`}>
@@ -350,14 +336,12 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
         )}
         <div className="flex justify-between items-center text-[11px] text-ink-muted">
           {trendText && <span className="text-ink-secondary font-medium tabular-nums">{trendText}</span>}
-          {onClick && (
-            <span className="group-hover:text-primary-text font-medium motion-fast ml-auto">
-              {footerActionText}
-            </span>
-          )}
+          <span className="group-hover:text-primary-text font-medium motion-fast ml-auto">
+            {footerActionText}
+          </span>
         </div>
       </div>
-    </div>
+    </button>
   );
 };
 
