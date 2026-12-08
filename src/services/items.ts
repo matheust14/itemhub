@@ -1,23 +1,17 @@
 import {
   collection,
-  count,
   doc,
   endAt,
   getDoc,
-  getAggregateFromServer,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
-  runTransaction,
-  serverTimestamp,
-  sum,
   startAfter,
   startAt,
   Timestamp,
   where,
-  writeBatch,
   type DocumentData,
   type QueryConstraint,
   type QueryDocumentSnapshot,
@@ -25,8 +19,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import type { AuditChange, Item, StockMovement } from "./api.js";
-import { createAuditLogWrite } from "./audit.js";
-import { getActorName } from "./claims.js";
+import { backendRequest, jsonBody } from "./backend.js";
 import { uploadItemImage } from "./storage.js";
 import { trackSyncOperation } from "./syncStatus.js";
 
@@ -147,7 +140,7 @@ function toItem(id: string, data: DocumentData): Item {
   };
 }
 
-function itemDocument(input: ItemInput, userId: string, actorName: string) {
+function validateItemInput(input: ItemInput) {
   const requiredTextFields = [
     [input.name, 160],
     [input.code, 80],
@@ -179,30 +172,6 @@ function itemDocument(input: ItemInput, userId: string, actorName: string) {
   if (finalImageUrl && !finalImageUrl.startsWith("https://firebasestorage.googleapis.com/")) {
     throw new Error("A imagem precisa estar armazenada no Firebase Storage.");
   }
-  const quantity = Math.max(0, Math.trunc(input.quantity));
-  const minQuantity = Math.max(0, Math.trunc(input.minQuantity));
-  return {
-    nome: input.name.trim(),
-    nomeNormalizado: normalizeName(input.name),
-    descricao: input.description?.trim() || "",
-    categoria: input.categoryName?.trim() || "Geral",
-    categoriaId: input.categoryId,
-    localizacao: input.locationName?.trim() || "Estante",
-    localizacaoId: input.locationId,
-    preco: input.price ?? null,
-    quantidade: quantity,
-    quantidadeMinima: minQuantity,
-    unidade: input.unit.trim() || "exemplares",
-    fornecedor: input.supplier?.trim() || "",
-    code: input.code.trim(),
-    status: calculateStatus(quantity, minQuantity),
-    imagemUrl: finalImageUrl ?? null,
-    criadoPor: userId,
-    criadoPorNome: actorName,
-    atualizadoPor: userId,
-    atualizadoPorNome: actorName,
-    atualizadoEm: serverTimestamp()
-  };
 }
 
 export async function listItems(filters: ItemFilters = {}): Promise<Item[]> {
@@ -230,19 +199,8 @@ export async function listItems(filters: ItemFilters = {}): Promise<Item[]> {
 }
 
 export async function getDashboardItemStats(): Promise<DashboardItemStats> {
-  const [all, available, lowStock, unavailable] = await Promise.all([
-    getAggregateFromServer(query(itemsCollection), { total: count(), totalQuantity: sum("quantidade") }),
-    getAggregateFromServer(query(itemsCollection, where("status", "==", "DISPONIVEL")), { total: count() }),
-    getAggregateFromServer(query(itemsCollection, where("status", "==", "ESTOQUE_BAIXO")), { total: count() }),
-    getAggregateFromServer(query(itemsCollection, where("status", "==", "INDISPONIVEL")), { total: count() })
-  ]);
-  return {
-    totalItems: all.data().total ?? 0,
-    totalQuantity: all.data().totalQuantity ?? 0,
-    available: available.data().total ?? 0,
-    lowStock: lowStock.data().total ?? 0,
-    unavailable: unavailable.data().total ?? 0
-  };
+  const response = await backendRequest<DashboardItemStats>("/api/dashboard?days=30", { method: "GET" });
+  return response;
 }
 
 export function subscribeRecentItems(
@@ -329,24 +287,14 @@ export function subscribeItemsPage(
 
 export async function createItem(input: ItemInput, image?: File): Promise<Item> {
   try {
-    const user = requireUser();
-    const actorName = await getActorName(user);
+    requireUser();
     const itemRef = doc(itemsCollection);
-    const document = itemDocument(input, user.uid, actorName);
+    validateItemInput(input);
     const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
-    const finalDocument = imageUrl === document.imagemUrl ? document : { ...document, imagemUrl: imageUrl ?? null };
-    const criadoEm = serverTimestamp();
-    const audit = await createAuditLogWrite(
-      "CREATE",
-      "Item",
-      `Criou "${input.name.trim()}" (${input.code.trim()})`,
-      itemRef.id
-    );
-    const batch = writeBatch(db);
-    batch.set(itemRef, { ...finalDocument, criadoEm });
-    batch.set(audit.ref, audit.data);
-    await trackSyncOperation(() => batch.commit());
-    return toItem(itemRef.id, { ...finalDocument, criadoEm: new Date() });
+    return await trackSyncOperation(() => backendRequest<Item>("/api/items", {
+      method: "POST",
+      body: jsonBody({ ...input, id: itemRef.id, imageUrl: imageUrl ?? null })
+    }));
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -360,33 +308,13 @@ export async function updateItem(
   expectedRevision?: string
 ): Promise<void> {
   try {
-    const user = requireUser();
-    const actorName = await getActorName(user);
-    const document = itemDocument(input, user.uid, actorName);
+    requireUser();
+    validateItemInput(input);
     const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
-    const { criadoPor, criadoPorNome, ...updatedDocument } = imageUrl === document.imagemUrl
-      ? document
-      : { ...document, imagemUrl: imageUrl ?? null };
-    void criadoPor;
-    void criadoPorNome;
-    const itemRef = doc(db, "items", id);
-    const audit = changes.length > 0
-      ? await createAuditLogWrite(
-        "UPDATE",
-        "Item",
-        `Editou "${input.name.trim()}" (${input.code.trim()})`,
-        id,
-        changes
-      )
-      : null;
-    await trackSyncOperation(() => runTransaction(db, async (transaction) => {
-      const snapshot = await transaction.get(itemRef);
-      if (!snapshot.exists()) throw new Error("Publicação não encontrada para edição.");
-      if (expectedRevision && timestampRevision(snapshot.data().atualizadoEm) !== expectedRevision) {
-        throw new Error("Esta publicação foi alterada por outra pessoa. Reabra o formulário antes de salvar.");
-      }
-      transaction.update(itemRef, updatedDocument);
-      if (audit) transaction.set(audit.ref, audit.data);
+    void changes;
+    await trackSyncOperation(() => backendRequest<Item>(`/api/items/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: jsonBody({ ...input, imageUrl: imageUrl ?? null, expectedRevision })
     }));
   } catch (error) {
     throw new Error(getItemServiceError(error));
@@ -396,11 +324,10 @@ export async function updateItem(
 export async function deleteItem(id: string, details = `Excluiu "${id}"`): Promise<void> {
   try {
     requireUser();
-    const audit = await createAuditLogWrite("DELETE", "Item", details, id);
-    const batch = writeBatch(db);
-    batch.delete(doc(db, "items", id));
-    batch.set(audit.ref, audit.data);
-    await trackSyncOperation(() => batch.commit());
+    void details;
+    await trackSyncOperation(() => backendRequest(`/api/items/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }));
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -508,7 +435,7 @@ export async function registerStockMovement(
   reason: string
 ): Promise<StockMovement> {
   try {
-    const user = requireUser();
+    requireUser();
     const minimumQuantity = type === "AJUSTE" ? 0 : 1;
     if (!Number.isInteger(quantity) || quantity < minimumQuantity || quantity > 1_000_000_000) {
       throw new Error(type === "AJUSTE"
@@ -520,72 +447,13 @@ export async function registerStockMovement(
       throw new Error("O motivo deve ter entre 1 e 500 caracteres.");
     }
 
-    const itemRef = doc(db, "items", item.id);
-    const movementRef = doc(movementsCollection);
-    const userName = await getActorName(user);
-    const audit = await createAuditLogWrite(
-      "STOCK_MOVEMENT",
-      "StockMovement",
-      `${type} de ${quantity} em "${item.name}"`,
-      movementRef.id
+    void safeReason;
+    return await trackSyncOperation(() =>
+      backendRequest<StockMovement>(`/api/items/${encodeURIComponent(item.id)}/movements`, {
+        method: "POST",
+        body: jsonBody({ quantity, type, reason: reason.trim() })
+      })
     );
-
-    const movement = await trackSyncOperation(() => runTransaction(db, async (transaction) => {
-      const snapshot = await transaction.get(itemRef);
-      if (!snapshot.exists()) throw new Error("Publicação não encontrada.");
-
-      const itemData = snapshot.data();
-      const previousQuantity = Number(itemData.quantidade ?? 0);
-      const nextQuantity = type === "ENTRADA"
-        ? previousQuantity + quantity
-        : type === "SAIDA"
-          ? previousQuantity - quantity
-          : quantity;
-      if (nextQuantity < 0) throw new Error("A saída não pode ser maior que o saldo disponível.");
-      if (nextQuantity > 1_000_000_000) throw new Error("O saldo excede o limite permitido.");
-
-      const minQuantity = Number(itemData.quantidadeMinima ?? 0);
-      const itemName = String(itemData.nome ?? item.name);
-      const unit = String(itemData.unidade ?? item.unit);
-      transaction.update(itemRef, {
-        quantidade: nextQuantity,
-        status: calculateStatus(nextQuantity, minQuantity),
-        atualizadoPor: user.uid,
-        atualizadoPorNome: userName,
-        atualizadoEm: serverTimestamp()
-      });
-      transaction.set(movementRef, {
-        itemId: item.id,
-        itemName,
-        quantity,
-        prevQuantity: previousQuantity,
-        nextQuantity,
-        type,
-        reason: safeReason,
-        criadoPor: user.uid,
-        userName,
-        criadoEm: serverTimestamp()
-      });
-      transaction.set(audit.ref, audit.data);
-
-      return {
-        id: movementRef.id,
-        itemId: item.id,
-        itemName,
-        quantity,
-        prevQuantity: previousQuantity,
-        nextQuantity,
-        type,
-        reason: safeReason,
-        userId: user.uid,
-        userName,
-        createdAt: new Date().toISOString(),
-        unit,
-        minQuantity
-      } satisfies StockMovement;
-    }));
-
-    return movement;
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }

@@ -1,19 +1,34 @@
 # ItemHub Web
 
-Versão web do ItemHub: site estático (React + Vite + TypeScript) que conversa direto com o
-**Firebase** (Authentication, Firestore e Storage) e é hospedado na **Vercel**. Não existe mais
-backend próprio (o Express + SQLite da versão antiga não roda na Vercel).
+Versão web do ItemHub: site estático (React + Vite + TypeScript) hospedado na **Vercel**,
+com **Firebase** (Authentication, Firestore e Storage) e uma API de segurança Spring Boot 3 / Java 21
+executada separadamente (Cloud Run recomendado). Leituras em tempo real continuam no Firestore;
+escritas sensíveis passam pela API.
 
 ## O que mudou em relação ao app original
 
 | Área | Antes | Agora |
 | --- | --- | --- |
-| Dados (itens, movimentações, categorias, estantes, notificações, auditoria, histórico da calculadora) | Firestore + API REST (SQLite) | **Tudo no Firestore** (`src/services/api.ts`) |
-| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | Perfil atual no Firestore + custom claims do Firebase |
+| Dados (itens, movimentações, categorias, estantes, notificações, auditoria, histórico da calculadora) | Firestore + API REST (SQLite) | Leituras/listeners no Firestore; gravações sensíveis na API Java; histórico da calculadora pessoal direto |
+| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | Perfil Firestore verificado a cada chamada pela API; custom claims sincronizadas |
 | Login Google | plugin nativo Capacitor | Popup no navegador (redirect opcional no celular) |
 | Plataforma | Android via Capacitor | Somente web (Capacitor removido) |
 | Layout | CSS puro | **`useDevice()`** escolhe sidebar (PC) ou menu + barra inferior (celular) |
-| Hospedagem | Firebase Hosting / Docker | **Vercel** (`vercel.json`) |
+| Hospedagem | Firebase Hosting / Docker | Front-end **Vercel** (`vercel.json`); backend **Cloud Run** |
+
+## API de segurança Java
+
+O serviço `backend/` valida ID tokens do Firebase com revogação, e-mail verificado,
+estado atual do perfil e permissões do papel; grava auditoria no servidor; e atende
+as mutações de itens, movimentações, taxonomia e administração. As Firebase Security
+Rules negam essas escritas diretas, mantendo as leituras/listeners em tempo real.
+
+Para desenvolvimento, configure `VITE_API_BASE_URL=http://localhost:8080` no `.env.local`
+e siga [backend/README.md](./backend/README.md) para credenciais locais, testes e execução.
+Na Vercel, configure `VITE_API_BASE_URL` com a origem HTTPS do serviço Cloud Run e
+`FRONTEND_ORIGINS` no backend com o domínio exato da Vercel. Nunca use wildcard CORS nem
+grave credenciais de service account no front-end. O template de Cloud Run e o Dockerfile
+estão em `backend/`; a CI executa `mvn verify` e a checagem de dependências.
 
 ## Detecção de PC × mobile
 
@@ -146,15 +161,13 @@ metadados da decisão. Um pedido rejeitado pode ser reenviado após 24 horas, at
 Somente o servidor altera a decisão; `ADMIN` pode aprovar até `MODERATOR`, e apenas
 `SUPER_ADMIN` pode conceder `ADMIN` ou `SUPER_ADMIN`.
 
-Os endpoints `/api/request-access`, `/api/approve-access` e `/api/reject-access` validam o ID
-token com Firebase Admin. Decisões atualizam a solicitação, o perfil e a auditoria em transação e
-aplicam `approved`/`role` aos custom claims. Rejeições também revogam refresh tokens. A tela
+Os endpoints da API Java `/api/request-access`, `/api/approve-access` e `/api/reject-access`
+validam o ID token com Firebase Admin. Decisões atualizam a solicitação, o perfil e a auditoria
+em transação e aplicam `approved`/`role` aos custom claims. A tela
 `/admin/approvals` recebe pedidos pendentes em tempo real; notificações administrativas usam
-`audience: "ADMIN"` e não são consultáveis por outros papéis. Novas solicitações também enviam um
-e-mail ao administrador pela API do Resend; configure `ADMIN_NOTIFICATION_EMAIL`, `RESEND_API_KEY`
-e `RESEND_FROM_EMAIL` no ambiente server-side da Vercel. O remetente precisa estar verificado no
-Resend. Se o envio falhar, a solicitação fica registrada e uma nova verificação do status tenta
-enviar o e-mail novamente.
+`audience: "ADMIN"` e não são consultáveis por outros papéis. Novas solicitações criam uma
+notificação interna no Firestore; nenhuma informação pessoal é enviada a um provedor de e-mail
+externo.
 
 Crie uma conta no site e confirme o e-mail. Para conceder o primeiro papel `SUPER_ADMIN` (ou
 `ADMIN`), use uma credencial Firebase Admin privada e o e-mail da conta:
@@ -200,21 +213,11 @@ npm run dev                  # http://localhost:3000
 2. Na Vercel: **Add New → Project →** importe o repositório. O `vercel.json` já define framework
    Vite, build `npm run build`, saída `dist`, fallback de rotas do React Router, cabeçalhos de
    segurança (CSP, HSTS...) e cache de `/assets`.
-3. **Settings → Environment Variables**: cadastre as variáveis do `.env.example`
-   (`VITE_FIREBASE_*` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para *Production* e *Preview*.
-   Para avisos de novas solicitações de acesso por e-mail, cadastre também `ADMIN_NOTIFICATION_EMAIL`
-   (por exemplo, o e-mail do administrador), `RESEND_API_KEY` e `RESEND_FROM_EMAIL` como variáveis
-   privadas. Crie uma chave no Resend e verifique o domínio/remetente antes de usar em produção.
-   Para habilitar `/api/request-access`, `/api/approve-access`, `/api/reject-access`,
-   `/api/set-role`, `/api/set-blocked`, `/api/remove-user` e `/api/clear-audit-logs`, cadastre também
-   `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada de ambiente da Vercel: cole o JSON
-   completo da service account, sem prefixo `VITE_`. Restrinja o acesso a essa credencial. As APIs
-   aceitam apenas `POST`, validam o ID token do chamador e sua permissão antes de alterar custom
-   claims e `users/{uid}`. Decisões de acesso gravam auditoria; rejeições revogam refresh tokens.
-   `/api/set-role` altera papel; `/api/set-blocked` bloqueia/desbloqueia; `/api/remove-user` revoga
-   acesso, exclui a conta de Authentication e preserva o perfil inativo e a auditoria;
-   `/api/clear-audit-logs` só permite SUPER_ADMIN e preserva um registro da limpeza. O rewrite do
-   React Router exclui `/api/*`.
+3. **Settings → Environment Variables**: cadastre as variáveis web do `.env.example`
+   (`VITE_FIREBASE_*`, `VITE_API_BASE_URL` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para
+   *Production* e *Preview*. `VITE_API_BASE_URL` deve conter a origem HTTPS do Cloud Run, sem
+   `/api`. Segredos de service account pertencem ao Secret Manager/identidade do Cloud Run e nunca
+   devem ser definidos como variáveis da Vercel.
 4. Faça o deploy. Domínios de *preview* (`*-git-*.vercel.app`) também precisam estar em
    *Authorized domains* para o login funcionar neles.
 
@@ -241,13 +244,13 @@ autenticação for o mesmo do site. Para isso:
 | Caminho | Conteúdo e acesso |
 | --- | --- |
 | `items/{id}` | Publicações compartilhadas; nome/código/categoria/estante, quantidade, preço, autoria e timestamps |
-| `categories/{id}`, `locations/{id}` | Taxonomia compartilhada e autoria; alteração por MODERATOR+ |
+| `categories/{id}`, `locations/{id}` | Taxonomia compartilhada e autoria; alterações via API por MODERATOR+ |
 | `stockMovements/{id}` | Histórico compartilhado, autor, tipo, motivo e quantidades antes/depois |
 | `notifications/{id}` | Notificações compartilhadas (`audience: ALL`) ou restritas a admins (`audience: ADMIN`) |
 | `users/{uid}` | Perfil, e-mail, nome, foto, papel espelhado para exibição, estado de aprovação/bloqueio, datas de solicitação/decisão e acesso recente |
 | `accessRequests/{uid}` | Solicitação por UID, provedor, estado, tentativas e decisão administrativa |
 | `users/{uid}/calculatorHistory/{id}` | Histórico privado da calculadora |
-| `auditLogs/{id}` | Eventos de auditoria em leitura somente para ADMIN+ e exclusão somente por SUPER_ADMIN |
+| `auditLogs/{id}` | Eventos append-only; leitura somente para ADMIN+ e gravação exclusiva pelo servidor |
 
 O papel atual de `users/{uid}.role` é a fonte de autorização nas regras do Firestore e Storage; os
 custom claims continuam exigindo conta aprovada e não bloqueada. Logs padronizados incluem
@@ -256,16 +259,16 @@ custom claims continuam exigindo conta aprovada e não bloqueada. Logs padroniza
 novo limitados e sem descrição integral ou outros dados sensíveis. Os filtros de ação, entidade,
 usuário e período são aplicados no Firestore quando compatíveis; a busca textual restante é local.
 Índices compostos estão em `firestore.indexes.json`. Criação/edição/exclusão operacional e
-movimentações gravam o documento e o evento de auditoria no mesmo batch/transação; as regras
-rejeitam eventos operacionais sem a mutação correspondente. Eventos de login, exportação e reset
-continuam sendo emitidos pelo cliente após a ação correspondente.
+movimentações gravam o documento e o evento de auditoria na mesma transação. Eventos de login,
+solicitação/aprovação de acesso, bloqueio, alteração de papel, exportação e reset são gravados pela
+API; as regras negam qualquer criação/alteração/exclusão de auditoria pelo cliente.
 
 ### Migração de dados existentes
 
 1. Faça backup do Firestore e confirme o projeto Firebase selecionado.
-2. Configure a service account Firebase Admin fora do navegador. Localmente, defina
-   `GOOGLE_APPLICATION_CREDENTIALS` para o caminho privado do JSON; na Vercel, cadastre
-   `FIREBASE_SERVICE_ACCOUNT_JSON` como variável privada. Nunca use o prefixo `VITE_`.
+2. Configure a identidade de serviço do backend. No Cloud Run, use uma service account anexada
+   e permissões mínimas de Firebase Authentication, Firestore e Storage; localmente, use ADC ou
+   um JSON fora do repositório. Nunca coloque credenciais no navegador ou na Vercel.
 3. Simule o backfill de acesso e revise a lista:
    ```bash
    npm run data:backfill-approved -- --dry-run
@@ -280,15 +283,17 @@ continuam sendo emitidos pelo cliente após a ação correspondente.
    `--dry-run` não grava.
 5. Promova o primeiro `SUPER_ADMIN` com `npm run admin:promote` antes de liberar cadastros novos.
    Esse comando também marca a conta como aprovada e permite a entrada sem solicitação.
-6. Publique regras, índices e Storage e o app na Vercel:
+6. Publique o backend Java no Cloud Run, configure `FRONTEND_ORIGINS` com o domínio exato da
+   Vercel e configure `VITE_API_BASE_URL` na Vercel com a origem HTTPS do serviço. Depois publique
+   regras, índices e Storage:
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes,storage
    ```
-   O rewrite do React Router exclui `/api/*`; a service account nunca é incluída no bundle do
-   navegador. Se o Storage ainda não tiver bucket inicializado, crie-o no Console do Firebase e
+   A API Java roda fora da Vercel; o front-end chama a origem configurada e não usa credenciais
+   administrativas. Se o Storage ainda não tiver bucket inicializado, crie-o no Console do Firebase e
    repita `firebase deploy --only storage`.
-7. Peça a todos para sair e entrar novamente (o app força a atualização do token quando possível).
-   Teste uma conta antiga e uma conta nova antes de anunciar a migração.
+7. Teste uma conta antiga e uma conta nova antes de anunciar a migração. O perfil é consultado
+   pelo backend a cada chamada; mudanças de papel e bloqueios têm efeito imediato na API.
 8. Execute `npm run data:backfill-authors`. O script preenche apenas campos ausentes em
    `items`, `categories` e `locations`, usando `users` e `auditLogs` quando há dados compatíveis;
    autoria que não existir na fonte será marcada como `Usuário desconhecido`.

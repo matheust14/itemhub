@@ -13,11 +13,12 @@ import {
   Timestamp
 } from "firebase/firestore";
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
-import { auth, db } from "../firebase/config.js";
+import { db } from "../firebase/config.js";
 import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "../components/UI.js";
 import { DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { APP_ROLES, can, type AppRole } from "../permissions.js";
+import { backendRequest, jsonBody } from "../services/backend.js";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 
@@ -71,24 +72,10 @@ function relativeDate(value?: Timestamp): string {
 }
 
 async function callDecision(path: string, body: Record<string, unknown>): Promise<{ alreadyDecided?: boolean; decidedByName?: string }> {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Sua sessão expirou. Entre novamente.");
-  const token = await user.getIdToken();
-  const response = await fetch(path, {
+  return backendRequest<{ alreadyDecided?: boolean; decidedByName?: string }>(path, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
+    body: jsonBody(body)
   });
-  const result = (await response.json().catch(() => ({}))) as {
-    error?: string;
-    alreadyDecided?: boolean;
-    decidedByName?: string;
-  };
-  if (!response.ok) throw new Error(result.error || "Não foi possível registrar a decisão.");
-  return result;
 }
 
 export const AdminApprovals: React.FC = () => {

@@ -1,0 +1,76 @@
+import { auth } from "../firebase/config.js";
+
+const configuredOrigin = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+const JAVA_API_ONLY = [
+  /^\/api\/auth\/me$/,
+  /^\/api\/(request-access|approve-access|reject-access|set-role|set-blocked|remove-user|clear-audit-logs)$/,
+  /^\/api\/items(?:\/|$)/,
+  /^\/api\/categories(?:\/|$)/,
+  /^\/api\/locations(?:\/|$)/,
+  /^\/api\/dashboard(?:\?|$)/,
+  /^\/api\/reports(?:\/|$)/,
+  /^\/api\/login-event$/,
+  /^\/api\/admin(?:\/|$)/,
+  /^\/api\/audit\/export$/,
+  /^\/api\/users(?:\/|$)/
+];
+
+export async function backendRequest<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Sua sessão expirou. Entre novamente para continuar.");
+  }
+  const javaOnly = JAVA_API_ONLY.some((pattern) => pattern.test(path));
+  if (!configuredOrigin && javaOnly && !import.meta.env.DEV) {
+    throw new Error("O serviço de segurança ainda não foi configurado. Tente novamente mais tarde.");
+  }
+
+  const token = await user.getIdToken();
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-Correlation-Id", crypto.randomUUID());
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const origin = configuredOrigin || (import.meta.env.DEV ? "http://localhost:8080" : "");
+  const response = await fetch(`${origin}${path}`, { ...init, headers });
+  const responseText = await response.text();
+  let payload: unknown = null;
+  if (responseText) {
+    try {
+      payload = JSON.parse(responseText) as unknown;
+    } catch {
+      if (response.ok) {
+        throw new Error("O serviço respondeu em um formato inválido.");
+      }
+    }
+  }
+
+  if (!response.ok) {
+    const body = payload && typeof payload === "object"
+      ? payload as { message?: unknown; error?: unknown }
+      : {};
+    const retryAfter = response.headers.get("Retry-After");
+    const message = typeof body.message === "string"
+      ? body.message
+      : typeof body.error === "string" ? body.error : "";
+    if (response.status === 401) {
+      throw new Error(message || "Sua sessão expirou. Entre novamente para continuar.");
+    }
+    if (response.status === 403) {
+      throw new Error(message || "Você não tem permissão para realizar esta operação.");
+    }
+    if (response.status === 429) {
+      throw new Error(message || `Muitas solicitações. Aguarde ${retryAfter || "um pouco"} e tente novamente.`);
+    }
+    throw new Error(message || "Não foi possível concluir a operação. Tente novamente.");
+  }
+  return payload as T;
+}
+
+export function jsonBody(value: unknown): string {
+  return JSON.stringify(value);
+}

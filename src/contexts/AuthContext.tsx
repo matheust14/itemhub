@@ -1,20 +1,16 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
 import { getRedirectResult, onAuthStateChanged, type User } from "firebase/auth";
 import {
-  addDoc,
-  collection,
   doc,
   getDoc,
   onSnapshot,
-  serverTimestamp,
-  setDoc,
   type Unsubscribe
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { getUserClaims } from "../services/claims.js";
 import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";
-import { trackSyncOperation } from "../services/syncStatus.js";
+import { backendRequest } from "../services/backend.js";
 import { isAppRole, normalizeRole } from "../permissions.js";
 
 export type AccessStatus = "CHECKING" | "ERROR" | "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED" | "REMOVED";
@@ -196,23 +192,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           } else {
             setStatus("APPROVED");
-            const profileIdentity = {
-              displayName: currentUser.displayName || currentUser.email || "Usuário",
-              email: currentUser.email || "",
-              photoURL: currentUser.photoURL || "",
-              ultimoAcessoEm: serverTimestamp()
-            };
-            await trackSyncOperation(() => setDoc(profileRef, profileIdentity, { merge: true }));
-            void trackSyncOperation(() => addDoc(collection(db, "auditLogs"), {
-              userId: currentUser.uid,
-              userName: (currentUser.displayName || currentUser.email || "Usuário").slice(0, 160),
-              userRole: claims.role,
-              action: "LOGIN",
-              entity: "User",
-              entityId: currentUser.uid,
-              details: "Entrou no ItemHub.",
-              criadoEm: serverTimestamp()
-            })).catch((error) => console.error("Não foi possível registrar o login na auditoria:", error));
+            void backendRequest("/api/login-event", { method: "POST" }).catch((error) => {
+              console.error("Não foi possível registrar o login na auditoria:", error);
+            });
           }
 
           if (profileStatus !== "PENDING" && profileStatus !== "REJECTED" && profileStatus !== "BLOCKED"

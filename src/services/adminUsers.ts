@@ -13,7 +13,8 @@ import {
   type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
-import { auth, db } from "../firebase/config.js";
+import { db } from "../firebase/config.js";
+import { backendRequest, jsonBody } from "./backend.js";
 import { trackSyncOperation } from "./syncStatus.js";
 import type { AppRole } from "../permissions.js";
 
@@ -103,24 +104,10 @@ export function subscribeAdminUsers(
 }
 
 async function postAdminAction(path: string, body: Record<string, unknown>): Promise<void> {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
-  const token = await user.getIdToken();
-  const response = await trackSyncOperation(() => fetch(path, {
+  await trackSyncOperation(() => backendRequest(path, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
+    body: jsonBody(body)
   }));
-  const result: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = result && typeof result === "object" && "error" in result
-      ? String(result.error)
-      : "Não foi possível concluir a ação administrativa.";
-    throw new Error(message);
-  }
 }
 
 export function updateUserRole(targetUid: string, role: AppRole): Promise<void> {

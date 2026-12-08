@@ -1,5 +1,5 @@
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { auth, storage } from "../firebase/config.js";
+import { backendRequest } from "./backend.js";
+import { trackSyncOperation } from "./syncStatus.js";
 
 export const MAX_ITEM_IMAGE_SIZE = 5 * 1024 * 1024;
 
@@ -14,13 +14,13 @@ export function validateItemImage(file: File): void {
 
 export async function uploadItemImage(file: File, itemId: string): Promise<string> {
   validateItemImage(file);
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error("Entre na sua conta antes de enviar uma imagem.");
-  }
-
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const imageRef = ref(storage, `item-images/${user.uid}/${itemId}/${Date.now()}-${safeName}`);
-  const snapshot = await uploadBytes(imageRef, file, { contentType: file.type });
-  return getDownloadURL(snapshot.ref);
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const response = await trackSyncOperation(() =>
+    backendRequest<{ url: string }>(`/api/items/${encodeURIComponent(itemId)}/image`, {
+      method: "POST",
+      body: form
+    })
+  );
+  return response.url;
 }
