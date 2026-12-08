@@ -6,7 +6,7 @@ import {
   onSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
-import { auth, db } from "../firebase/config.js";
+import { auth, db } from "@/core/firebase";
 import { getUserClaims } from "../services/claims.js";
 import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";

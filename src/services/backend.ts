@@ -1,5 +1,5 @@
 import { getToken } from "firebase/app-check";
-import { appCheck, auth } from "../firebase/config.js";
+import { appCheck, auth } from "@/core/firebase";
 
 const configuredOrigin = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
 const JAVA_API_ONLY = [

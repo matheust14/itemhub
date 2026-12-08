@@ -32,7 +32,7 @@ import {
   Loader2
 } from "lucide-react";
 import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { db } from "../firebase/config.js";
+import { db } from "@/core/firebase";
 import { can } from "../permissions.js";
 
 interface DashboardLayoutProps {

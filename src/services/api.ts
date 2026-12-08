@@ -19,7 +19,7 @@ import {
   type Unsubscribe
 } from "firebase/firestore";
 import { calculatorWrapper } from "../lib/calculatorWrapper.js";
-import { auth, db } from "../firebase/config.js";
+import { auth, db } from "@/core/firebase";
 import { getUserClaims } from "./claims.js";
 import { parseAuditLog } from "./audit.js";
 import { backendRequest, jsonBody } from "./backend.js";

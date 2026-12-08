@@ -13,7 +13,7 @@ import {
   Timestamp
 } from "firebase/firestore";
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
-import { db } from "../firebase/config.js";
+import { db } from "@/core/firebase";
 import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "../components/UI.js";
 import { DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";

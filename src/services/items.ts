@@ -17,7 +17,7 @@ import {
   type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
-import { auth, db } from "../firebase/config.js";
+import { auth, db } from "@/core/firebase";
 import type { AuditChange, Item, StockMovement } from "./api.js";
 import { backendRequest, jsonBody } from "./backend.js";
 import { uploadItemImage } from "./storage.js";

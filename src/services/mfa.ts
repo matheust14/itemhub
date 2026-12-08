@@ -7,7 +7,7 @@ import {
   type TotpSecret,
   type User
 } from "firebase/auth";
-import { auth } from "../firebase/config.js";
+import { auth } from "@/core/firebase";
 
 export interface TotpEnrollment {
   secret: TotpSecret;

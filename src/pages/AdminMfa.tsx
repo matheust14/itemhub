@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { signOut } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-import { auth } from "../firebase/config.js";
+import { auth } from "@/core/firebase";
 import { beginTotpEnrollment, finishTotpEnrollment, type TotpEnrollment } from "../services/mfa.js";
 import { Button, Card, Input, useToast } from "../components/UI.js";
 

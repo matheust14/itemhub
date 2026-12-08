@@ -19,7 +19,7 @@ import {
   type QuerySnapshot,
   type Unsubscribe
 } from "firebase/firestore";
-import { auth, db } from "../firebase/config.js";
+import { auth, db } from "@/core/firebase";
 import { getActorName, getUserClaims } from "./claims.js";
 import type { AuditLog } from "./api.js";
 

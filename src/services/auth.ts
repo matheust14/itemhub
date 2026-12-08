@@ -10,7 +10,7 @@ import {
   updateProfile,
   type User
 } from "firebase/auth";
-import { auth } from "../firebase/config.js";
+import { auth } from "@/core/firebase";
 import { detectDevice } from "../device/DeviceContext.js";
 
 export function getAuthErrorMessage(error: unknown): string {
