@@ -20,7 +20,7 @@ import {
   type Unsubscribe
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
-import { getUserClaims } from "./claims.js";
+import { getActorName, getUserClaims } from "./claims.js";
 import type { AuditLog } from "./api.js";
 
 export interface AuditLogsPage {
@@ -57,12 +57,15 @@ export async function createAuditLogWrite(
 ) {
   const user = auth.currentUser;
   if (!user) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
-  const claims = await getUserClaims(user);
+  const [claims, actorName] = await Promise.all([
+    getUserClaims(user),
+    getActorName(user)
+  ]);
   return {
     ref: doc(collection(db, "auditLogs")),
     data: {
       userId: user.uid,
-      userName: (user.displayName || user.email || "Usuário").slice(0, 160),
+      userName: actorName,
       userRole: claims.role,
       action: action.slice(0, 60),
       entity: entity.slice(0, 60),

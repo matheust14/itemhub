@@ -329,8 +329,16 @@ export const Items: React.FC = () => {
     const errors: Record<string, string> = {};
     if (!form.name.trim()) errors.name = "O título é obrigatório.";
     if (!form.code.trim()) errors.code = "O código/símbolo é obrigatório.";
-    if (categories.length > 0 && !form.categoryId) errors.categoryId = "Selecione uma categoria.";
-    if (locations.length > 0 && !form.locationId) errors.locationId = "Selecione uma localização.";
+    if (!form.categoryId) {
+      errors.categoryId = categories.length === 0
+        ? "Cadastre ao menos uma categoria antes de criar uma publicação."
+        : "Selecione uma categoria.";
+    }
+    if (!form.locationId) {
+      errors.locationId = locations.length === 0
+        ? "Cadastre ao menos uma estante antes de criar uma publicação."
+        : "Selecione uma localização.";
+    }
     if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
     if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
     if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) {
@@ -1172,11 +1180,15 @@ export const Items: React.FC = () => {
               onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
               error={formErrors.categoryId}
             >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              {categories.length === 0 ? (
+                <option value="">Nenhuma categoria cadastrada</option>
+              ) : (
+                categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))
+              )}
             </Select>
 
             <Select
@@ -1185,11 +1197,15 @@ export const Items: React.FC = () => {
               onChange={(e) => setForm({ ...form, locationId: e.target.value })}
               error={formErrors.locationId}
             >
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
+              {locations.length === 0 ? (
+                <option value="">Nenhuma estante cadastrada</option>
+              ) : (
+                locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))
+              )}
             </Select>
           </div>
 

@@ -71,8 +71,8 @@ export const Dashboard: React.FC = () => {
       pending.delete(key);
       if (pending.size === 0) setLoading(false);
     };
-    const handleError = (key: string, error: Error) => {
-      console.error(`Falha ao sincronizar ${key} no painel:`, error);
+    const handleError = (key: string, label: string, error: Error) => {
+      console.error(`Falha ao sincronizar ${label} no painel:`, error);
       setLoadError("Não foi possível sincronizar os dados do painel. Verifique a conexão e tente novamente.");
       markReady(key);
     };
@@ -91,6 +91,7 @@ export const Dashboard: React.FC = () => {
         })
         .catch((error: unknown) =>
           handleError(
+            "stats",
             "estoque",
             error instanceof Error ? error : new Error("Falha ao carregar os totais.")
           )
@@ -117,11 +118,14 @@ export const Dashboard: React.FC = () => {
         markReady("items");
         scheduleStatsRefresh();
       },
-      (error) => handleError("publicações", error)
+      (error) => handleError("items", "publicações", error)
     );
     const unsubscribeMovements = subscribeRecentStockMovements(
-      setRecentMovements,
-      (error) => handleError("movimentações", error)
+      (movements) => {
+        setRecentMovements(movements);
+        markReady("movements");
+      },
+      (error) => handleError("movements", "movimentações", error)
     );
     return () => {
       window.clearTimeout(statsTimer);

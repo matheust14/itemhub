@@ -26,6 +26,7 @@ import {
 import { auth, db } from "../firebase/config.js";
 import type { AuditChange, Item, StockMovement } from "./api.js";
 import { createAuditLogWrite } from "./audit.js";
+import { getActorName } from "./claims.js";
 import { uploadItemImage } from "./storage.js";
 import { trackSyncOperation } from "./syncStatus.js";
 
@@ -146,7 +147,7 @@ function toItem(id: string, data: DocumentData): Item {
   };
 }
 
-function itemDocument(input: ItemInput, userId: string) {
+function itemDocument(input: ItemInput, userId: string, actorName: string) {
   const requiredTextFields = [
     [input.name, 160],
     [input.code, 80],
@@ -164,10 +165,10 @@ function itemDocument(input: ItemInput, userId: string) {
   ) {
     throw new Error("Revise os campos de texto: há valores vazios ou longos demais.");
   }
+  if (!input.categoryId || input.categoryId.length > 100 || !input.locationId || input.locationId.length > 100) {
+    throw new Error("Selecione uma categoria e uma estante válidas antes de salvar.");
+  }
   if (
-    !input.categoryId || input.categoryId.length > 100
-    || !input.locationId || input.locationId.length > 100
-    ||
     !Number.isSafeInteger(input.quantity) || input.quantity < 0 || input.quantity > 1_000_000_000
     || !Number.isSafeInteger(input.minQuantity) || input.minQuantity < 0 || input.minQuantity > 1_000_000_000
     || (input.price != null && (!Number.isFinite(input.price) || input.price < 0))
@@ -197,9 +198,9 @@ function itemDocument(input: ItemInput, userId: string) {
     status: calculateStatus(quantity, minQuantity),
     imagemUrl: finalImageUrl ?? null,
     criadoPor: userId,
-    criadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
+    criadoPorNome: actorName,
     atualizadoPor: userId,
-    atualizadoPorNome: (auth.currentUser?.displayName || auth.currentUser?.email || "Usuário desconhecido").slice(0, 160),
+    atualizadoPorNome: actorName,
     atualizadoEm: serverTimestamp()
   };
 }
@@ -329,8 +330,9 @@ export function subscribeItemsPage(
 export async function createItem(input: ItemInput, image?: File): Promise<Item> {
   try {
     const user = requireUser();
+    const actorName = await getActorName(user);
     const itemRef = doc(itemsCollection);
-    const document = itemDocument(input, user.uid);
+    const document = itemDocument(input, user.uid, actorName);
     const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
     const finalDocument = imageUrl === document.imagemUrl ? document : { ...document, imagemUrl: imageUrl ?? null };
     const criadoEm = serverTimestamp();
@@ -359,7 +361,8 @@ export async function updateItem(
 ): Promise<void> {
   try {
     const user = requireUser();
-    const document = itemDocument(input, user.uid);
+    const actorName = await getActorName(user);
+    const document = itemDocument(input, user.uid, actorName);
     const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
     const { criadoPor, criadoPorNome, ...updatedDocument } = imageUrl === document.imagemUrl
       ? document
@@ -492,7 +495,7 @@ export async function registerStockMovement(
 
     const itemRef = doc(db, "items", item.id);
     const movementRef = doc(movementsCollection);
-    const userName = (user.displayName || user.email || "Usuário").slice(0, 160);
+    const userName = await getActorName(user);
     const audit = await createAuditLogWrite(
       "STOCK_MOVEMENT",
       "StockMovement",
