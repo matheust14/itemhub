@@ -113,8 +113,10 @@ documentos das consultas agregadas e das atualizações em tempo real.
    ```
    Se o Firestore já foi publicado e o comando falhar apenas porque o bucket não foi inicializado,
    conclua o passo anterior e publique as regras de Storage com `firebase deploy --only storage`.
-7. *(Recomendado)* **App Check**: registre o app web com reCAPTCHA v3, copie a chave de site para
-   `VITE_FIREBASE_APPCHECK_SITE_KEY` e só depois ative a aplicação (enforcement) no console.
+7. **App Check**: registre o app web com reCAPTCHA v3 e cadastre a chave em
+   `VITE_FIREBASE_APPCHECK_SITE_KEY`. Comece em monitoramento; só habilite enforcement em cada
+   serviço após validar o tráfego legítimo. Siga a migração gradual em
+   [docs/SECURITY_OPERATIONS.md](./docs/SECURITY_OPERATIONS.md).
 
 ## 2. Papéis, autoria e primeiro administrador
 
@@ -129,7 +131,7 @@ administrativas.
 | `USER` | Cria/edita | Registra; não edita/exclui histórico | Lê | Sem acesso administrativo |
 | `MODERATOR` | Cria/edita/exclui | Registra; não edita/exclui histórico | Gerencia | Sem acesso administrativo |
 | `ADMIN` | Tudo de MODERATOR | Registra; pode limpar histórico no reset | Tudo de MODERATOR | Administra usuários abaixo de ADMIN e lê auditoria |
-| `SUPER_ADMIN` | Tudo de ADMIN | Tudo de ADMIN | Tudo de ADMIN | Gerencia administradores; pode apagar logs e remover acesso |
+| `SUPER_ADMIN` | Tudo de ADMIN | Tudo de ADMIN | Tudo de ADMIN | Gerencia administradores e pode remover acesso; auditoria é append-only |
 
 Somente `SUPER_ADMIN` pode promover/rebaixar `ADMIN`/`SUPER_ADMIN`; não pode alterar o próprio
 papel, bloquear/remover a si mesmo ou desativar o último `SUPER_ADMIN`.
@@ -159,7 +161,8 @@ habilite a integração Storage→Firestore no projeto antes de publicar essas r
 `ultimoAcessoEm`. `accessRequests/{uid}` mantém uma solicitação por UID, número de tentativas e
 metadados da decisão. Um pedido rejeitado pode ser reenviado após 24 horas, até três tentativas.
 Somente o servidor altera a decisão; `ADMIN` pode aprovar até `MODERATOR`, e apenas
-`SUPER_ADMIN` pode conceder `ADMIN` ou `SUPER_ADMIN`.
+`SUPER_ADMIN` pode conceder `ADMIN` ou `SUPER_ADMIN`. A auditoria é append-only e não pode ser
+apagada pela interface.
 
 Os endpoints da API Java `/api/request-access`, `/api/approve-access` e `/api/reject-access`
 validam o ID token com Firebase Admin. Decisões atualizam a solicitação, o perfil e a auditoria
@@ -313,6 +316,28 @@ API; as regras negam qualquer criação/alteração/exclusão de auditoria pelo 
 6. Bloqueie uma conta aprovada e confira que a sessão perde acesso às telas/dados do negócio e
    passa para a tela de bloqueio.
 
+## Reforço de segurança
+
+- CI em PR e push na `main`: lint, build, testes de aplicação e Firebase Rules, npm audit,
+  Maven/Dependency-Check, testes da função de auditoria, CodeQL e Gitleaks. Configure `NVD_API_KEY`
+  como GitHub Secret para Dependency-Check.
+- Gitleaks local: `python -m pip install pre-commit` e `pre-commit install`.
+- MFA TOTP e reautenticação recente estão implementados, mas MFA inicia desativado para permitir
+  cadastro seguro de todos os administradores antes do enforcement. Siga os passos de
+  [docs/SECURITY_OPERATIONS.md](./docs/SECURITY_OPERATIONS.md) antes de definir
+  `VITE_ADMIN_MFA_REQUIRED` ou `FIREBASE_ADMIN_MFA_REQUIRED`.
+- App Check no backend inicia em `FIREBASE_APP_CHECK_MODE=monitor`; não mude para `enforce` até
+  registrar os apps e validar tráfego legítimo. Firebase Auth/Firestore/Storage têm configuração
+  separada no Console.
+- A CSP está em Report-Only com coleta sanitizada em `/api/csp-report`; não a promova a bloqueio
+  antes de revisar as violações legítimas.
+- A função `archiveAuditLog` grava eventos em bucket separado; bucket, IAM de escrita, retenção e
+  lock exigem configuração manual. O lock de retenção é irreversível.
+- Backups, restauração, resposta a incidentes e checklist operacional estão em
+  [docs/SECURITY_OPERATIONS.md](./docs/SECURITY_OPERATIONS.md),
+  [docs/INCIDENT_RESPONSE.md](./docs/INCIDENT_RESPONSE.md) e
+  [docs/SECURITY_CHECKLIST.md](./docs/SECURITY_CHECKLIST.md).
+
 ## Observações
 
 - "Configurações → Redefinir sistema" apaga dados compartilhados direto no Firestore e exige
@@ -320,4 +345,4 @@ API; as regras negam qualquer criação/alteração/exclusão de auditoria pelo 
 - As regras permitem que administradores apaguem `stockMovements` para suportar redefinição; remova
   `allow delete: if isAdmin()` dessa coleção se o histórico precisar ser imutável.
 - Execute `npm run test:security:rules` para testar regras de itens, taxonomias, movimentações,
-  perfis, auditoria e Storage com os emuladores Firebase. Requer Java instalado.
+  perfis, auditoria, MFA e Storage com os emuladores Firebase. Requer JDK 21 ou superior.
