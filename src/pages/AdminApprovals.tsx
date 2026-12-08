@@ -17,7 +17,7 @@ import { db } from "@/core/firebase";
 import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "../components/UI.js";
 import { DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { APP_ROLES, can, type AppRole } from "../permissions.js";
+import { APP_ROLES, can, type AppRole } from "@/core/security";
 import { backendRequest, jsonBody } from "../services/backend.js";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";

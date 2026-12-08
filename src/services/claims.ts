@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import { can, normalizeRole } from "../permissions.js";
+import { can, normalizeRole } from "@/core/security";
 
 export interface UserClaims {
   role: string;

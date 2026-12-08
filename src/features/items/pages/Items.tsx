@@ -34,7 +34,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { subscribeItemsPage } from "@/services/items.js";
 import { validateItemImage } from "@/services/storage.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { usePermission } from "@/hooks/usePermission.js";
+import { usePermission } from "@/core/security/usePermission.js";
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";

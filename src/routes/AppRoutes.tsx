@@ -4,7 +4,7 @@ import { DashboardLayout } from "../layouts/DashboardLayout.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { Button, Card, Skeleton } from "../components/UI.js";
 import { TaxonomyProvider } from "../contexts/TaxonomyContext.js";
-import { can, type PermissionAction } from "../permissions.js";
+import { can, type PermissionAction } from "@/core/security";
 
 const Login = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Login })));
 const Register = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Register })));

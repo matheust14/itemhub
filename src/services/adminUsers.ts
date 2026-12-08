@@ -16,7 +16,7 @@ import {
 import { db } from "@/core/firebase";
 import { backendRequest, jsonBody } from "./backend.js";
 import { trackSyncOperation } from "./syncStatus.js";
-import type { AppRole } from "../permissions.js";
+import type { AppRole } from "@/core/security";
 
 export type { AppRole };
 export type UserStatusFilter = "ALL" | "ACTIVE" | "BLOCKED";

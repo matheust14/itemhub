@@ -20,7 +20,7 @@ import { Button, Skeleton } from "@/components/UI.js";
 import type { Category, Item, Location, StockMovement } from "@/services/api.js";
 import { listItems, listStockMovementsInRange } from "@/services/items.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { usePermission } from "@/hooks/usePermission.js";
+import { usePermission } from "@/core/security/usePermission.js";
 import { designTokens } from "@/theme/tokens.js";
 
 export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements";

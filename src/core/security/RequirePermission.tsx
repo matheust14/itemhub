@@ -1,6 +1,6 @@
 import React from "react";
-import { usePermission } from "../hooks/usePermission.js";
-import type { PermissionAction } from "../permissions.js";
+import { usePermission } from "./usePermission.js";
+import type { PermissionAction } from "./permissions.js";
 
 interface RequirePermissionProps {
   action: PermissionAction;

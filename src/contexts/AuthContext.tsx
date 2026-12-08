@@ -12,7 +12,7 @@ import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";
 import { backendRequest } from "../services/backend.js";
 import { adminMfaAccessStatus } from "../services/mfa.js";
-import { isAppRole, normalizeRole } from "../permissions.js";
+import { isAppRole, normalizeRole } from "@/core/security";
 
 export type AccessStatus =
   | "CHECKING"

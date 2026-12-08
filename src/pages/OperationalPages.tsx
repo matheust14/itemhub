@@ -37,7 +37,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { useDevice, DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { usePermission } from "../hooks/usePermission.js";
+import { usePermission } from "@/core/security/usePermission.js";
 import { useTaxonomy } from "../contexts/TaxonomyContext.js";
 import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
 import { listItems, subscribeItemsPage, subscribeStockMovementsPage } from "../services/items.js";

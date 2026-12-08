@@ -4,7 +4,7 @@ import { coreStore, Item, StockMovement } from "@/services/api.js";
 import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, EmptyState, useToast } from "@/components/UI.js";
 import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth.js";
-import { usePermission } from "@/hooks/usePermission.js";
+import { usePermission } from "@/core/security/usePermission.js";
 import { subscribeItem, subscribeItemStockMovements } from "@/services/items.js";
 
 export const ItemDetails: React.FC = () => {

@@ -9,6 +9,7 @@
     "lint": "eslint src tests api scripts functions eslint.config.js",
     "preview": "vite preview",
     "test:calculator": "node --test tests/calculator-expression.test.mjs",
+    "test:permissions": "node --test tests/permissions.test.mjs",
     "test:csp": "node --test tests/csp-report.test.mjs",
     "test:security:rules": "firebase emulators:exec --project demo-itemhub-rules --only firestore,storage \"node --test tests/firebase-rules.test.mjs\"",
     "admin:promote": "node scripts/set-admin.mjs",

@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "@/core/firebase";
-import { can } from "../permissions.js";
+import { can } from "@/core/security";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;

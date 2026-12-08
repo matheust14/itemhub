@@ -49,6 +49,8 @@ jobs:
         run: npm run build
       - name: Calculator tests
         run: npm run test:calculator
+      - name: Permission tests
+        run: npm run test:permissions
       - name: CSP report endpoint tests
         run: npm run test:csp
       - name: Firebase Security Rules tests

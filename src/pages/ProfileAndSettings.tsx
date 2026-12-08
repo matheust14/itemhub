@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { coreStore } from "../services/api.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { usePermission } from "../hooks/usePermission.js";
+import { usePermission } from "@/core/security/usePermission.js";
 import { useTheme } from "../contexts/ThemeContext.js";
 import type { ThemeMode } from "../theme/tokens.js";
 
