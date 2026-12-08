@@ -5,7 +5,8 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.get('approved', false) == true
-        && request.auth.token.get('blocked', false) != true;
+        && request.auth.token.get('blocked', false) != true
+        && profileAllowsAccess();
     }
 
     function verifiedAccount() {
@@ -14,8 +15,23 @@ service cloud.firestore {
         && request.auth.token.get('blocked', false) != true;
     }
 
+    function userProfilePath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function profileAllowsAccess() {
+      let path = userProfilePath(request.auth.uid);
+      return exists(path)
+        && get(path).data.get('active', true) == true
+        && get(path).data.get('removido', false) != true
+        && get(path).data.get('status', 'APPROVED') == 'APPROVED';
+    }
+
     function role() {
-      return request.auth.token.get('role', 'USER');
+      let path = userProfilePath(request.auth.uid);
+      return exists(path)
+        ? get(path).data.get('role', 'VIEWER')
+        : 'VIEWER';
     }
 
     function canEdit() {
@@ -28,6 +44,10 @@ service cloud.firestore {
 
     function canManageTaxonomy() {
       return signedIn() && role() in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+    }
+
+    function canDeleteMovements() {
+      return signedIn() && role() in ['ADMIN', 'SUPER_ADMIN'];
     }
 
     function isAdmin() {
@@ -280,7 +300,7 @@ service cloud.firestore {
         && request.resource.data.criadoEm is timestamp
         && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId));
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if canDeleteMovements();
     }
 
     function validName(data) {
@@ -351,7 +371,7 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.get('audience', 'ALL') == 'ALL'
           || (resource.data.get('audience', 'ALL') == 'ADMIN' && isAdmin()));
-      allow create: if signedIn()
+      allow create: if canEdit()
         && request.resource.data.keys().hasOnly(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm', 'audience'])
         && request.resource.data.keys().hasAll(['title', 'message', 'type', 'isRead', 'criadoPor', 'criadoEm', 'audience'])
         && request.resource.data.title is string
@@ -431,15 +451,14 @@ service cloud.firestore {
         ])
         && (
           (verifiedAccount()
-            && request.resource.data.status == 'PENDING'
+            && request.resource.data.get('status', '') == 'PENDING'
             && request.resource.data.role in ['VIEWER', 'USER']
             && request.resource.data.provider in ['password', 'google']
             && request.resource.data.requestedAt is timestamp
             && request.resource.data.criadoEm is timestamp)
           || (signedIn()
             && request.resource.data.role == role()
-            && (!request.resource.data.keys().hasAny(['status'])
-              || request.resource.data.status == 'APPROVED'))
+            && request.resource.data.get('status', '') == 'APPROVED')
         )
         && (!request.resource.data.keys().hasAny(['ultimoAcessoEm'])
           || request.resource.data.ultimoAcessoEm is timestamp);

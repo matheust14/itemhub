@@ -82,24 +82,28 @@ export const PendingAccess: React.FC = () => {
 
   return (
     <AccessShell
-      title="Aguardando aprovação"
-      badge={
+      title={status === "ERROR" ? "Não foi possível verificar o acesso" : "Aguardando aprovação"}
+      badge={status === "ERROR" ? undefined : (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/25 bg-warning/10 px-3 py-1 text-xs font-medium text-warning">
           <Clock className="w-3.5 h-3.5" /> Em análise
         </span>
-      }
+      )}
     >
       <div className="space-y-5 text-center">
         <p className="text-sm leading-relaxed text-ink-secondary">
-          Sua conta foi verificada. Um administrador precisa aprovar o acesso antes que você possa usar o ItemHub.
+          {status === "ERROR"
+            ? "O ItemHub não conseguiu confirmar o estado da sua conta. Verifique a conexão e tente novamente."
+            : "Sua conta foi verificada. Um administrador precisa aprovar o acesso antes que você possa usar o ItemHub."}
         </p>
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-left">
-          <p className="text-xs font-semibold text-primary-text">Solicitação enviada aos administradores</p>
-          <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
-            {requestedAt ? `Solicitada em ${formatDate(requestedAt)}.` : "A solicitação está sendo registrada."}
-            {" "}O resultado aparecerá aqui no ItemHub; não enviamos e-mail sobre a aprovação. Se sair, entre novamente para consultar o status.
-          </p>
-        </div>
+        {status !== "ERROR" && (
+          <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-left">
+            <p className="text-xs font-semibold text-primary-text">Solicitação enviada aos administradores</p>
+            <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
+              {requestedAt ? `Solicitada em ${formatDate(requestedAt)}.` : "A solicitação está sendo registrada."}
+              {" "}O resultado aparecerá aqui no ItemHub; não enviamos e-mail sobre a aprovação. Se sair, entre novamente para consultar o status.
+            </p>
+          </div>
+        )}
         {error && <p role="alert" className="text-left text-xs text-danger font-medium">{error}</p>}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button className="min-h-11 flex-1" isLoading={checking} onClick={() => void checkStatus()}>
@@ -204,6 +208,7 @@ export const AccessDenied: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const blocked = status === "BLOCKED";
+  const removed = status === "REMOVED";
 
   const requestAgain = async () => {
     if (!user) return;
@@ -232,20 +237,22 @@ export const AccessDenied: React.FC = () => {
 
   return (
     <AccessShell
-      title={blocked ? "Acesso bloqueado" : "Solicitação não aprovada"}
+      title={removed ? "Acesso removido" : blocked ? "Acesso bloqueado" : "Solicitação não aprovada"}
       badge={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/25 bg-danger/10 px-3 py-1 text-xs font-medium text-danger">
-          <ShieldAlert className="w-3.5 h-3.5" /> {blocked ? "Conta bloqueada" : "Acesso recusado"}
+          <ShieldAlert className="w-3.5 h-3.5" /> {removed ? "Acesso removido" : blocked ? "Conta bloqueada" : "Acesso recusado"}
         </span>
       }
     >
       <div className="space-y-5 text-center">
         <p className="text-sm leading-relaxed text-ink-secondary">
-          {blocked
-            ? "O acesso desta conta foi bloqueado. Entre em contato com um administrador do ItemHub."
-            : "Um administrador não aprovou sua solicitação de acesso."}
+          {removed
+            ? "O acesso desta conta foi removido. Entre em contato com um administrador do ItemHub."
+            : blocked
+              ? "O acesso desta conta foi bloqueado. Entre em contato com um administrador do ItemHub."
+              : "Um administrador não aprovou sua solicitação de acesso."}
         </p>
-        {!blocked && rejectionReason && (
+        {!blocked && !removed && rejectionReason && (
           <div className="rounded-xl border border-danger/25 bg-danger/5 p-4 text-left">
             <p className="text-xs font-semibold text-danger">Motivo informado</p>
             <p className="mt-1 text-xs text-ink-secondary leading-relaxed">{rejectionReason}</p>
@@ -253,7 +260,7 @@ export const AccessDenied: React.FC = () => {
         )}
         {error && <p role="alert" className="text-left text-xs text-danger font-medium">{error}</p>}
         <div className="flex flex-col gap-3 sm:flex-row">
-          {!blocked && (
+          {!blocked && !removed && (
             <Button className="min-h-11 flex-1" isLoading={busy} onClick={() => void requestAgain()}>
               Solicitar novamente
             </Button>

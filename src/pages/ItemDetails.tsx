@@ -4,13 +4,15 @@ import { coreStore, Item, StockMovement } from "../services/api.js";
 import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, EmptyState, useToast } from "../components/UI.js";
 import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
+import { usePermission } from "../hooks/usePermission.js";
 import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
 
 export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { user, role } = useAuth();
+  const { user } = useAuth();
+  const canEditItems = usePermission("edit");
 
   const [item, setItem] = useState<Item | null>(null);
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -131,7 +133,6 @@ export const ItemDetails: React.FC = () => {
   }
 
   if (!item) return null;
-  const canManageItem = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   const currentQty = item.quantity;
   const projectQty =
@@ -228,7 +229,7 @@ export const ItemDetails: React.FC = () => {
             </p>
           </div>
 
-          {canManageItem ? (
+          {canEditItems ? (
             <div className="space-y-2.5">
               <Button
                 variant="primary"

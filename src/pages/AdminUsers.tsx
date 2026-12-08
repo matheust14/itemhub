@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Card, Button, Input, Select, TableSkeleton, EmptyState, Skeleton, useConfirm, useToast } from "../components/UI.js";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
+import { APP_ROLES, can } from "../permissions.js";
 import { useDevice } from "../device/DeviceContext.js";
 import {
   removeUserAccess,
@@ -28,7 +29,7 @@ const ROLE_LABELS: Record<AppRole, string> = {
   ADMIN: "Administrador",
   SUPER_ADMIN: "Super admin",
 };
-const ROLE_OPTIONS: AppRole[] = ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
+const ROLE_OPTIONS: AppRole[] = [...APP_ROLES];
 const PAGE_SIZE = 20;
 
 function initials(name: string): string {
@@ -47,7 +48,7 @@ function actionCopy(action: UserAction): { title: string; description: React.Rea
         <>
           Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
           Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.role]}</strong>.<br />
-          As permissões serão atualizadas imediatamente; a sessão será renovada ou encerrada para aplicar o novo papel.
+          A alteração será aplicada em tempo real nesta sessão, sem precisar sair e entrar novamente.
         </>
       ),
       button: "Alterar papel",
@@ -170,13 +171,19 @@ export const AdminUsers: React.FC = () => {
   const canManageRole = (entry: AdminUser) =>
     entry.active
     && !entry.removed
-    && (currentRole === "SUPER_ADMIN"
+    && entry.status === "APPROVED"
+    && can(currentRole, "managePermissions")
+    && (can(currentRole, "manageAdmins")
       ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
-      : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid);
+      : !can(entry.role, "managePermissions") && entry.uid !== currentUser?.uid);
   const canManageAccess = (entry: AdminUser) =>
-    currentRole === "SUPER_ADMIN"
+    !entry.removed
+    && entry.status !== "REMOVED"
+    && can(currentRole, "managePermissions")
+    && (can(currentRole, "manageAdmins")
       ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
-      : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid;
+      : !can(entry.role, "managePermissions") && entry.uid !== currentUser?.uid);
+  const canManageAdmins = can(currentRole, "manageAdmins");
 
   const changePage = (direction: "next" | "previous") => {
     if (direction === "next" && lastVisible && hasMore) {
@@ -321,7 +328,7 @@ export const AdminUsers: React.FC = () => {
                 entry={entry}
                 canManageRole={canManageRole(entry)}
                 canManageAccess={canManageAccess(entry)}
-                isSuperAdmin={currentRole === "SUPER_ADMIN"}
+                isSuperAdmin={canManageAdmins}
                 onRole={(role) => void executeAction({ type: "ROLE", user: entry, role })}
                 onBlock={(blocked) => void executeAction({ type: "BLOCK", user: entry, blocked })}
                 onRemove={() => void executeAction({ type: "REMOVE", user: entry })}
@@ -362,7 +369,7 @@ export const AdminUsers: React.FC = () => {
                           }
                         >
                           {ROLE_OPTIONS.filter(
-                            (role) => currentRole === "SUPER_ADMIN" || !["ADMIN", "SUPER_ADMIN"].includes(role)
+                            (role) => canManageAdmins || !can(role, "managePermissions")
                           ).map((role) => (
                             <option key={role} value={role}>
                               {ROLE_LABELS[role]}
@@ -383,7 +390,7 @@ export const AdminUsers: React.FC = () => {
                         <UserActions
                           entry={entry}
                           canManageAccess={canManageAccess(entry)}
-                          isSuperAdmin={currentRole === "SUPER_ADMIN"}
+                          isSuperAdmin={canManageAdmins}
                           onBlock={(blocked) => void executeAction({ type: "BLOCK", user: entry, blocked })}
                           onRemove={() => void executeAction({ type: "REMOVE", user: entry })}
                         />
@@ -537,7 +544,7 @@ function UserCard({
           value={entry.role}
           onChange={(event) => onRole(event.target.value as AppRole)}
         >
-          {ROLE_OPTIONS.filter((role) => isSuperAdmin || !["ADMIN", "SUPER_ADMIN"].includes(role)).map((role) => (
+          {ROLE_OPTIONS.filter((role) => isSuperAdmin || !can(role, "managePermissions")).map((role) => (
             <option key={role} value={role}>
               {ROLE_LABELS[role]}
             </option>

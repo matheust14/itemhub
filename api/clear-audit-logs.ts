@@ -7,11 +7,12 @@ import {
   jsonResponse,
   requireAdmin
 } from "./_admin.js";
+import { can } from "../src/permissions.js";
 
 async function handler(request: Request): Promise<Response> {
   try {
     const actor = await requireAdmin(request);
-    if (actor.role !== "SUPER_ADMIN") {
+    if (!can(actor.role, "clearAudit")) {
       throw new ApiError(403, "Somente SUPER_ADMIN pode limpar a auditoria.");
     }
 

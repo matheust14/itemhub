@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   collection,
+  deleteField,
   getDocs,
   getDoc,
   query,
@@ -16,7 +17,7 @@ import {
   where,
   writeBatch
 } from "firebase/firestore";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 
 const firestoreAddress = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
 const storageAddress = process.env.FIREBASE_STORAGE_EMULATOR_HOST || "127.0.0.1:9199";
@@ -53,7 +54,17 @@ function itemFor(uid) {
   };
 }
 
-function actor(uid, role = "USER", extra = {}) {
+async function actor(uid, role = "USER", extra = {}, seedProfile = true) {
+  if (seedProfile) {
+    await environment.withSecurityRulesDisabled(async context => {
+      const profileRef = doc(context.firestore(), "users", uid);
+      if ((await getDoc(profileRef)).exists()) return;
+      await setDoc(profileRef, {
+        ...profileFor(uid, role),
+        status: "APPROVED"
+      });
+    });
+  }
   return environment.authenticatedContext(uid, {
     email: `${uid}@example.com`,
     email_verified: true,
@@ -181,12 +192,12 @@ after(async () => {
 });
 
 test("items: authorized accounts share edits; only moderator and admin can delete", async () => {
-  const viewer = actor("viewer", "VIEWER").firestore();
-  const owner = actor("owner").firestore();
-  const other = actor("other").firestore();
-  const moderator = actor("moderator", "MODERATOR").firestore();
-  const admin = actor("item-admin", "ADMIN").firestore();
-  const superAdmin = actor("item-super", "SUPER_ADMIN").firestore();
+  const viewer = (await actor("viewer", "VIEWER")).firestore();
+  const owner = (await actor("owner")).firestore();
+  const other = (await actor("other")).firestore();
+  const moderator = (await actor("moderator", "MODERATOR")).firestore();
+  const admin = (await actor("item-admin", "ADMIN")).firestore();
+  const superAdmin = (await actor("item-super", "SUPER_ADMIN")).firestore();
   const itemRef = doc(owner, "items", "owned-item");
 
   await assertSucceeds(setDoc(itemRef, itemFor("owner")));
@@ -233,7 +244,7 @@ test("items: authorized accounts share edits; only moderator and admin can delet
     ["ADMIN", "item-create-admin"],
     ["SUPER_ADMIN", "item-create-super"]
   ]) {
-    const ref = doc(actor(uid, role).firestore(), "items", `create-${role.toLowerCase()}`);
+    const ref = doc((await actor(uid, role)).firestore(), "items", `create-${role.toLowerCase()}`);
     if (role === "VIEWER") await assertFails(setDoc(ref, itemFor(uid)));
     else {
       await assertSucceeds(setDoc(ref, itemFor(uid)));
@@ -248,7 +259,7 @@ test("items: authorized accounts share edits; only moderator and admin can delet
     ["ADMIN", "item-read-admin"],
     ["SUPER_ADMIN", "item-read-super"]
   ]) {
-    await assertSucceeds(getDoc(doc(actor(uid, role).firestore(), "items", "owned-item")));
+    await assertSucceeds(getDoc(doc((await actor(uid, role)).firestore(), "items", "owned-item")));
   }
 });
 
@@ -260,7 +271,7 @@ test("item: unverified users, forged ownership, and unknown collections are deni
     email_verified: true,
     blocked: true
   }).firestore();
-  const attacker = actor("attacker").firestore();
+  const attacker = (await actor("attacker")).firestore();
 
   await assertFails(getDoc(doc(unverified, "items", "owned-item")));
   await assertFails(getDoc(doc(blocked, "items", "owned-item")));
@@ -273,6 +284,62 @@ test("item: unverified users, forged ownership, and unknown collections are deni
   await assertFails(setDoc(doc(attacker, "private-data", "probe"), { value: "x" }));
 });
 
+test("live user profiles override stale claims for Firestore and Storage", async () => {
+  const uid = "stale-admin";
+  const database = (await actor(uid, "ADMIN")).firestore();
+  const objectRef = ref((await actor(uid, "ADMIN")).storage(), `item-images/${uid}/item-1/test.png`);
+  const profileRef = doc(database, "users", uid);
+  const itemRef = doc(database, "items", "live-role-item");
+
+  await environment.withSecurityRulesDisabled(async context => {
+    const disabled = context.firestore();
+    await setDoc(doc(disabled, "users", uid), {
+      ...profileFor(uid, "ADMIN"),
+      status: "APPROVED"
+    });
+    await setDoc(doc(disabled, "items", "live-role-item"), itemFor("owner"));
+  });
+  await assertSucceeds(uploadBytes(objectRef, new Uint8Array([1, 2, 3]), { contentType: "image/png" }));
+
+  await environment.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", uid), { role: "VIEWER" });
+  });
+  await assertSucceeds(getDoc(itemRef));
+  await assertFails(updateDoc(itemRef, itemUpdate(uid, 10)));
+  const viewerUploadRef = ref(
+    (await actor(uid, "ADMIN")).storage(),
+    `item-images/${uid}/item-1/viewer-upload.png`
+  );
+  await assertFails(uploadBytes(viewerUploadRef, new Uint8Array([4, 5, 6]), { contentType: "image/png" }));
+  await assertFails(deleteObject(objectRef));
+
+  await environment.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", uid), {
+      role: "ADMIN",
+      active: false,
+      status: "BLOCKED"
+    });
+  });
+  await assertFails(getDoc(itemRef));
+  await assertFails(getBytes(objectRef));
+  await assertFails(setDoc(doc(database, "items", "blocked-write"), itemFor(uid)));
+});
+
+test("approved claims cannot bypass a missing user profile", async () => {
+  const uid = "missing-profile";
+  const database = (await actor(uid, "ADMIN", {}, false)).firestore();
+  const storage = (await actor(uid, "ADMIN", {}, false)).storage();
+  const itemRef = doc(database, "items", "missing-profile-item");
+  const imageRef = ref(storage, `item-images/${uid}/item-1/test.png`);
+
+  await environment.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "items", "missing-profile-item"), itemFor("owner"));
+  });
+
+  await assertFails(getDoc(itemRef));
+  await assertFails(uploadBytes(imageRef, new Uint8Array([1, 2, 3]), { contentType: "image/png" }));
+});
+
 test("pending users are isolated from business data and can only create/read their own request", async () => {
   const pending = environment.authenticatedContext("pending-user", {
     email: "pending-user@example.com",
@@ -283,7 +350,7 @@ test("pending users are isolated from business data and can only create/read the
   });
   const pendingDb = pending.firestore();
   const pendingStorage = pending.storage();
-  const approvedDb = actor("approved-reader").firestore();
+  const approvedDb = (await actor("approved-reader")).firestore();
   await environment.withSecurityRulesDisabled(async context => {
     const disabled = context.firestore();
     await setDoc(doc(disabled, "items", "pending-test-item"), itemFor("approved-reader"));
@@ -344,7 +411,7 @@ test("pending users are isolated from business data and can only create/read the
   await assertFails(getDoc(doc(pendingDb, "accessRequests", "someone-else")));
   await assertFails(setDoc(doc(pendingDb, "accessRequests", "someone-else"), accessRequestFor("someone-else")));
 
-  const admin = actor("approval-admin", "ADMIN").firestore();
+  const admin = (await actor("approval-admin", "ADMIN")).firestore();
   await assertSucceeds(getDoc(doc(admin, "accessRequests", "pending-user")));
   await assertFails(updateDoc(doc(admin, "accessRequests", "pending-user"), { status: "APPROVED" }));
   await assertFails(getDoc(doc(approvedDb, "notifications", "admin-only")));
@@ -360,11 +427,11 @@ test("pending users are isolated from business data and can only create/read the
 });
 
 test("taxonomy: only moderators and admins can create, edit, or delete", async () => {
-  const user = actor("taxonomy-user").firestore();
-  const viewer = actor("taxonomy-viewer", "VIEWER").firestore();
-  const moderator = actor("taxonomy-moderator", "MODERATOR").firestore();
-  const admin = actor("taxonomy-admin", "ADMIN").firestore();
-  const superAdmin = actor("taxonomy-super", "SUPER_ADMIN").firestore();
+  const user = (await actor("taxonomy-user")).firestore();
+  const viewer = (await actor("taxonomy-viewer", "VIEWER")).firestore();
+  const moderator = (await actor("taxonomy-moderator", "MODERATOR")).firestore();
+  const admin = (await actor("taxonomy-admin", "ADMIN")).firestore();
+  const superAdmin = (await actor("taxonomy-super", "SUPER_ADMIN")).firestore();
   const categoryRef = doc(moderator, "categories", "category-1");
 
   await assertFails(setDoc(doc(user, "categories", "denied"), taxonomyFor("taxonomy-user")));
@@ -403,7 +470,7 @@ test("taxonomy: only moderators and admins can create, edit, or delete", async (
     ["ADMIN", "tax-admin"],
     ["SUPER_ADMIN", "tax-super"]
   ]) {
-    const context = actor(uid, role).firestore();
+    const context = (await actor(uid, role)).firestore();
     const category = doc(context, "categories", `matrix-${role.toLowerCase()}`);
     const location = doc(context, "locations", `matrix-${role.toLowerCase()}`);
     const allowed = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
@@ -438,9 +505,9 @@ test("taxonomy: only moderators and admins can create, edit, or delete", async (
 });
 
 test("stock movements: users can add shared records but cannot edit or delete", async () => {
-  const user = actor("movement-user").firestore();
-  const moderator = actor("movement-moderator", "MODERATOR").firestore();
-  const admin = actor("movement-admin", "ADMIN").firestore();
+  const user = (await actor("movement-user")).firestore();
+  const moderator = (await actor("movement-moderator", "MODERATOR")).firestore();
+  const admin = (await actor("movement-admin", "ADMIN")).firestore();
   await environment.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "items", "movement-item"), itemFor("movement-user"));
   });
@@ -457,7 +524,7 @@ test("stock movements: users can add shared records but cannot edit or delete", 
     type: "ENTRADA"
   }));
   await assertFails(updateDoc(doc(user, "stockMovements", "movement-1"), { reason: "edited" }));
-  await assertFails(setDoc(doc(actor("movement-viewer", "VIEWER").firestore(), "stockMovements", "viewer"), movementFor("movement-viewer")));
+  await assertFails(setDoc(doc((await actor("movement-viewer", "VIEWER")).firestore(), "stockMovements", "viewer"), movementFor("movement-viewer")));
   await assertFails(deleteDoc(doc(moderator, "stockMovements", "movement-1")));
   await assertSucceeds(deleteDoc(doc(admin, "stockMovements", "movement-1")));
   for (const [role, uid] of [
@@ -467,8 +534,9 @@ test("stock movements: users can add shared records but cannot edit or delete", 
     ["ADMIN", "movement-matrix-admin"],
     ["SUPER_ADMIN", "movement-matrix-super"]
   ]) {
-    const ref = doc(actor(uid, role).firestore(), "stockMovements", `matrix-${role.toLowerCase()}`);
-    await assertSucceeds(getDoc(doc(actor(uid, role).firestore(), "stockMovements", "movement-1")));
+    const context = (await actor(uid, role)).firestore();
+    const ref = doc(context, "stockMovements", `matrix-${role.toLowerCase()}`);
+    await assertSucceeds(getDoc(doc(context, "stockMovements", "movement-1")));
     if (role !== "VIEWER") {
       await assertSucceeds(setDoc(ref, movementFor(uid)));
       await assertSucceeds(getDoc(ref));
@@ -477,16 +545,21 @@ test("stock movements: users can add shared records but cannot edit or delete", 
   await environment.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "stockMovements", "movement-super-delete"), movementFor("movement-user"));
   });
-  await assertSucceeds(deleteDoc(doc(actor("movement-super", "SUPER_ADMIN").firestore(), "stockMovements", "movement-super-delete")));
+  await assertSucceeds(deleteDoc(doc((await actor("movement-super", "SUPER_ADMIN")).firestore(), "stockMovements", "movement-super-delete")));
 });
 
 test("user profiles: users cannot change their own role; admins can read profiles", async () => {
-  const user = actor("profile-user").firestore();
-  const other = actor("profile-other").firestore();
-  const admin = actor("profile-admin", "ADMIN", { admin: true }).firestore();
+  const user = (await actor("profile-user", "USER", {}, false)).firestore();
+  const other = (await actor("profile-other")).firestore();
+  const admin = (await actor("profile-admin", "ADMIN", { admin: true })).firestore();
   const profile = profileFor("profile-user", "USER");
 
-  await assertSucceeds(setDoc(doc(user, "users", "profile-user"), profile));
+  await environment.withSecurityRulesDisabled(async context => {
+    const disabled = context.firestore();
+    await setDoc(doc(disabled, "users", "profile-user"), { ...profile, status: "APPROVED" });
+    await setDoc(doc(disabled, "items", "profile-role-item"), itemFor("owner"));
+  });
+  await assertFails(setDoc(doc(user, "users", "profile-new"), profileFor("profile-new", "USER")));
   await assertSucceeds(getDoc(doc(user, "users", "profile-user")));
   await assertFails(getDoc(doc(other, "users", "profile-user")));
   await assertSucceeds(getDoc(doc(admin, "users", "profile-user")));
@@ -495,33 +568,42 @@ test("user profiles: users cannot change their own role; admins can read profile
   }));
   await assertFails(updateDoc(doc(user, "users", "profile-user"), { role: "ADMIN" }));
   await assertFails(updateDoc(doc(user, "users", "profile-user"), { active: false }));
+  await environment.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", "profile-user"), { role: deleteField() });
+  });
+  await assertFails(updateDoc(doc(user, "items", "profile-role-item"), itemUpdate("profile-user", 10)));
   await assertFails(deleteDoc(doc(user, "users", "profile-user")));
   await assertFails(setDoc(doc(user, "users", "other-user"), profileFor("other-user", "USER")));
-  await assertFails(setDoc(doc(actor("profile-mismatch", "VIEWER").firestore(), "users", "profile-mismatch"),
+  await assertFails(setDoc(doc((await actor("profile-mismatch", "VIEWER", {}, false)).firestore(), "users", "profile-mismatch"),
     profileFor("profile-mismatch", "USER")));
   await assertFails(updateDoc(doc(admin, "users", "profile-user"), { role: "ADMIN" }));
   await assertFails(updateDoc(doc(admin, "users", "profile-user"), { active: false }));
   for (const role of ["VIEWER", "MODERATOR", "ADMIN", "SUPER_ADMIN"]) {
     const uid = `profile-${role.toLowerCase()}`;
-    const context = actor(uid, role).firestore();
-    await assertSucceeds(setDoc(doc(context, "users", uid), profileFor(uid, role)));
+    const context = (await actor(uid, role, {}, false)).firestore();
+    await environment.withSecurityRulesDisabled(async disabled => {
+      await setDoc(doc(disabled.firestore(), "users", uid), {
+        ...profileFor(uid, role),
+        status: "APPROVED"
+      });
+    });
     await assertSucceeds(getDoc(doc(context, "users", uid)));
     await assertFails(updateDoc(doc(context, "users", uid), { role: "USER" }));
     await assertFails(updateDoc(doc(context, "users", uid), { active: false }));
   }
-  await assertFails(getDoc(doc(actor("profile-moderator", "MODERATOR").firestore(), "users", "profile-user")));
-  await assertFails(getDoc(doc(actor("profile-viewer", "VIEWER").firestore(), "users", "profile-user")));
-  await assertFails(getDoc(doc(actor("profile-other", "USER").firestore(), "users", "profile-user")));
-  await assertSucceeds(getDoc(doc(actor("profile-admin", "ADMIN").firestore(), "users", "profile-user")));
-  await assertSucceeds(getDoc(doc(actor("profile-super", "SUPER_ADMIN").firestore(), "users", "profile-user")));
+  await assertFails(getDoc(doc((await actor("profile-moderator", "MODERATOR")).firestore(), "users", "profile-user")));
+  await assertFails(getDoc(doc((await actor("profile-viewer", "VIEWER")).firestore(), "users", "profile-user")));
+  await assertFails(getDoc(doc((await actor("profile-other", "USER")).firestore(), "users", "profile-user")));
+  await assertSucceeds(getDoc(doc((await actor("profile-admin", "ADMIN")).firestore(), "users", "profile-user")));
+  await assertSucceeds(getDoc(doc((await actor("profile-super", "SUPER_ADMIN")).firestore(), "users", "profile-user")));
 });
 
 test("audit logs: admin reads; only super admin can delete", async () => {
-  const viewer = actor("audit-viewer", "VIEWER").firestore();
-  const user = actor("audit-user").firestore();
-  const moderator = actor("audit-moderator", "MODERATOR").firestore();
-  const admin = actor("audit-admin", "ADMIN", { admin: true }).firestore();
-  const superAdmin = actor("audit-super", "SUPER_ADMIN", { admin: true }).firestore();
+  const viewer = (await actor("audit-viewer", "VIEWER")).firestore();
+  const user = (await actor("audit-user")).firestore();
+  const moderator = (await actor("audit-moderator", "MODERATOR")).firestore();
+  const admin = (await actor("audit-admin", "ADMIN", { admin: true })).firestore();
+  const superAdmin = (await actor("audit-super", "SUPER_ADMIN", { admin: true })).firestore();
 
   const auditItem = doc(user, "items", "audit-item");
   await assertFails(setDoc(doc(user, "auditLogs", "unpaired-create"), auditFor("audit-user")));
@@ -629,7 +711,7 @@ test("audit logs: admin reads; only super admin can delete", async () => {
   await assertFails(setDoc(doc(admin, "auditLogs", "admin-clear"), auditFor("audit-admin", "ADMIN", "DELETE", "AuditLog")));
   for (const role of ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"]) {
     const uid = `audit-create-${role.toLowerCase()}`;
-    const context = actor(uid, role).firestore();
+    const context = (await actor(uid, role)).firestore();
     const record = doc(context, "auditLogs", `matrix-${role.toLowerCase()}`);
     const matrixItem = doc(context, "items", `audit-item-${role.toLowerCase()}`);
     const matrixBatch = writeBatch(context);

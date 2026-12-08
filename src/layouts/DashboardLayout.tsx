@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "../firebase/config.js";
+import { can } from "../permissions.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -58,7 +59,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const { confirm, dialog } = useConfirm();
   const { isDesktop, isCompact, isMobile } = useDevice();
   const syncStatus = useSyncStatus();
-  const isAdmin = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
+  const isAdmin = can(userRole, "approveUsers");
   const syncStatusLabel = syncStatus === "offline"
     ? "Sem conexão de rede."
     : syncStatus === "syncing"
@@ -256,10 +257,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   ];
 
   const adminItems = [
-    { label: "Aprovações", path: "/admin/approvals", icon: UserCheck },
-    { label: "Usuários e permissões", path: "/admin/users", icon: Users },
-    { label: "Auditoria & Logs", path: "/admin/logs", icon: ShieldAlert },
+    { label: "Aprovações", path: "/admin/approvals", icon: UserCheck, permission: "approveUsers" as const },
+    { label: "Usuários e permissões", path: "/admin/users", icon: Users, permission: "managePermissions" as const },
+    { label: "Auditoria & Logs", path: "/admin/logs", icon: ShieldAlert, permission: "viewAudit" as const },
   ];
+  const permittedAdminItems = adminItems.filter((item) => can(userRole, item.permission));
 
   const getBreadcrumb = () => {
     if (location.pathname === "/") return "Dashboard / Visão Geral";
@@ -339,13 +341,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           </nav>
         </div>
 
-        {(userRole === "ADMIN" || userRole === "SUPER_ADMIN") && (
+        {permittedAdminItems.length > 0 && (
           <div>
             <span className="px-3 text-[11px] font-semibold text-ink-muted uppercase tracking-wider block mb-2">
               Administração
             </span>
             <nav className="space-y-1" aria-label="Administração">
-              {adminItems.map((item) => {
+              {permittedAdminItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
                 return (

@@ -17,9 +17,9 @@ import { auth, db } from "../firebase/config.js";
 import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "../components/UI.js";
 import { DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
+import { APP_ROLES, can, type AppRole } from "../permissions.js";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
-type AppRole = "VIEWER" | "USER" | "MODERATOR" | "ADMIN" | "SUPER_ADMIN";
 
 interface AccessRequest {
   id: string;
@@ -149,10 +149,9 @@ export const AdminApprovals: React.FC = () => {
     );
   }, [rows, search]);
 
-  const allowedRoles: AppRole[] =
-    role === "SUPER_ADMIN"
-      ? ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"]
-      : ["VIEWER", "USER", "MODERATOR"];
+  const allowedRoles = APP_ROLES.filter(
+    (value) => can(role, "manageAdmins") || !can(value, "managePermissions")
+  );
   const roleOptions = allowedRoles.map((value) => ({ value, label: value.replace("_", " ") }));
 
   const loadMore = async () => {

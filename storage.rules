@@ -1,18 +1,42 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function userProfilePath(userId) {
+      return /databases/(default)/documents/users/$(userId);
+    }
+
+    function profileAllowsAccess() {
+      let path = userProfilePath(request.auth.uid);
+      return firestore.exists(path)
+        && firestore.get(path).data.get('active', true) == true
+        && firestore.get(path).data.get('removido', false) != true
+        && firestore.get(path).data.get('status', 'APPROVED') == 'APPROVED';
+    }
+
+    function role() {
+      let path = userProfilePath(request.auth.uid);
+      return firestore.exists(path)
+        ? firestore.get(path).data.get('role', 'VIEWER')
+        : 'VIEWER';
+    }
+
     match /item-images/{userId}/{itemId}/{fileName} {
       function signedIn() {
         return request.auth != null
           && request.auth.token.email_verified == true
           && request.auth.token.get('approved', false) == true
-          && request.auth.token.get('blocked', false) != true;
+          && request.auth.token.get('blocked', false) != true
+          && profileAllowsAccess();
       }
 
       function canEdit() {
         return signedIn()
-          && request.auth.token.get('role', 'USER')
-            in ['USER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+          && role() in ['USER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
+      }
+
+      function canDelete() {
+        return signedIn()
+          && role() in ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
       }
 
       allow read: if signedIn();
@@ -20,7 +44,7 @@ service firebase.storage {
         && request.auth.uid == userId
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
-      allow delete: if signedIn() && request.auth.uid == userId;
+      allow delete: if canDelete() && request.auth.uid == userId;
     }
 
     match /{allPaths=**} {

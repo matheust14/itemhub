@@ -10,8 +10,7 @@ import {
   requireAdmin,
   type AppRole
 } from "./_admin.js";
-
-const ROLES: AppRole[] = ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
+import { APP_ROLES, can } from "../src/permissions.js";
 
 export async function decideAccess(request: Request, decision: "APPROVED" | "REJECTED"): Promise<Response> {
   try {
@@ -26,10 +25,10 @@ export async function decideAccess(request: Request, decision: "APPROVED" | "REJ
       ? String(body.role || "USER").toUpperCase() as AppRole
       : undefined;
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
-    if (decision === "APPROVED" && (!targetRole || !ROLES.includes(targetRole))) {
+    if (decision === "APPROVED" && (!targetRole || !APP_ROLES.includes(targetRole))) {
       throw new ApiError(400, "O papel inicial informado não é válido.");
     }
-    if (decision === "APPROVED" && role !== "SUPER_ADMIN" && targetRole && ["ADMIN", "SUPER_ADMIN"].includes(targetRole)) {
+    if (decision === "APPROVED" && !can(role, "manageAdmins") && targetRole && can(targetRole, "managePermissions")) {
       throw new ApiError(403, "Somente um SUPER_ADMIN pode conceder acesso administrativo.");
     }
     if (decision === "REJECTED" && !note && body.note !== undefined) {

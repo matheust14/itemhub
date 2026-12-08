@@ -9,7 +9,7 @@ backend próprio (o Express + SQLite da versão antiga não roda na Vercel).
 | Área | Antes | Agora |
 | --- | --- | --- |
 | Dados (itens, movimentações, categorias, estantes, notificações, auditoria, histórico da calculadora) | Firestore + API REST (SQLite) | **Tudo no Firestore** (`src/services/api.ts`) |
-| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | **Custom claims** do Firebase (`npm run admin:promote`) |
+| Papel do usuário (VIEWER, USER, MODERATOR, ADMIN, SUPER_ADMIN) | `/auth/me` no backend | Perfil atual no Firestore + custom claims do Firebase |
 | Login Google | plugin nativo Capacitor | Popup no navegador (redirect opcional no celular) |
 | Plataforma | Android via Capacitor | Somente web (Capacitor removido) |
 | Layout | CSS puro | **`useDevice()`** escolhe sidebar (PC) ou menu + barra inferior (celular) |
@@ -108,8 +108,6 @@ contas verificadas. O histórico da calculadora continua privado por usuário. A
 publicações e alterações é registrada com UID e nome; a tela de auditoria detalha as ações
 administrativas.
 
-| Papel | Permissões |
-| --- | --- |
 | Papel | Itens | Movimentações | Categorias/estantes | Usuários/auditoria |
 | --- | --- | --- | --- | --- |
 | `VIEWER` | Lê | Lê | Lê | Sem acesso administrativo |
@@ -122,10 +120,12 @@ Somente `SUPER_ADMIN` pode promover/rebaixar `ADMIN`/`SUPER_ADMIN`; não pode al
 papel, bloquear/remover a si mesmo ou desativar o último `SUPER_ADMIN`.
 
 As alterações de papel e estado de acesso são feitas pelas APIs administrativas, que validam os
-custom claims e recusam alterações em contas `SUPER_ADMIN`. Assim, as operações disponíveis no
-aplicativo preservam ao menos um `SUPER_ADMIN`; as regras do Firestore, isoladamente, não conseguem
-contar administradores em toda a coleção nem proteger contra alterações feitas diretamente pelo
-Firebase Admin SDK ou pelo Console.
+custom claims e o perfil atual no Firestore. As regras consultam o perfil em cada operação: reduzir
+um papel, bloquear ou remover um usuário invalida imediatamente os privilégios antigos do token.
+O app também acompanha o documento do próprio usuário em tempo real. As APIs impedem alterar a
+própria conta e preservam ao menos um `ADMIN` ativo; somente `SUPER_ADMIN` gerencia outros
+administradores. Alterações feitas diretamente pelo Firebase Admin SDK ou pelo Console ainda
+precisam seguir essas salvaguardas de negócio.
 
 ### Aprovação de novos acessos
 
@@ -133,11 +133,13 @@ Novas contas de e-mail/senha só solicitam acesso depois da confirmação do end
 da confirmação é encaminhado a `/verify-email`. O primeiro acesso via Google cria a solicitação
 diretamente. Até uma decisão administrativa, a pessoa fica em `/pending` e não recebe acesso a itens,
 taxonomias, movimentações, notificações, auditoria ou
-Storage. A autorização é o custom claim `approved: true`; as regras não consultam `users/{uid}` em
-cada operação. O perfil próprio e a própria solicitação continuam legíveis para que a pessoa veja
-seu estado, motivo de rejeição e data do pedido.
+Storage. A autorização exige o custom claim `approved: true` e um perfil ativo aprovado em
+`users/{uid}`; um perfil ausente, bloqueado ou removido não concede acesso, mesmo com claims antigos.
+O perfil próprio e a própria solicitação continuam legíveis para que a pessoa veja seu estado,
+motivo de rejeição e data do pedido. As regras de Storage também consultam o perfil no Firestore;
+habilite a integração Storage→Firestore no projeto antes de publicar essas regras.
 
-`users/{uid}` espelha `status` (`PENDING`, `APPROVED`, `REJECTED` ou `BLOCKED`), `role`,
+`users/{uid}` espelha `status` (`PENDING`, `APPROVED`, `REJECTED`, `BLOCKED` ou `REMOVED`), `role`,
 `requestedAt`, `decidedAt`, `decidedBy`, `decidedByName`, `rejectionReason`, `provider` e
 `ultimoAcessoEm`. `accessRequests/{uid}` mantém uma solicitação por UID, número de tentativas e
 metadados da decisão. Um pedido rejeitado pode ser reenviado após 24 horas, até três tentativas.
@@ -247,8 +249,9 @@ autenticação for o mesmo do site. Para isso:
 | `users/{uid}/calculatorHistory/{id}` | Histórico privado da calculadora |
 | `auditLogs/{id}` | Eventos de auditoria em leitura somente para ADMIN+ e exclusão somente por SUPER_ADMIN |
 
-Os custom claims são a fonte da autorização de papel nas regras; `users/{uid}.role` é somente o
-espelho exibido na interface. Logs padronizados incluem `userId`, `userName`, `userRole`, `action`,
+O papel atual de `users/{uid}.role` é a fonte de autorização nas regras do Firestore e Storage; os
+custom claims continuam exigindo conta aprovada e não bloqueada. Logs padronizados incluem
+`userId`, `userName`, `userRole`, `action`,
 `entity`, `entityId`, `details`, `criadoEm` e, quando aplicável, `changes` com valores anterior e
 novo limitados e sem descrição integral ou outros dados sensíveis. Os filtros de ação, entidade,
 usuário e período são aplicados no Firestore quando compatíveis; a busca textual restante é local.

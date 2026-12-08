@@ -1,4 +1,5 @@
 import type { User } from "firebase/auth";
+import { can, normalizeRole } from "../permissions.js";
 
 export interface UserClaims {
   role: string;
@@ -7,19 +8,16 @@ export interface UserClaims {
   approved: boolean;
 }
 
-export const ADMIN_ROLES = ["ADMIN", "SUPER_ADMIN"];
-export const EDITOR_ROLES = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
-
 /**
  * Lê o papel do usuário nos custom claims do ID token do Firebase.
  * Os claims são definidos com `npm run admin:promote` (scripts/set-admin.mjs).
  */
 export async function getUserClaims(user: User, forceRefresh = false): Promise<UserClaims> {
   const token = await user.getIdTokenResult(forceRefresh);
-  const role = typeof token.claims.role === "string" ? token.claims.role.toUpperCase() : "USER";
+  const role = normalizeRole(token.claims.role || "USER");
   return {
     role,
-    admin: token.claims.admin === true && ADMIN_ROLES.includes(role),
+    admin: token.claims.admin === true && can(role, "managePermissions"),
     blocked: token.claims.blocked === true,
     approved: token.claims.approved === true
   };

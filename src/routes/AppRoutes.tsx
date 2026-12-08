@@ -1,9 +1,10 @@
 import React, { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "../layouts/DashboardLayout.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { Skeleton } from "../components/UI.js";
+import { Button, Card, Skeleton } from "../components/UI.js";
 import { TaxonomyProvider } from "../contexts/TaxonomyContext.js";
+import { can, type PermissionAction } from "../permissions.js";
 
 const Login = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Login })));
 const Register = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Register })));
@@ -34,23 +35,39 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
   if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
   if (!approved) {
-    return <Navigate to={status === "REJECTED" || status === "BLOCKED" ? "/access-denied" : "/pending"} replace />;
+    return <Navigate to={status === "REJECTED" || status === "BLOCKED" || status === "REMOVED" ? "/access-denied" : "/pending"} replace />;
   }
   return <DashboardLayout>{children}</DashboardLayout>;
 };
 
-const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, role, loading, approved, status } = useAuth();
-  if (loading) {
-    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
-  }
-  if (!user) return <Navigate to="/login" replace />;
-  if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
-  if (!approved) {
-    return <Navigate to={status === "REJECTED" || status === "BLOCKED" ? "/access-denied" : "/pending"} replace />;
-  }
-  if (!["ADMIN", "SUPER_ADMIN"].includes(role)) return <Navigate to="/" replace />;
-  return <DashboardLayout>{children}</DashboardLayout>;
+const PermissionRoute: React.FC<{
+  action: PermissionAction;
+  label: string;
+  children: React.ReactNode;
+}> = ({ action, label, children }) => {
+  const { role } = useAuth();
+  return (
+    <ProtectedRoute>
+      {can(role, action)
+        ? children
+        : <Navigate to="/forbidden" replace state={{ message: `Você não tem permissão para ${label}.` }} />}
+    </ProtectedRoute>
+  );
+};
+
+const PermissionDeniedPage: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const state = location.state as { message?: string } | null;
+  return (
+    <Card className="mx-auto max-w-xl space-y-4 p-6 text-center">
+      <h1 className="font-display text-xl font-bold text-ink">Acesso restrito</h1>
+      <p className="text-sm text-ink-secondary">
+        {state?.message || "Seu papel atual não permite acessar este recurso."}
+      </p>
+      <Button className="mx-auto" onClick={() => navigate("/", { replace: true })}>Voltar ao painel</Button>
+    </Card>
+  );
 };
 
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -68,7 +85,7 @@ const AuthStatusRoute: React.FC<{ children: React.ReactNode; screen: "pending" |
   }
   if (!user) return <Navigate to="/login" replace />;
   if (approved) return <Navigate to="/" replace />;
-  const denied = status === "REJECTED" || status === "BLOCKED";
+  const denied = status === "REJECTED" || status === "BLOCKED" || status === "REMOVED";
   if (screen === "verify") {
     if (status === "UNVERIFIED") return <>{children}</>;
     return <Navigate to={denied ? "/access-denied" : "/pending"} replace />;
@@ -125,11 +142,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
 
         {/* Administração & Configurações */}
-        <Route path="/admin/logs" element={<AdminRoute><AdminLogs /></AdminRoute>} />
-        <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
-        <Route path="/admin/approvals" element={<AdminRoute><AdminApprovals /></AdminRoute>} />
+        <Route path="/admin/logs" element={<PermissionRoute action="viewAudit" label="visualizar a auditoria"><AdminLogs /></PermissionRoute>} />
+        <Route path="/admin/users" element={<PermissionRoute action="managePermissions" label="gerenciar permissões"><AdminUsers /></PermissionRoute>} />
+        <Route path="/admin/approvals" element={<PermissionRoute action="approveUsers" label="aprovar usuários"><AdminApprovals /></PermissionRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/forbidden" element={<ProtectedRoute><PermissionDeniedPage /></ProtectedRoute>} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

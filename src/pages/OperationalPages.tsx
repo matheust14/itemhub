@@ -37,6 +37,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { useDevice, DeviceSwitch } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
+import { usePermission } from "../hooks/usePermission.js";
 import { useTaxonomy } from "../contexts/TaxonomyContext.js";
 import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
 import { listItems, subscribeItemsPage, subscribeStockMovementsPage } from "../services/items.js";
@@ -64,8 +65,7 @@ export const CategoriesAndLocations: React.FC = () => {
 
   const { showToast } = useToast();
   const { confirm, dialog } = useConfirm();
-  const { role } = useAuth();
-  const canManageTaxonomy = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
+  const canManageTaxonomy = usePermission("manageTaxonomy");
 
   const handleAddCat = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -991,7 +991,8 @@ export const AdminLogs: React.FC = () => {
   const filterScope = useRef(0);
   const device = useDevice();
   const { showToast } = useToast();
-  const { user, role } = useAuth();
+  const { user } = useAuth();
+  const canClearAudit = usePermission("clearAudit");
   const { confirm, dialog } = useConfirm();
 
   const filters = useMemo<AuditLogFilters>(() => {
@@ -1452,7 +1453,7 @@ export const AdminLogs: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {role === "SUPER_ADMIN" && (
+            {canClearAudit && (
               <Button variant="danger" size="sm" onClick={handleClearLogs}>
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar logs

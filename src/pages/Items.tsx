@@ -34,6 +34,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { subscribeItemsPage } from "../services/items.js";
 import { validateItemImage } from "../services/storage.js";
 import { useAuth } from "../hooks/useAuth.js";
+import { usePermission } from "../hooks/usePermission.js";
 import { useTaxonomy } from "../contexts/TaxonomyContext.js";
 import { useDevice } from "../device/DeviceContext.js";
 import { usePullToRefresh } from "../hooks/usePullToRefresh.js";
@@ -77,7 +78,9 @@ function readItemsViewSettings(uid?: string): ItemsViewSettings {
 }
 
 export const Items: React.FC = () => {
-  const { role, user } = useAuth();
+  const { user } = useAuth();
+  const canEditItems = usePermission("edit");
+  const canDeleteItems = usePermission("delete");
   const { showToast } = useToast();
   const { confirm, dialog } = useConfirm();
   const { categories, locations, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
@@ -135,8 +138,6 @@ export const Items: React.FC = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  const canEditItems = ["USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
-  const canDeleteItems = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);

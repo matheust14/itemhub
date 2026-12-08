@@ -15,8 +15,9 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { trackSyncOperation } from "./syncStatus.js";
+import type { AppRole } from "../permissions.js";
 
-export type AppRole = "VIEWER" | "USER" | "MODERATOR" | "ADMIN" | "SUPER_ADMIN";
+export type { AppRole };
 export type UserStatusFilter = "ALL" | "ACTIVE" | "BLOCKED";
 
 export interface AdminUser {
@@ -25,6 +26,7 @@ export interface AdminUser {
   email: string;
   photoURL: string;
   role: AppRole;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED" | "REMOVED";
   active: boolean;
   lastAccess: string | null;
   roleChangedByName: string;
@@ -39,6 +41,15 @@ export interface AdminUsersPage {
 }
 
 function toAdminUser(uid: string, data: DocumentData): AdminUser {
+  const rawStatus = String(data.status || "").toUpperCase();
+  const status = rawStatus === "PENDING"
+    || rawStatus === "APPROVED"
+    || rawStatus === "REJECTED"
+    || rawStatus === "BLOCKED"
+    || rawStatus === "REMOVED"
+      ? rawStatus
+      : data.active === false ? "BLOCKED" : "APPROVED";
+  const removed = data.removido === true || status === "REMOVED";
   const lastAccess = data.ultimoAcessoEm instanceof Timestamp
     ? data.ultimoAcessoEm.toDate().toISOString()
     : null;
@@ -48,11 +59,12 @@ function toAdminUser(uid: string, data: DocumentData): AdminUser {
     email: String(data.email || ""),
     photoURL: String(data.photoURL || ""),
     role: String(data.role || "USER").toUpperCase() as AppRole,
-    active: data.active !== false,
+    status,
+    active: data.active !== false && status !== "BLOCKED" && !removed,
     lastAccess,
     roleChangedByName: String(data.papelAlteradoPorNome || ""),
     blockedChangedByName: String(data.bloqueioAlteradoPorNome || data.removidoPorNome || ""),
-    removed: data.removido === true
+    removed
   };
 }
 

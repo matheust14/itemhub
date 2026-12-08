@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import { getRedirectResult, onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { getRedirectResult, onAuthStateChanged, type User } from "firebase/auth";
 import {
   addDoc,
   collection,
@@ -15,8 +15,9 @@ import { getUserClaims } from "../services/claims.js";
 import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";
 import { trackSyncOperation } from "../services/syncStatus.js";
+import { isAppRole, normalizeRole } from "../permissions.js";
 
-export type AccessStatus = "CHECKING" | "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED";
+export type AccessStatus = "CHECKING" | "ERROR" | "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED" | "REMOVED";
 
 interface AuthContextValue {
   user: User | null;
@@ -64,27 +65,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const claims = await getUserClaims(currentUser, true);
-    setRole(claims.role);
     if (claims.blocked) {
+      setRole("VIEWER");
       setStatus("BLOCKED");
       return;
     }
-
     const profileSnapshot = await getDoc(doc(db, "users", currentUser.uid));
+    if (profileSnapshot.data()?.removido === true || profileSnapshot.data()?.status === "REMOVED") {
+      setRole("VIEWER");
+      setStatus("REMOVED");
+      return;
+    }
+    if (!profileSnapshot.exists() && claims.approved) {
+      setRole("VIEWER");
+      setStatus("REMOVED");
+      return;
+    }
     const profile = profileSnapshot.data();
+    setRole(normalizeRole(profile?.role || claims.role));
     const profileStatus = String(profile?.status || "");
     setRequestedAt(dateValue(profile?.requestedAt));
     setRejectionReason(String(profile?.rejectionReason || ""));
+    if (claims.blocked || profileStatus === "BLOCKED" || profile?.active === false) {
+      setStatus("BLOCKED");
+      return;
+    }
     if (profileStatus === "REJECTED") {
       setStatus("REJECTED");
       return;
     }
-    if (claims.approved) {
-      setStatus("APPROVED");
+    if (profileStatus === "PENDING") {
+      setStatus("PENDING");
       return;
     }
-    if (profileStatus === "BLOCKED" || profile?.active === false) {
-      setStatus("BLOCKED");
+    if (claims.approved) {
+      setStatus("APPROVED");
       return;
     }
     setStatus("PENDING");
@@ -131,24 +146,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           let claims = await getUserClaims(currentUser);
           if (!active || requestId !== claimsRequest) return;
-          setRole(claims.role);
           if (claims.blocked) {
+            setRole("VIEWER");
             setStatus("BLOCKED");
             return;
           }
-
           const profileRef = doc(db, "users", currentUser.uid);
           let profileSnapshot = await getDoc(profileRef);
           if (!active || requestId !== claimsRequest) return;
           let profile = profileSnapshot.data();
           let profileStatus = String(profile?.status || "");
+          setRole(normalizeRole(profile?.role || claims.role));
           setRequestedAt(dateValue(profile?.requestedAt));
           setRejectionReason(String(profile?.rejectionReason || ""));
 
-          if (claims.blocked || profileStatus === "BLOCKED" || profile?.active === false) {
+          if (profile?.removido === true || profileStatus === "REMOVED") {
+            setRole("VIEWER");
+            setStatus("REMOVED");
+          } else if (!profileSnapshot.exists() && claims.approved) {
+            setRole("VIEWER");
+            setStatus("REMOVED");
+          } else if (claims.blocked || profileStatus === "BLOCKED" || profile?.active === false) {
             setStatus("BLOCKED");
           } else if (profileStatus === "REJECTED") {
             setStatus("REJECTED");
+          } else if (profileStatus === "APPROVED" && !claims.approved) {
+            setStatus("CHECKING");
           } else if (!claims.approved) {
             setStatus("PENDING");
             try {
@@ -179,17 +202,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               photoURL: currentUser.photoURL || "",
               ultimoAcessoEm: serverTimestamp()
             };
-            if (profileSnapshot.exists()) {
-              await trackSyncOperation(() => setDoc(profileRef, profileIdentity, { merge: true }));
-            } else {
-              await trackSyncOperation(() => setDoc(profileRef, {
-                ...profileIdentity,
-                role: claims.role,
-                active: true,
-                status: "APPROVED",
-                criadoEm: serverTimestamp()
-              }));
-            }
+            await trackSyncOperation(() => setDoc(profileRef, profileIdentity, { merge: true }));
             void trackSyncOperation(() => addDoc(collection(db, "auditLogs"), {
               userId: currentUser.uid,
               userName: (currentUser.displayName || currentUser.email || "Usuário").slice(0, 160),
@@ -203,14 +216,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           if (profileStatus !== "PENDING" && profileStatus !== "REJECTED" && profileStatus !== "BLOCKED"
+            && profileStatus !== "APPROVED"
             && !claims.approved && !claims.blocked) {
             setStatus("PENDING");
           }
 
           let observedRole = claims.role;
+          let observedApproved = claims.approved;
+          let observedStatus = profileStatus;
           unsubscribeProfile = onSnapshot(profileRef, (snapshot) => {
-            if (!active || requestId !== claimsRequest || !snapshot.exists()) return;
+            if (!active || requestId !== claimsRequest) return;
+            if (!snapshot.exists()) {
+              setRole("VIEWER");
+              setStatus("REMOVED");
+              return;
+            }
             const profileData = snapshot.data();
+            const previousStatus = observedStatus;
+            observedStatus = String(profileData.status || "");
+            if (profileData.removido === true || profileData.status === "REMOVED") {
+              setRole("VIEWER");
+              setStatus("REMOVED");
+              return;
+            }
+            if (isAppRole(profileData.role)) {
+              setRole(normalizeRole(profileData.role));
+            }
             setRequestedAt(dateValue(profileData.requestedAt));
             setRejectionReason(String(profileData.rejectionReason || ""));
             if (profileData.status === "REJECTED") {
@@ -224,17 +255,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               });
               return;
             }
-            if (profileData.status === "APPROVED" && !approvalRefreshInFlight) {
+            if (profileData.status === "PENDING") {
+              setStatus("PENDING");
+              return;
+            }
+            if (
+              profileData.status === "APPROVED"
+              && (
+                !observedApproved
+                || previousStatus === "BLOCKED"
+                || previousStatus === "REJECTED"
+              )
+              && !approvalRefreshInFlight
+            ) {
               approvalRefreshInFlight = true;
               void (async () => {
                 for (let attempt = 0; attempt < 4; attempt++) {
                   if (attempt > 0) await new Promise((resolve) => window.setTimeout(resolve, 900));
                   const freshClaims = await getUserClaims(currentUser, true);
                   if (!active || requestId !== claimsRequest) return;
-                  if (freshClaims.approved && !freshClaims.blocked) {
+                  if (
+                    freshClaims.approved
+                    && !freshClaims.blocked
+                    && freshClaims.role === normalizeRole(profileData.role)
+                  ) {
+                    observedApproved = true;
+                    observedRole = freshClaims.role;
                     setRole(freshClaims.role);
                     setStatus("APPROVED");
-                    showToast("Acesso aprovado. Boas-vindas ao ItemHub!", "success");
+                    showToast(
+                      previousStatus === "BLOCKED" ? "Acesso liberado." : "Acesso aprovado. Boas-vindas ao ItemHub!",
+                      "success"
+                    );
                     return;
                   }
                 }
@@ -252,35 +304,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ) {
               approvalRefreshInFlight = true;
               showToast("Seu papel foi alterado. Atualizando suas permissões...", "info");
-              void currentUser.getIdToken(true)
-                .then(() => getUserClaims(currentUser, true))
-                .then((freshClaims) => {
+              void (async () => {
+                for (let attempt = 0; attempt < 4; attempt++) {
+                  if (attempt > 0) await new Promise((resolve) => window.setTimeout(resolve, 900));
+                  const freshClaims = await getUserClaims(currentUser, true);
                   if (!active || requestId !== claimsRequest) return;
-                  if (freshClaims.blocked || freshClaims.role !== profileData.role) {
-                    throw new Error("O token atualizado ainda não corresponde às permissões do perfil.");
+                  if (!freshClaims.blocked && freshClaims.role === profileData.role) {
+                    observedRole = freshClaims.role;
+                    observedApproved = freshClaims.approved;
+                    setRole(freshClaims.role);
+                    if (freshClaims.approved && profileData.status === "APPROVED") setStatus("APPROVED");
+                    showToast(`Permissões atualizadas para ${freshClaims.role}.`, "success");
+                    return;
                   }
-                  observedRole = freshClaims.role;
-                  setRole(freshClaims.role);
-                  showToast(`Permissões atualizadas para ${freshClaims.role}.`, "success");
-                })
-                .catch((error) => {
+                }
+                throw new Error("O token atualizado ainda não corresponde às permissões do perfil.");
+              })().catch((error) => {
                   if (!active || requestId !== claimsRequest) return;
                   console.warn("Não foi possível renovar o papel da sessão:", error);
-                  showToast("Seu papel mudou. Entre novamente para aplicar as novas permissões.", "warning");
-                  void signOut(auth).catch((signOutError) => {
-                    console.error("Não foi possível encerrar a sessão após a alteração do papel:", signOutError);
-                  });
-                })
-                .finally(() => {
+                  setRole(normalizeRole(profileData.role));
+                  showToast("O papel foi atualizado; algumas ações podem levar alguns instantes para sincronizar.", "warning");
+                }).finally(() => {
                   approvalRefreshInFlight = false;
                 });
             }
           }, (error) => {
             console.error("Não foi possível acompanhar o estado de acesso:", error);
+            if ((error as { code?: string }).code === "permission-denied") {
+              setStatus((current) =>
+                current === "BLOCKED" || current === "REMOVED" || current === "REJECTED"
+                  ? current
+                  : "ERROR"
+              );
+              showToast("Não foi possível confirmar seu acesso. Tente verificar novamente.", "error");
+            }
           });
         } catch (error) {
           console.error("Não foi possível sincronizar o acesso do usuário:", error);
           if (active && requestId === claimsRequest) {
+            setStatus("ERROR");
             showToast("Não foi possível verificar seu acesso. Tente novamente.", "error");
           }
         } finally {

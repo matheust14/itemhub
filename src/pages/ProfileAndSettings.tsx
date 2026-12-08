@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { coreStore } from "../services/api.js";
 import { useAuth } from "../hooks/useAuth.js";
+import { usePermission } from "../hooks/usePermission.js";
 import { useTheme } from "../contexts/ThemeContext.js";
 import type { ThemeMode } from "../theme/tokens.js";
 
@@ -24,7 +25,7 @@ export const Profile: React.FC = () => {
   const userEmail = user?.email || "";
   const userPicture = user?.photoURL;
   const authProvider = user?.providerData.some((provider) => provider.providerId === "google.com") ? "GOOGLE" : "FIREBASE";
-  const isAdministrator = role === "ADMIN" || role === "SUPER_ADMIN";
+  const isAdministrator = usePermission("managePermissions");
   const accessLabel = isAdministrator
     ? "Acesso administrativo"
     : role === "MODERATOR"
@@ -106,9 +107,9 @@ export const Settings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
   const { confirm, dialog } = useConfirm();
-  const { role } = useAuth();
+  const canRestoreBackup = usePermission("restoreBackup");
+  const canManageAdmins = usePermission("manageAdmins");
   const { mode, setMode } = useTheme();
-  const canRestoreBackup = ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 
   const handleExportBackup = async () => {
     try {
@@ -294,7 +295,7 @@ export const Settings: React.FC = () => {
         </div>
       </Card>
 
-      {role === "SUPER_ADMIN" && (
+      {canManageAdmins && (
         <Card className="border-danger/30 bg-danger/5 space-y-4">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
             <div>

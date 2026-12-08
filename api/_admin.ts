@@ -1,11 +1,10 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth, type DecodedIdToken, type UserRecord } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { can, isAppRole, normalizeRole, type AppRole } from "../src/permissions.js";
 
-export type AppRole = "VIEWER" | "USER" | "MODERATOR" | "ADMIN" | "SUPER_ADMIN";
-
-const ADMIN_ROLES: AppRole[] = ["ADMIN", "SUPER_ADMIN"];
-const ROLES: AppRole[] = ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
+export { isAppRole };
+export type { AppRole };
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -51,7 +50,7 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   const match = /^Bearer\s+(.+)$/i.exec(authorization);
   if (!match) throw new ApiError(401, "Sessão não autorizada.");
 
-  const { auth } = getAdminServices();
+  const { auth, db } = getAdminServices();
   let token: DecodedIdToken;
   try {
     token = await auth.verifyIdToken(match[1], true);
@@ -62,13 +61,21 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   if (token.email_verified !== true || token.blocked === true || token.approved !== true) {
     throw new ApiError(403, "Sua conta não está autorizada a executar esta ação.");
   }
-  const role = String(token.role || "USER").toUpperCase() as AppRole;
-  if (!ADMIN_ROLES.includes(role)) throw new ApiError(403, "Somente administradores podem executar esta ação.");
-  const { db } = getAdminServices();
   const profile = await db.collection("users").doc(token.uid).get();
-  if (profile.exists && (profile.data()?.active === false || profile.data()?.status === "BLOCKED")) {
+  if (!profile.exists) throw new ApiError(403, "O perfil administrativo não está ativo.");
+  const profileData = profile.data() || {};
+  if (
+    profileData.active === false
+    || profileData.removido === true
+    || ["PENDING", "REJECTED", "BLOCKED", "REMOVED"].includes(String(profileData.status || ""))
+  ) {
     throw new ApiError(403, "Sua conta de administrador está bloqueada.");
   }
+  const role = normalizeRole(profileData.role);
+  if (!can(role, "managePermissions")) {
+    throw new ApiError(403, "Somente administradores podem executar esta ação.");
+  }
+  token.role = role;
   return token;
 }
 
@@ -107,16 +114,11 @@ export async function parseRequestBody(request: Request): Promise<Record<string,
 }
 
 export function roleFromUser(user: UserRecord, profileRole?: unknown): AppRole {
-  const role = String(user.customClaims?.role || profileRole || "USER").toUpperCase();
-  return ROLES.includes(role as AppRole) ? role as AppRole : "USER";
-}
-
-export function isAppRole(role: string): role is AppRole {
-  return ROLES.includes(role as AppRole);
+  return normalizeRole(profileRole || user.customClaims?.role || "USER");
 }
 
 export function isAdminRole(role: AppRole): boolean {
-  return ADMIN_ROLES.includes(role);
+  return can(role, "managePermissions");
 }
 
 export function actorName(token: DecodedIdToken): string {
