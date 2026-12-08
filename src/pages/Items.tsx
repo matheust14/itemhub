@@ -1,8 +1,35 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { coreStore, Item } from "../services/api.js";
-import { Card, Button, Input, Select, Textarea, Badge, Modal, Skeleton, Attribution, useConfirm, useToast } from "../components/UI.js";
-import { Plus, Search, Eye, Copy, Trash2, LayoutGrid, List, SlidersHorizontal, RefreshCw, X } from "lucide-react";
+import {
+  Card,
+  Button,
+  Input,
+  Select,
+  Textarea,
+  Badge,
+  Modal,
+  Attribution,
+  CardGridSkeleton,
+  TableSkeleton,
+  EmptyState,
+  useConfirm,
+  useToast
+} from "../components/UI.js";
+import {
+  Plus,
+  Search,
+  Eye,
+  Pencil,
+  Copy,
+  Trash2,
+  LayoutGrid,
+  List,
+  SlidersHorizontal,
+  RefreshCw,
+  X,
+  Package
+} from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { subscribeItemsPage } from "../services/items.js";
 import { validateItemImage } from "../services/storage.js";
@@ -31,7 +58,7 @@ function readItemsViewSettings(uid?: string): ItemsViewSettings {
     location: "",
     status: "",
     sortBy: "NEWEST",
-    viewMode: "GRID"
+    viewMode: "GRID",
   };
   if (!uid) return defaults;
   try {
@@ -41,7 +68,7 @@ function readItemsViewSettings(uid?: string): ItemsViewSettings {
       ...stored,
       status: ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(stored.status || "") ? stored.status! : "",
       sortBy: ["NEWEST", "NAME", "QTY_DESC", "QTY_ASC"].includes(stored.sortBy || "") ? stored.sortBy! : "NEWEST",
-      viewMode: stored.viewMode === "TABLE" ? "TABLE" : "GRID"
+      viewMode: stored.viewMode === "TABLE" ? "TABLE" : "GRID",
     };
   } catch (error) {
     console.warn("Não foi possível carregar as preferências de publicações:", error);
@@ -66,14 +93,13 @@ export const Items: React.FC = () => {
   const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
 
-  // Filtros & Visualização
   const [search, setSearch] = useState(() => searchParams.get("q") || savedView.search);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(savedView.category);
   const [selectedLocation, setSelectedLocation] = useState(savedView.location);
   const [selectedStatus, setSelectedStatus] = useState<ItemsStatus>(() => {
     const status = searchParams.get("status") || savedView.status;
-    return ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status) ? status as ItemsStatus : "";
+    return ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status) ? (status as ItemsStatus) : "";
   });
   const [sortBy, setSortBy] = useState<ItemsSort>(savedView.sortBy);
   const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
@@ -86,7 +112,6 @@ export const Items: React.FC = () => {
   const longPressActivatedItemId = useRef<string | null>(null);
   const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
 
-  // Modal de Cadastro/Edição
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [modalTitle, setModalTitle] = useState("Registrar Nova Publicação");
@@ -103,7 +128,7 @@ export const Items: React.FC = () => {
     unit: "exemplares",
     supplier: "Betel",
     price: "",
-    imageUrl: ""
+    imageUrl: "",
   });
   const [formBaseline, setFormBaseline] = useState(form);
   const [editRevision, setEditRevision] = useState<string | undefined>();
@@ -144,14 +169,17 @@ export const Items: React.FC = () => {
   useEffect(() => {
     if (!user?.uid) return;
     try {
-      localStorage.setItem(`itemhub-items-view:${user.uid}`, JSON.stringify({
-        search,
-        category: selectedCategory,
-        location: selectedLocation,
-        status: selectedStatus,
-        sortBy,
-        viewMode
-      } satisfies ItemsViewSettings));
+      localStorage.setItem(
+        `itemhub-items-view:${user.uid}`,
+        JSON.stringify({
+          search,
+          category: selectedCategory,
+          location: selectedLocation,
+          status: selectedStatus,
+          sortBy,
+          viewMode,
+        } satisfies ItemsViewSettings)
+      );
     } catch (error) {
       console.warn("Não foi possível salvar as preferências de publicações:", error);
     }
@@ -165,7 +193,7 @@ export const Items: React.FC = () => {
         categoryId: selectedCategory || undefined,
         locationId: selectedLocation || undefined,
         status: selectedStatus || undefined,
-        namePrefix: debouncedSearch || undefined
+        namePrefix: debouncedSearch || undefined,
       },
       12,
       pageCursor,
@@ -229,7 +257,7 @@ export const Items: React.FC = () => {
   };
 
   const handleOpenCreate = () => {
-    setModalTitle("Registrar Nova Publicação");
+    setModalTitle("Registrar nova publicação");
     setEditRevision(undefined);
     setFormErrors({});
     const newForm = {
@@ -244,7 +272,7 @@ export const Items: React.FC = () => {
       unit: "exemplares",
       supplier: "Betel",
       price: "",
-      imageUrl: ""
+      imageUrl: "",
     };
     setForm(newForm);
     setFormBaseline(newForm);
@@ -253,7 +281,7 @@ export const Items: React.FC = () => {
   };
 
   const handleOpenEdit = (item: Item) => {
-    setModalTitle("Editar Detalhes da Publicação");
+    setModalTitle("Editar publicação");
     setEditRevision(item.revision);
     setFormErrors({});
     const editForm = {
@@ -268,7 +296,7 @@ export const Items: React.FC = () => {
       unit: item.unit,
       supplier: item.supplier || "Betel",
       price: item.price?.toString() || "",
-      imageUrl: item.imageUrl || ""
+      imageUrl: item.imageUrl || "",
     };
     setForm(editForm);
     setFormBaseline(editForm);
@@ -286,9 +314,13 @@ export const Items: React.FC = () => {
 
     const accepted = await confirm({
       title: "Descartar alterações?",
-      description: <>As alterações não salvas de <strong className="text-white">{form.name || "esta publicação"}</strong> serão perdidas.</>,
+      description: (
+        <>
+          As alterações não salvas de <strong className="text-ink">{form.name || "esta publicação"}</strong> serão perdidas.
+        </>
+      ),
       confirmText: "Descartar alterações",
-      variant: "danger"
+      variant: "danger",
     });
     if (accepted) setIsModalOpen(false);
   };
@@ -301,7 +333,9 @@ export const Items: React.FC = () => {
     if (locations.length > 0 && !form.locationId) errors.locationId = "Selecione uma localização.";
     if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
     if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
-    if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) errors.price = "Informe um preço válido.";
+    if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) {
+      errors.price = "Informe um preço válido.";
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -312,16 +346,24 @@ export const Items: React.FC = () => {
     setIsSaving(true);
     try {
       if (form.id) {
-        await coreStore.updateItem(form.id, {
-          ...form,
-          price: form.price === "" ? null : Number(form.price)
-        }, imageFile || undefined, editRevision);
+        await coreStore.updateItem(
+          form.id,
+          {
+            ...form,
+            price: form.price === "" ? null : Number(form.price),
+          },
+          imageFile || undefined,
+          editRevision
+        );
         showToast("Publicação atualizada com sucesso!", "success");
       } else {
-        await coreStore.createItem({
-          ...form,
-          price: form.price === "" ? null : Number(form.price)
-        }, imageFile || undefined);
+        await coreStore.createItem(
+          {
+            ...form,
+            price: form.price === "" ? null : Number(form.price),
+          },
+          imageFile || undefined
+        );
         showToast("Nova publicação cadastrada no banco de dados!", "success");
       }
       setIsModalOpen(false);
@@ -345,7 +387,7 @@ export const Items: React.FC = () => {
         unit: item.unit,
         supplier: item.supplier,
         price: item.price ?? null,
-        imageUrl: item.imageUrl
+        imageUrl: item.imageUrl,
       });
       showToast(`Publicação "${item.name}" duplicada!`, "success");
     } catch (err: any) {
@@ -356,13 +398,17 @@ export const Items: React.FC = () => {
   const requestDeleteItem = async (item: Item) => {
     await confirm({
       title: "Excluir item",
-      description: <>A publicação <strong className="text-white">{item.name}</strong> será removida permanentemente do inventário.</>,
+      description: (
+        <>
+          A publicação <strong className="text-ink">{item.name}</strong> será removida permanentemente do inventário.
+        </>
+      ),
       confirmText: "Excluir item",
       variant: "danger",
       onConfirm: async () => {
         await coreStore.deleteItem(item.id);
         showToast(`Publicação "${item.name}" removida do estoque.`, "success");
-      }
+      },
     });
   };
 
@@ -375,22 +421,28 @@ export const Items: React.FC = () => {
       }
       const accepted = await confirm({
         title: `Confirmar saída de ${quantity}`,
-        description: <>Será registrada uma saída de <strong className="text-white">{quantity} {item.unit}</strong> para <strong className="text-white">{item.name}</strong>.</>,
+        description: (
+          <>
+            Será registrada uma saída de <strong className="text-ink">{quantity} {item.unit}</strong> para{" "}
+            <strong className="text-ink">{item.name}</strong>.
+          </>
+        ),
         confirmText: "Registrar saída",
-        variant: "danger"
+        variant: "danger",
       });
       if (!accepted) return;
     }
 
     const optimisticQuantity = type === "ENTRADA" ? item.quantity + quantity : item.quantity - quantity;
-    const nextStatus: Item["status"] = optimisticQuantity <= 0
-      ? "INDISPONIVEL"
-      : optimisticQuantity <= item.minQuantity
-        ? "ESTOQUE_BAIXO"
-        : "DISPONIVEL";
-    setItems((current) => current.map((entry) => entry.id === item.id
-      ? { ...entry, quantity: optimisticQuantity, status: nextStatus }
-      : entry));
+    const nextStatus: Item["status"] =
+      optimisticQuantity <= 0
+        ? "INDISPONIVEL"
+        : optimisticQuantity <= item.minQuantity
+          ? "ESTOQUE_BAIXO"
+          : "DISPONIVEL";
+    setItems((current) =>
+      current.map((entry) => (entry.id === item.id ? { ...entry, quantity: optimisticQuantity, status: nextStatus } : entry))
+    );
     setQuickActionItemId(item.id);
     try {
       await coreStore.registerStockMovement(item.id, quantity, type, "Ação rápida no cartão");
@@ -405,9 +457,9 @@ export const Items: React.FC = () => {
 
   const toggleItemSelection = (itemId: string) => {
     setIsSelectionMode(true);
-    setSelectedItemIds((current) => current.includes(itemId)
-      ? current.filter((id) => id !== itemId)
-      : [...current, itemId]);
+    setSelectedItemIds((current) =>
+      current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]
+    );
   };
 
   const clearLongPress = () => {
@@ -452,9 +504,8 @@ export const Items: React.FC = () => {
     }, 700);
   };
 
-  // Filtragem e Ordenação Reativa
   const filteredItems = items
-    .filter(item => {
+    .filter((item) => {
       const matchesLocation = selectedLocation ? item.locationId === selectedLocation : true;
       const matchesStatus = selectedStatus ? item.status === selectedStatus : true;
       return matchesLocation && matchesStatus;
@@ -472,23 +523,40 @@ export const Items: React.FC = () => {
     if (type === "SAIDA") {
       const accepted = await confirm({
         title: `Confirmar saída para ${selectedItems.length} itens`,
-        description: <>Será registrada uma saída de <strong className="text-white">1 unidade</strong> para cada item selecionado: <strong className="text-white">{selectedItems.slice(0, 3).map((item) => item.name).join(", ")}{selectedItems.length > 3 ? ` e mais ${selectedItems.length - 3}` : ""}</strong>.</>,
+        description: (
+          <>
+            Será registrada uma saída de <strong className="text-ink">1 unidade</strong> para cada item selecionado:{" "}
+            <strong className="text-ink">
+              {selectedItems.slice(0, 3).map((item) => item.name).join(", ")}
+              {selectedItems.length > 3 ? ` e mais ${selectedItems.length - 3}` : ""}
+            </strong>
+            .
+          </>
+        ),
         confirmText: "Registrar saída em lote",
-        variant: "danger"
+        variant: "danger",
       });
       if (!accepted) return;
     }
 
     setQuickActionItemId("bulk");
-    const results = await Promise.allSettled(selectedItems.map((item) => (
-      Promise.resolve().then(() => coreStore.registerStockMovement(item.id, 1, type, "Ação em lote"))
-    )));
-    const failedIds = results.flatMap((result, index) => result.status === "rejected" ? [selectedItems[index].id] : []);
+    const results = await Promise.allSettled(
+      selectedItems.map((item) =>
+        Promise.resolve().then(() => coreStore.registerStockMovement(item.id, 1, type, "Ação em lote"))
+      )
+    );
+    const failedIds = results.flatMap((result, index) => (result.status === "rejected" ? [selectedItems[index].id] : []));
     const succeededCount = results.length - failedIds.length;
     if (failedIds.length) {
-      console.error("Algumas movimentações em lote falharam.", results.filter((result) => result.status === "rejected"));
+      console.error(
+        "Algumas movimentações em lote falharam.",
+        results.filter((result) => result.status === "rejected")
+      );
       setSelectedItemIds(failedIds);
-      showToast(`Registradas ${succeededCount}; falharam ${failedIds.length}. Os itens com falha continuam selecionados.`, "warning");
+      showToast(
+        `Registradas ${succeededCount}; falharam ${failedIds.length}. Os itens com falha continuam selecionados.`,
+        "warning"
+      );
     } else {
       setSelectedItemIds([]);
       setIsSelectionMode(false);
@@ -499,44 +567,61 @@ export const Items: React.FC = () => {
 
   return (
     <div className="space-y-6" {...pullHandlers}>
-      {/* Header com Ações Globais */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-100">Controle de Publicações</h1>
-          <p className="text-xs text-gray-400">Gestão e acompanhamento das literaturas disponíveis no Salão do Reino.</p>
+          <h1 className="font-display text-2xl font-bold text-ink">Controle de publicações</h1>
+          <p className="text-xs text-ink-secondary mt-1">
+            Gestão e acompanhamento das literaturas disponíveis no Salão do Reino.
+          </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => void refreshData()} title="Atualizar">
-            <RefreshCw className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button variant="outline" size="md" onClick={() => void refreshData()} title="Atualizar" aria-label="Atualizar">
+            <RefreshCw className="w-4 h-4" />
           </Button>
           {canEditItems && (
-            <Button variant="primary" onClick={handleOpenCreate} className="gap-2">
+            <Button variant="primary" size="md" onClick={handleOpenCreate}>
               <Plus className="w-4 h-4" />
-              Nova Publicação
+              Nova publicação
             </Button>
           )}
         </div>
       </div>
 
-      {/* Painel de Filtros e Busca */}
-      <Card className="bg-dark-800/80 border border-dark-700/80 p-4 space-y-3">
+      <Card className="p-4 sm:p-5 space-y-4">
         {taxonomyError && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-300">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger"
+          >
             <span>{taxonomyError}</span>
-            <Button size="sm" variant="secondary" onClick={retryTaxonomy}>Tentar carregar categorias e estantes novamente</Button>
+            <Button size="sm" variant="secondary" onClick={retryTaxonomy}>
+              Tentar carregar categorias e estantes novamente
+            </Button>
           </div>
         )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {/* Busca por texto */}
-          <div className="relative lg:col-span-2">
-            <Search className="w-4 h-4 text-gray-500 absolute left-3 top-2.5" />
-            <input
+          <div className="lg:col-span-2">
+            <Input
               type="text"
               placeholder="Pesquisar pelo início do título..."
               inputMode="search"
               enterKeyHint="search"
               autoComplete="off"
-              className="w-full bg-dark-900 border border-dark-600/80 rounded-xl pl-9 pr-8 py-2 text-xs text-white focus:outline-none focus:border-primary-500 transition-all placeholder-gray-500"
+              aria-label="Pesquisar publicações"
+              icon={<Search className="w-4 h-4" />}
+              rightElement={
+                search ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    aria-label="Limpar busca"
+                    className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : undefined
+              }
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -544,16 +629,10 @@ export const Items: React.FC = () => {
                 setPageCursors([]);
               }}
             />
-            {search && (
-              <button onClick={() => setSearch("")} className="absolute right-2.5 top-2.5 text-gray-500 hover:text-white">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
 
-          {/* Filtro Categoria */}
-          <select
-            className="bg-dark-900 border border-dark-600/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
+          <Select
+            aria-label="Filtrar por categoria"
             value={selectedCategory}
             onChange={(e) => {
               setSelectedCategory(e.target.value);
@@ -561,13 +640,16 @@ export const Items: React.FC = () => {
               setPageCursors([]);
             }}
           >
-            <option value="">Todas as Categorias</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+            <option value="">Todas as categorias</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
 
-          {/* Filtro Estante */}
-          <select
-            className="bg-dark-900 border border-dark-600/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
+          <Select
+            aria-label="Filtrar por estante"
             value={selectedLocation}
             onChange={(e) => {
               setSelectedLocation(e.target.value);
@@ -575,13 +657,16 @@ export const Items: React.FC = () => {
               setPageCursors([]);
             }}
           >
-            <option value="">Todas as Estantes</option>
-            {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+            <option value="">Todas as estantes</option>
+            {locations.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </Select>
 
-          {/* Filtro Status */}
-          <select
-            className="bg-dark-900 border border-dark-600/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary-500 cursor-pointer"
+          <Select
+            aria-label="Filtrar por situação"
             value={selectedStatus}
             onChange={(e) => {
               setSelectedStatus(e.target.value as ItemsStatus);
@@ -589,61 +674,77 @@ export const Items: React.FC = () => {
               setPageCursors([]);
             }}
           >
-            <option value="">Todos os Status</option>
+            <option value="">Todos os status</option>
             <option value="DISPONIVEL">Disponível</option>
-            <option value="ESTOQUE_BAIXO">Estoque Baixo</option>
+            <option value="ESTOQUE_BAIXO">Estoque baixo</option>
             <option value="INDISPONIVEL">Indisponível</option>
-          </select>
+          </Select>
         </div>
 
-        {/* Barra Secundária: Ordenação & Alternador de Exibição */}
-        <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-dark-700/60 text-xs">
-          <div className="flex items-center gap-2 text-gray-400">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-primary-500" />
-            <span>Exibindo <strong className="text-white">{filteredItems.length}</strong> publicações nesta página</span>
+        <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-line text-xs">
+          <div className="flex items-center gap-2 text-ink-secondary">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-primary-text" />
+            <span>
+              Exibindo <strong className="text-ink tabular-nums">{filteredItems.length}</strong> publicações nesta página
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-gray-500 text-[11px]">Ordenar por:</span>
-              <select
-                className="bg-dark-900 border border-dark-600/80 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-primary-500"
+            <div className="flex items-center gap-2">
+              <span className="text-ink-muted text-xs hidden sm:inline">Ordenar:</span>
+              <Select
+                aria-label="Ordenar publicações"
+                className="min-h-[36px] py-1 text-xs w-auto"
                 value={sortBy}
-                onChange={(e: any) => setSortBy(e.target.value)}
+                onChange={(e) => setSortBy(e.target.value as ItemsSort)}
               >
-                <option value="NEWEST">Mais Recentes</option>
+                <option value="NEWEST">Mais recentes</option>
                 <option value="NAME">Nome (A-Z)</option>
-                <option value="QTY_DESC">Quantidade (Maior)</option>
-                <option value="QTY_ASC">Quantidade (Menor)</option>
-              </select>
+                <option value="QTY_DESC">Maior quantidade</option>
+                <option value="QTY_ASC">Menor quantidade</option>
+              </Select>
             </div>
 
-            <div className="flex bg-dark-900 border border-dark-600/80 rounded-lg p-0.5">
-              <button
-                onClick={() => setViewMode("GRID")}
-                className={`p-1 rounded ${viewMode === "GRID" ? 'bg-primary-500 text-white' : 'text-gray-400 hover:text-white'}`}
-                title="Visualização em Grade"
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setViewMode("TABLE")}
-                className={`p-1 rounded ${viewMode === "TABLE" ? 'bg-primary-500 text-white' : 'text-gray-400 hover:text-white'}`}
-                title="Visualização em Tabela"
-              >
-                <List className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {!isMobile && (
+              <div className="flex bg-surface-muted border border-line rounded-xl p-1 gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("GRID")}
+                  className={`p-1.5 rounded-lg motion-fast ${
+                    viewMode === "GRID" ? "bg-surface text-primary-text shadow-ih-xs" : "text-ink-muted hover:text-ink"
+                  }`}
+                  title="Visualização em grade"
+                  aria-label="Visualização em grade"
+                  aria-pressed={viewMode === "GRID"}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("TABLE")}
+                  className={`p-1.5 rounded-lg motion-fast ${
+                    viewMode === "TABLE" ? "bg-surface text-primary-text shadow-ih-xs" : "text-ink-muted hover:text-ink"
+                  }`}
+                  title="Visualização em tabela"
+                  aria-label="Visualização em tabela"
+                  aria-pressed={viewMode === "TABLE"}
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </Card>
 
       {canEditItems && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dark-700 bg-dark-800/60 p-3">
-          <div className="text-xs text-gray-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+          <div className="text-xs text-ink-secondary">
             {selectedItemIds.length
               ? `${selectedItemIds.length} item(ns) selecionado(s)`
-              : isSelectionMode ? "Toque nos itens para selecionar" : "Selecione itens para movimentação em lote"}
+              : isSelectionMode
+                ? "Toque nos itens para selecionar"
+                : "Selecione itens para movimentação em lote"}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -687,38 +788,43 @@ export const Items: React.FC = () => {
         </div>
       )}
 
-      {/* Conteúdo: Skeleton Loading vs Dados */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-        </div>
+        viewMode === "TABLE" && !isMobile ? <TableSkeleton rows={6} columns={7} /> : <CardGridSkeleton count={6} />
       ) : loadError ? (
-        <Card className="p-8 text-center text-red-300">
-          <p className="text-sm font-semibold">{loadError}</p>
-          <Button variant="outline" className="mt-4" onClick={() => void refreshData()}>Tentar novamente</Button>
+        <Card className="p-8 text-center">
+          <p className="text-sm font-medium text-danger">{loadError}</p>
+          <Button variant="outline" className="mt-4" onClick={() => void refreshData()}>
+            Tentar novamente
+          </Button>
         </Card>
       ) : filteredItems.length === 0 ? (
-        <Card className="p-12 text-center text-gray-400 border-dashed border-dark-700">
-          <p className="text-sm font-semibold mb-1">Nenhuma publicação encontrada.</p>
-          <p className="text-xs text-gray-500">Tente ajustar os termos de pesquisa ou remover os filtros aplicados.</p>
-        </Card>
+        <EmptyState
+          icon={<Package className="w-5 h-5" />}
+          title="Nenhuma publicação encontrada"
+          description="Ajuste os termos de pesquisa ou remova os filtros aplicados."
+          action={
+            canEditItems ? (
+              <Button variant="primary" size="sm" onClick={handleOpenCreate}>
+                <Plus className="w-4 h-4" /> Nova publicação
+              </Button>
+            ) : undefined
+          }
+        />
       ) : viewMode === "GRID" || isMobile ? (
         <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
-            {filteredItems.map(item => {
-              const catName = categories.find(c => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-              const locName = locations.find(l => l.id === item.locationId)?.name || item.location?.name || "Estante";
+            {filteredItems.map((item) => {
+              const catName = categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
+              const locName = locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
 
               return (
                 <motion.div
                   layout
                   key={item.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2 }}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.18 }}
                   onTouchStart={(event) => beginCardLongPress(event, item.id)}
                   onTouchMove={(event) => moveCardTouch(event, item.id)}
                   onTouchEnd={() => endCardTouch(item.id)}
@@ -740,13 +846,8 @@ export const Items: React.FC = () => {
                       toggleItemSelection(item.id);
                     }
                   }}
-                  className="group bg-dark-800 border border-dark-700 hover:border-primary-500/50 rounded-2xl p-4 transition-all duration-200 hover:shadow-xl hover:shadow-primary-500/5 relative overflow-hidden flex flex-col justify-between"
+                  className="group bg-surface border border-line hover:border-line-strong rounded-2xl p-5 shadow-ih-sm hover:shadow-ih-md motion-base relative overflow-hidden flex flex-col justify-between gap-4"
                 >
-                  <div className={`absolute left-0 top-0 bottom-0 w-1 ${
-                    item.status === 'DISPONIVEL' ? 'bg-green-500' :
-                    item.status === 'ESTOQUE_BAIXO' ? 'bg-yellow-500' : 'bg-red-500'
-                  }`} />
-
                   <div>
                     {isSelectionMode && (
                       <button
@@ -757,113 +858,159 @@ export const Items: React.FC = () => {
                           event.stopPropagation();
                           toggleItemSelection(item.id);
                         }}
-                        className={`mb-2 min-h-11 rounded-lg border px-3 text-xs font-semibold ${selectedItemIds.includes(item.id) ? "border-primary-400 bg-primary-500/15 text-primary-300" : "border-dark-600 bg-dark-900 text-gray-300"}`}
+                        className={`mb-3 min-h-11 rounded-xl border px-3 text-xs font-semibold motion-fast ${
+                          selectedItemIds.includes(item.id)
+                            ? "border-primary bg-primary/10 text-primary-text"
+                            : "border-line bg-surface-muted text-ink-secondary"
+                        }`}
                       >
                         {selectedItemIds.includes(item.id) ? "Selecionado" : "Selecionar item"}
                       </button>
                     )}
-                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} width={256} height={128} loading="lazy" decoding="async" className="mb-3 h-32 w-full rounded-xl object-cover" />}
-                    <div className="flex justify-between items-start mb-3 pl-2">
-                      <div className="min-w-0 pr-2">
-                        <Link to={`/items/${item.id}`} className="font-bold text-gray-100 hover:text-primary-500 transition-colors truncate block text-sm">
+
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        width={256}
+                        height={128}
+                        loading="lazy"
+                        decoding="async"
+                        className="mb-3.5 h-36 w-full rounded-xl object-cover border border-line"
+                      />
+                    )}
+
+                    <div className="flex justify-between items-start gap-3 mb-3.5">
+                      <div className="min-w-0">
+                        <Link
+                          to={`/items/${item.id}`}
+                          className="font-display font-semibold text-ink hover:text-primary-text motion-fast truncate block text-sm"
+                        >
                           {item.name}
                         </Link>
-                        <span className="text-[10px] text-gray-500 font-mono uppercase tracking-tight">{item.code}</span>
+                        <span className="text-xs text-ink-muted font-mono uppercase tracking-tight">{item.code}</span>
                       </div>
                       <Badge status={item.status} />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 mb-4 pl-2">
-                      <div className="bg-dark-900/50 rounded-xl p-2.5 border border-dark-700/50">
-                        <span className="text-[9px] text-gray-500 uppercase block mb-0.5">Saldo Físico</span>
-                        <span className="text-sm font-black text-gray-100">{item.quantity}</span>
-                        <span className="text-[10px] text-gray-500 ml-1">un</span>
+                    <div className="grid grid-cols-2 gap-2.5 mb-3.5">
+                      <div className="bg-surface-muted/60 rounded-xl p-3 border border-line">
+                        <span className="text-[11px] text-ink-muted block mb-0.5">Saldo físico</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-base font-bold text-ink tabular-nums">
+                            {item.quantity.toLocaleString("pt-BR")}
+                          </span>
+                          <span className="text-[11px] text-ink-muted">un</span>
+                        </div>
                       </div>
-                      <div className="bg-dark-900/50 rounded-xl p-2.5 border border-dark-700/50">
-                        <span className="text-[9px] text-gray-500 uppercase block mb-0.5">Estante</span>
-                        <span className="text-[10px] font-medium text-gray-300 truncate block">{locName}</span>
+                      <div className="bg-surface-muted/60 rounded-xl p-3 border border-line">
+                        <span className="text-[11px] text-ink-muted block mb-0.5">Estante</span>
+                        <span className="text-xs font-medium text-ink truncate block mt-0.5">{locName}</span>
                       </div>
                     </div>
+
                     {canEditItems && (
                       <>
                         {isMobile && (
                           <button
                             type="button"
                             aria-expanded={expandedQuickActionsItemId === item.id}
-                            onClick={() => setExpandedQuickActionsItemId((current) => current === item.id ? "" : item.id)}
-                            className="mb-2 ml-2 min-h-11 rounded-lg border border-dark-600 bg-dark-900 px-3 text-xs font-semibold text-gray-300"
+                            onClick={() => setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))}
+                            className="mb-2.5 min-h-11 w-full rounded-xl border border-line bg-surface-muted px-3 text-xs font-medium text-ink-secondary hover:text-ink motion-fast"
                           >
                             {expandedQuickActionsItemId === item.id ? "Fechar ações de estoque" : "Movimentar estoque"}
                           </button>
                         )}
                         {(!isMobile || expandedQuickActionsItemId === item.id) && (
-                      <div className="mb-3 flex items-center gap-2 pl-2" aria-label={`Ações rápidas de estoque para ${item.name}`}>
-                        <input
-                          type="number"
-                          min={1}
-                          inputMode="numeric"
-                          enterKeyHint="done"
-                          autoComplete="off"
-                          aria-label={`Quantidade da movimentação para ${item.name}`}
-                          className="h-11 w-16 rounded-lg border border-dark-600 bg-dark-900 px-2 text-center text-sm text-white"
-                          value={quickQuantities[item.id] ?? 1}
-                          onChange={(event) => setQuickQuantities((current) => ({
-                            ...current,
-                            [item.id]: Math.max(1, Number.parseInt(event.target.value, 10) || 1)
-                          }))}
-                        />
-                        <button
-                          type="button"
-                          disabled={Boolean(quickActionItemId)}
-                          onClick={() => void handleQuickMovement(item, "SAIDA")}
-                          className="min-h-11 flex-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2 text-sm font-semibold text-red-300 disabled:opacity-50"
-                          aria-label={`Registrar saída de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
-                        >
-                          −{quickQuantities[item.id] ?? 1}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={Boolean(quickActionItemId)}
-                          onClick={() => void handleQuickMovement(item, "ENTRADA")}
-                          className="min-h-11 flex-1 rounded-lg border border-green-500/30 bg-green-500/10 px-2 text-sm font-semibold text-green-300 disabled:opacity-50"
-                          aria-label={`Registrar entrada de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
-                        >
-                          +{quickQuantities[item.id] ?? 1}
-                        </button>
-                      </div>
+                          <div className="mb-3.5 flex items-center gap-2" aria-label={`Ações rápidas de estoque para ${item.name}`}>
+                            <input
+                              type="number"
+                              min={1}
+                              inputMode="numeric"
+                              enterKeyHint="done"
+                              autoComplete="off"
+                              aria-label={`Quantidade da movimentação para ${item.name}`}
+                              className="h-11 w-16 rounded-xl border border-line bg-surface-muted px-2 text-center text-sm font-medium text-ink tabular-nums focus:outline-none focus:border-primary"
+                              value={quickQuantities[item.id] ?? 1}
+                              onChange={(event) =>
+                                setQuickQuantities((current) => ({
+                                  ...current,
+                                  [item.id]: Math.max(1, Number.parseInt(event.target.value, 10) || 1),
+                                }))
+                              }
+                            />
+                            <button
+                              type="button"
+                              disabled={Boolean(quickActionItemId)}
+                              onClick={() => void handleQuickMovement(item, "SAIDA")}
+                              className="min-h-11 flex-1 rounded-xl border border-danger/25 bg-danger/10 hover:bg-danger/15 px-2 text-xs font-semibold text-danger disabled:opacity-50 motion-fast tabular-nums"
+                              aria-label={`Registrar saída de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
+                            >
+                              −{quickQuantities[item.id] ?? 1}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(quickActionItemId)}
+                              onClick={() => void handleQuickMovement(item, "ENTRADA")}
+                              className="min-h-11 flex-1 rounded-xl border border-success/25 bg-success/10 hover:bg-success/15 px-2 text-xs font-semibold text-success disabled:opacity-50 motion-fast tabular-nums"
+                              aria-label={`Registrar entrada de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
+                            >
+                              +{quickQuantities[item.id] ?? 1}
+                            </button>
+                          </div>
                         )}
                       </>
                     )}
-                    <div className="mb-3 pl-2">
-                      <Attribution
-                        createdByName={item.createdByName}
-                        createdAt={item.createdAt}
-                        updatedByName={item.updatedByName}
-                        updatedAt={item.updatedAt}
-                      />
-                    </div>
+
+                    <Attribution
+                      createdByName={item.createdByName}
+                      createdAt={item.createdAt}
+                      updatedByName={item.updatedByName}
+                      updatedAt={item.updatedAt}
+                    />
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-dark-700/50 pt-3 pl-2">
-                    <span className="text-[10px] text-gray-400 font-medium">{catName}</span>
-                    <div className="flex gap-1">
-                      <Link to={`/items/${item.id}`}>
-                        <button className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 hover:text-white transition-colors" title="Ver Detalhes">
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
+                  <div className="flex items-center justify-between border-t border-line pt-3">
+                    <span className="text-xs text-ink-muted font-medium truncate">{catName}</span>
+                    <div className="flex gap-1.5 shrink-0">
+                      <Link
+                        to={`/items/${item.id}`}
+                        title="Ver detalhes"
+                        aria-label={`Ver detalhes de ${item.name}`}
+                        className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
                       </Link>
                       {canEditItems && (
-                        <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 hover:text-white transition-colors" title="Editar">
-                          <Plus className="w-3.5 h-3.5 rotate-45 scale-75" />
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(item)}
+                          title="Editar"
+                          aria-label={`Editar ${item.name}`}
+                          className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
                       )}
                       {canEditItems && (
-                        <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar">
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicate(item)}
+                          title="Duplicar"
+                          aria-label={`Duplicar ${item.name}`}
+                          className="w-8 h-8 inline-flex items-center justify-center bg-primary/10 hover:bg-primary/15 rounded-lg text-primary-text motion-fast"
+                        >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                       )}
                       {canDeleteItems && (
-                        <button onClick={() => void requestDeleteItem(item)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Remover">
+                        <button
+                          type="button"
+                          onClick={() => void requestDeleteItem(item)}
+                          title="Remover"
+                          aria-label={`Remover ${item.name}`}
+                          className="w-8 h-8 inline-flex items-center justify-center bg-danger/10 hover:bg-danger/15 rounded-lg text-danger motion-fast"
+                        >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -875,30 +1022,33 @@ export const Items: React.FC = () => {
           </AnimatePresence>
         </motion.div>
       ) : (
-        <Card className="p-0 overflow-hidden border border-dark-700">
+        <div className="rounded-2xl border border-line bg-surface shadow-ih-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-dark-900/80 text-gray-400 font-semibold border-b border-dark-700">
+              <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
                 <tr>
-                  <th className="p-3.5">Símbolo</th>
-                  <th className="p-3.5">Título da Publicação</th>
-                  <th className="p-3.5">Categoria</th>
-                  <th className="p-3.5">Estante</th>
-                  <th className="p-3.5 text-center">Quantidade</th>
-                  <th className="p-3.5">Situação</th>
-                  <th className="p-3.5 text-right">Ações</th>
+                  <th className="px-4 py-3">Símbolo</th>
+                  <th className="px-4 py-3">Título da publicação</th>
+                  <th className="px-4 py-3">Categoria</th>
+                  <th className="px-4 py-3">Estante</th>
+                  <th className="px-4 py-3 text-right">Quantidade</th>
+                  <th className="px-4 py-3">Situação</th>
+                  <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dark-700/50 text-gray-300">
-                {filteredItems.map(item => {
-                  const catName = categories.find(c => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-                  const locName = locations.find(l => l.id === item.locationId)?.name || item.location?.name || "Estante";
+              <tbody className="divide-y divide-line text-ink-secondary">
+                {filteredItems.map((item) => {
+                  const catName = categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
+                  const locName = locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
 
                   return (
-                    <tr key={item.id} className="hover:bg-dark-700/30 transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-primary-500">{item.code}</td>
-                      <td className="p-3.5 font-medium text-gray-100">
-                        <Link to={`/items/${item.id}`} className="hover:text-primary-400 transition-colors">
+                    <tr key={item.id} className="hover:bg-surface-muted/40 motion-fast">
+                      <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">{item.code}</td>
+                      <td className="px-4 py-3.5">
+                        <Link
+                          to={`/items/${item.id}`}
+                          className="font-semibold text-sm text-ink hover:text-primary-text motion-fast block mb-1"
+                        >
                           {item.name}
                         </Link>
                         <Attribution
@@ -908,18 +1058,57 @@ export const Items: React.FC = () => {
                           updatedAt={item.updatedAt}
                         />
                       </td>
-                      <td className="p-3.5 text-gray-400">{catName}</td>
-                      <td className="p-3.5 text-gray-400">{locName}</td>
-                      <td className="p-3.5 text-center font-mono font-bold text-white">{item.quantity}</td>
-                      <td className="p-3.5"><Badge status={item.status} /></td>
-                      <td className="p-3.5 text-right">
-                        <div className="flex justify-end gap-1">
-                          <Link to={`/items/${item.id}`}>
-                            <button className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Detalhes"><Eye className="w-3.5 h-3.5" /></button>
+                      <td className="px-4 py-3.5">{catName}</td>
+                      <td className="px-4 py-3.5">{locName}</td>
+                      <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">
+                        {item.quantity.toLocaleString("pt-BR")}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge status={item.status} />
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Link
+                            to={`/items/${item.id}`}
+                            title="Detalhes"
+                            aria-label={`Detalhes de ${item.name}`}
+                            className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
                           </Link>
-                          {canEditItems && <button onClick={() => handleOpenEdit(item)} className="p-1.5 bg-dark-700 hover:bg-dark-600 rounded-lg text-gray-300 transition-colors" title="Editar"><Plus className="w-3.5 h-3.5 rotate-45 scale-75" /></button>}
-                          {canEditItems && <button onClick={() => handleDuplicate(item)} className="p-1.5 bg-primary-500/10 hover:bg-primary-500/20 rounded-lg text-primary-400 transition-colors" title="Duplicar"><Copy className="w-3.5 h-3.5" /></button>}
-                          {canDeleteItems && <button onClick={() => void requestDeleteItem(item)} className="p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-colors" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>}
+                          {canEditItems && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(item)}
+                              title="Editar"
+                              aria-label={`Editar ${item.name}`}
+                              className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canEditItems && (
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(item)}
+                              title="Duplicar"
+                              aria-label={`Duplicar ${item.name}`}
+                              className="w-8 h-8 inline-flex items-center justify-center bg-primary/10 hover:bg-primary/15 rounded-lg text-primary-text motion-fast"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canDeleteItems && (
+                            <button
+                              type="button"
+                              onClick={() => void requestDeleteItem(item)}
+                              title="Excluir"
+                              aria-label={`Excluir ${item.name}`}
+                              className="w-8 h-8 inline-flex items-center justify-center bg-danger/10 hover:bg-danger/15 rounded-lg text-danger motion-fast"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -928,13 +1117,17 @@ export const Items: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-gray-400">
-        <Button variant="outline" size="sm" disabled={pageCursors.length === 0 || loading} onClick={goToPreviousPage}>Página anterior</Button>
-        <span>Página {pageCursors.length + 1}</span>
-        <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={goToNextPage}>Próxima página</Button>
+      <div className="flex items-center justify-between text-xs text-ink-secondary">
+        <Button variant="outline" size="sm" disabled={pageCursors.length === 0 || loading} onClick={goToPreviousPage}>
+          Página anterior
+        </Button>
+        <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
+        <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={goToNextPage}>
+          Próxima página
+        </Button>
       </div>
 
       {canEditItems && (
@@ -942,24 +1135,23 @@ export const Items: React.FC = () => {
           type="button"
           onClick={handleOpenCreate}
           aria-label="Nova publicação"
-          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-xl shadow-primary-900/40 md:hidden"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg md:hidden motion-fast"
         >
           <Plus className="h-6 w-6" />
         </button>
       )}
 
-      {/* Modal de Formulário Completo com Validação */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => void handleRequestClose()}
         title={modalTitle}
         onConfirm={handleSave}
-        confirmText="Salvar Publicação"
+        confirmText="Salvar publicação"
         isLoading={isSaving}
       >
-        <div className="space-y-3.5">
+        <div className="space-y-4">
           <Input
-            label="Título da Publicação *"
+            label="Título da publicação *"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Ex: O que a Bíblia ensina?"
@@ -973,14 +1165,18 @@ export const Items: React.FC = () => {
             error={formErrors.code}
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select
               label="Categoria *"
               value={form.categoryId}
               onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
               error={formErrors.categoryId}
             >
-              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
             </Select>
 
             <Select
@@ -989,7 +1185,11 @@ export const Items: React.FC = () => {
               onChange={(e) => setForm({ ...form, locationId: e.target.value })}
               error={formErrors.locationId}
             >
-              {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
             </Select>
           </div>
 
@@ -1001,17 +1201,17 @@ export const Items: React.FC = () => {
               enterKeyHint="next"
               autoComplete="off"
               value={form.quantity}
-              onChange={(e) => setForm({ ...form, quantity: Math.max(0, parseInt(e.target.value) || 0) })}
+              onChange={(e) => setForm({ ...form, quantity: Math.max(0, parseInt(e.target.value, 10) || 0) })}
               error={formErrors.quantity}
             />
             <Input
-              label="Alerta Mínimo *"
+              label="Alerta mínimo *"
               type="number"
               inputMode="numeric"
               enterKeyHint="next"
               autoComplete="off"
               value={form.minQuantity}
-              onChange={(e) => setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value) || 0) })}
+              onChange={(e) => setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) })}
               error={formErrors.minQuantity}
             />
             <Input
@@ -1050,7 +1250,11 @@ export const Items: React.FC = () => {
               onChange={handleImageChange}
             />
             {(imagePreview || form.imageUrl) && (
-              <img src={imagePreview || form.imageUrl} alt="Pré-visualização da publicação" className="h-36 w-full rounded-xl object-cover" />
+              <img
+                src={imagePreview || form.imageUrl}
+                alt="Pré-visualização da publicação"
+                className="h-36 w-full rounded-xl object-cover border border-line"
+              />
             )}
           </div>
 

@@ -6,7 +6,7 @@ import { Logo } from "../components/Logo.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useDevice } from "../device/DeviceContext.js";
 import { logout } from "../services/auth.js";
-import { useConfirm, useToast } from "../components/UI.js";
+import { ThemeToggle, useConfirm, useToast } from "../components/UI.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import {
   LayoutDashboard,
@@ -65,7 +65,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       ? "Há alterações aguardando confirmação do servidor."
       : "Conectado; sem operações pendentes.";
 
-  // Ao crescer a janela até o layout desktop, o menu lateral deslizante deve fechar.
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
   }, [isDesktop]);
@@ -80,7 +79,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         if (document.activeElement !== target) return;
         target.scrollIntoView({
           block: "center",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         });
       }, 250);
     };
@@ -91,24 +90,23 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-      if (isBellOpen && !target.closest('.notification-container')) {
+      if (isBellOpen && !target.closest(".notification-container")) {
         setIsBellOpen(false);
       }
     };
 
     if (isBellOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     } else {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     }
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isBellOpen]);
 
   useEffect(() => {
-    // Firestore em tempo real (substitui o polling de 5 s da API antiga).
     setNotificationsLoading(true);
     setNotificationsError("");
     return coreStore.subscribeNotifications(
@@ -159,7 +157,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           const name = String(change.doc.data().displayName || "Uma pessoa");
           showToast(`${name} pediu acesso ao ItemHub`, "info", {
             label: "Revisar",
-            onClick: () => navigate("/admin/approvals")
+            onClick: () => navigate("/admin/approvals"),
           });
         });
       }
@@ -189,7 +187,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       return;
     }
 
-    // Verificar se existe algum modal visível para fechar antes de sair da página
     const hasOpenModal = document.querySelector(".fixed.inset-0.z-50") !== null;
     if (hasOpenModal) {
       window.dispatchEvent(new CustomEvent("close-active-modal"));
@@ -220,7 +217,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const handleLogout = async () => {
     try {
@@ -234,9 +231,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   const handleGlobalSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const query = globalSearch.trim();
-    if (!query) return;
-    navigate(`/items?q=${encodeURIComponent(query)}`);
+    const q = globalSearch.trim();
+    if (!q) return;
+    navigate(`/items?q=${encodeURIComponent(q)}`);
     setIsGlobalSearchOpen(false);
     setGlobalSearch("");
   };
@@ -251,7 +248,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     { label: "Relatórios", path: "/reports", icon: FileText },
   ];
 
-  // Atalhos da barra inferior (somente celular); o restante fica no menu "Mais".
   const mobileTabs = [
     { label: "Início", path: "/", icon: LayoutDashboard },
     { label: "Itens", path: "/items", icon: Package },
@@ -267,18 +263,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   const getBreadcrumb = () => {
     if (location.pathname === "/") return "Dashboard / Visão Geral";
-    if (location.pathname === "/items") return "Publicações / Gerenciador Geral";
-    if (location.pathname === "/categories") return "Categorias / Organização Teocrática";
+    if (location.pathname === "/items") return "Publicações / Acervo Geral";
+    if (location.pathname === "/categories") return "Categorias / Organização";
     if (location.pathname === "/locations") return "Estantes / Localização Física";
-    if (location.pathname === "/movements") return "Movimentações / Registro de Saídas";
+    if (location.pathname === "/movements") return "Movimentações / Livro de Registro";
     if (location.pathname === "/calculator") return "Calculadora / Auxiliar";
-    if (location.pathname === "/reports") return "Relatórios / Inventário PDF";
-    if (location.pathname === "/admin/logs") return "Administração / Registros do Sistema";
+    if (location.pathname === "/reports") return "Relatórios / Inventário & PDF";
+    if (location.pathname === "/admin/logs") return "Administração / Trilha de Auditoria";
     if (location.pathname === "/admin/users") return "Administração / Usuários e Permissões";
-    if (location.pathname === "/admin/approvals") return "Administração / Aprovação de acessos";
-    if (location.pathname === "/profile") return "Usuário / Perfil";
-    if (location.pathname === "/settings") return "Configurações / Opções";
-    return "ItemHub / Detalhes";
+    if (location.pathname === "/admin/approvals") return "Administração / Aprovação de Acessos";
+    if (location.pathname === "/profile") return "Conta / Perfil";
+    if (location.pathname === "/settings") return "Configurações / Preferências";
+    return "Publicações / Detalhes";
   };
 
   const handleMarkAllRead = async () => {
@@ -295,27 +291,32 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       description: "As notificações compartilhadas serão removidas para todos os usuários.",
       confirmText: "Limpar notificações",
       variant: "danger",
-      onConfirm: () => coreStore.clearNotifications()
+      onConfirm: () => coreStore.clearNotifications(),
     });
     if (accepted) showToast("Notificações removidas.", "success");
   };
 
+  const [sectionTitle, pageTitle] = getBreadcrumb().split(" / ");
+
   const SidebarContent = () => (
-    <div className="flex flex-col h-full bg-dark-800 border-r border-dark-700/80">
-      <div className="p-6 border-b border-dark-700 flex items-center gap-3">
-        <div className="w-11 h-11 rounded-lg bg-dark-700 flex items-center justify-center shadow-lg shadow-primary-500/20">
-          <Logo className="w-11 h-11" />
+    <div className="flex flex-col h-full bg-surface border-r border-line">
+      <div className="h-16 px-5 border-b border-line flex items-center gap-3 shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-surface-muted border border-line flex items-center justify-center shrink-0">
+          <Logo className="w-6 h-6" />
         </div>
-        <div>
-          <span className="font-extrabold text-xl tracking-wider text-white">ITEM</span>
-          <span className="font-extrabold text-xl tracking-wider text-primary-500">HUB</span>
+        <div className="leading-none">
+          <span className="font-display font-bold text-base tracking-tight text-ink">Item</span>
+          <span className="font-display font-bold text-base tracking-tight text-primary-text">Hub</span>
+          <span className="block text-[10px] font-medium text-ink-muted mt-0.5">Acervo &amp; Estoque</span>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-7">
+      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
         <div>
-          <span className="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Menu Geral</span>
-          <nav className="space-y-1">
+          <span className="px-3 text-[11px] font-semibold text-ink-muted uppercase tracking-wider block mb-2">
+            Menu Geral
+          </span>
+          <nav className="space-y-1" aria-label="Navegação lateral">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
@@ -324,10 +325,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                   key={item.path}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${isActive ? 'bg-primary-500/10 text-accent-blue border border-primary-500/20' : 'text-gray-400 hover:bg-dark-700 hover:text-white'}`}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium motion-fast ${
+                    isActive
+                      ? "bg-primary/10 text-primary-text font-semibold"
+                      : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                  }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-accent-blue' : 'text-gray-400'}`} />
-                  {item.label}
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
@@ -336,8 +341,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
         {(userRole === "ADMIN" || userRole === "SUPER_ADMIN") && (
           <div>
-            <span className="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Administração</span>
-            <nav className="space-y-1">
+            <span className="px-3 text-[11px] font-semibold text-ink-muted uppercase tracking-wider block mb-2">
+              Administração
+            </span>
+            <nav className="space-y-1" aria-label="Administração">
               {adminItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
@@ -346,12 +353,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                     key={item.path}
                     to={item.path}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${isActive ? 'bg-primary-500/10 text-accent-blue border border-primary-500/20' : 'text-gray-400 hover:bg-dark-700 hover:text-white'}`}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium motion-fast ${
+                      isActive
+                        ? "bg-primary/10 text-primary-text font-semibold"
+                        : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                    }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} />
+                    <span className="truncate">{item.label}</span>
                     {item.path === "/admin/approvals" && pendingApprovals > 0 && (
-                      <span className="ml-auto min-w-5 rounded-full bg-red-500 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
+                      <span className="ml-auto min-w-5 rounded-full bg-danger-solid px-1.5 py-0.5 text-center text-[10px] font-bold text-white tabular-nums">
                         {pendingApprovals > 99 ? "99+" : pendingApprovals}
                       </span>
                     )}
@@ -363,35 +374,52 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         )}
       </div>
 
-      <div className="p-4 border-t border-dark-700 bg-dark-900/30 flex flex-col gap-2">
-        <div className="flex items-center justify-between p-2 rounded-lg bg-dark-900/50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-dark-600 flex items-center justify-center text-primary-500 font-bold text-sm">
-              {userName[0]}
+      <div className="p-3 border-t border-line bg-surface-muted/40 flex flex-col gap-2 shrink-0">
+        <div className="flex items-center justify-between p-2 rounded-xl bg-surface border border-line">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary-text flex items-center justify-center font-display font-bold text-xs shrink-0">
+              {userName[0]?.toUpperCase()}
             </div>
-            <div className="flex flex-col">
-              <span className="text-xs font-semibold text-gray-200 block truncate max-w-[120px]">{userName}</span>
-              <span className="text-[10px] text-gray-500 block uppercase font-mono">{userRole}</span>
+            <div className="min-w-0">
+              <span className="text-xs font-semibold text-ink block truncate">{userName}</span>
+              <span className="text-[10px] text-ink-muted block uppercase tracking-wide">{userRole}</span>
             </div>
           </div>
-          <div className="flex items-center gap-0.5">
-            <Link to="/profile" className="p-1 text-gray-400 hover:text-white rounded"><User className="w-3.5 h-3.5" /></Link>
-            <Link to="/settings" className="p-1 text-gray-400 hover:text-white rounded"><SettingsIcon className="w-3.5 h-3.5" /></Link>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <Link
+              to="/profile"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg motion-fast"
+              title="Perfil"
+              aria-label="Perfil"
+            >
+              <User className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              to="/settings"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg motion-fast"
+              title="Configurações"
+              aria-label="Configurações"
+            >
+              <SettingsIcon className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
         <button
+          type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold rounded-lg transition-colors border border-red-500/10"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-danger/10 hover:bg-danger/15 text-danger text-xs font-medium rounded-xl motion-fast border border-danger/20"
         >
           <LogOut className="w-3.5 h-3.5" />
-          Sair do Sistema
+          Sair do sistema
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-dark-900 text-white font-sans">
+    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       {isDesktop && (
         <aside className="w-64 h-full shrink-0">
           <SidebarContent />
@@ -404,213 +432,237 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="fixed inset-0 z-50 flex overflow-hidden"
           >
             <div
-              className="fixed inset-0 bg-black/70"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
               onClick={() => setIsMobileMenuOpen(false)}
             />
             <motion.div
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="relative w-64 max-w-sm h-full"
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-64 max-w-[82vw] h-full shadow-ih-lg"
             >
               <SidebarContent />
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="absolute top-4 right-[-44px] p-2 bg-dark-800 text-white rounded-lg border border-dark-700 shadow-xl"
+                aria-label="Fechar menu"
+                className="absolute top-3 -right-12 w-10 h-10 flex items-center justify-center bg-surface text-ink rounded-xl border border-line shadow-ih-md"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col h-full min-w-0 bg-[#050812]">
-        <header className="h-16 border-b border-dark-700/80 bg-dark-800 px-4 sm:px-6 flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
+        <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             {isCompact && (
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="p-2 bg-dark-700 hover:bg-dark-600 rounded-lg text-white transition-colors"
+                className="w-10 h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink border border-line motion-fast shrink-0"
                 aria-label="Abrir menu"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-4 h-4" />
               </button>
             )}
 
-            {/* BOTÃO VOLTAR GLOBAL INTELIGENTE */}
             {location.pathname !== "/" && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.92 }}
+              <button
+                type="button"
                 onClick={handleSmartBack}
-                className="p-2.5 bg-dark-700/70 hover:bg-dark-700 text-gray-300 hover:text-white rounded-xl border border-dark-600/60 transition-all shadow-md flex items-center justify-center shrink-0"
+                className="w-9 h-9 bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink rounded-xl border border-line motion-fast flex items-center justify-center shrink-0"
                 title="Voltar para a tela anterior"
                 aria-label="Voltar"
               >
                 <ArrowLeft className="w-4 h-4" />
-              </motion.button>
+              </button>
             )}
 
-            <div className="flex flex-col">
-              <span className="text-xs text-gray-500 font-medium font-mono uppercase tracking-wider">{getBreadcrumb().split(" / ")[0]}</span>
-              <h2 className="text-sm font-semibold text-gray-200">{getBreadcrumb().split(" / ")[1] || "Plataforma"}</h2>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[11px] text-ink-muted font-medium truncate">{sectionTitle}</span>
+              <h2 className="font-display text-sm font-semibold text-ink truncate">
+                {pageTitle || "Plataforma"}
+              </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <span
               role="status"
               aria-live="polite"
               aria-label={syncStatusLabel}
               title={syncStatusLabel}
-              className={`inline-flex items-center gap-1.5 text-[10px] font-medium ${
-                syncStatus === "offline" ? "text-yellow-300" : syncStatus === "syncing" ? "text-blue-300" : "text-green-300"
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border ${
+                syncStatus === "offline"
+                  ? "bg-warning/10 text-warning border-warning/20"
+                  : syncStatus === "syncing"
+                    ? "bg-primary/10 text-primary-text border-primary/20"
+                    : "bg-success/10 text-success border-success/20"
               }`}
             >
-              {syncStatus === "offline"
-                ? <WifiOff className="h-4 w-4" aria-hidden="true" />
-                : syncStatus === "syncing"
-                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  : <Wifi className="h-4 w-4" aria-hidden="true" />}
-              <span className="hidden sm:inline">
+              {syncStatus === "offline" ? (
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : syncStatus === "syncing" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden md:inline">
                 {syncStatus === "offline" ? "Offline" : syncStatus === "syncing" ? "Sincronizando" : "Sincronizado"}
               </span>
             </span>
+
             <button
               type="button"
               onClick={() => setIsGlobalSearchOpen(true)}
-              className="p-2.5 bg-dark-700/50 hover:bg-dark-700 rounded-xl transition-all text-gray-300 hover:text-white border border-dark-600/50"
+              className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink border border-line inline-flex items-center gap-2"
               aria-label="Buscar itens"
               title="Buscar (Ctrl+K)"
             >
               <Search className="w-4 h-4" />
+              <kbd className="hidden lg:inline-block text-[10px] font-mono text-ink-muted bg-surface-muted px-1.5 py-0.5 rounded border border-line">
+                Ctrl K
+              </kbd>
             </button>
+
+            <ThemeToggle compact />
+
             <div className="relative notification-container">
               <button
+                type="button"
                 onClick={() => setIsBellOpen(!isBellOpen)}
-                className="p-2.5 bg-dark-700/50 hover:bg-dark-700 rounded-xl relative transition-all text-gray-300 hover:text-white border border-dark-600/50"
+                aria-label="Notificações"
+                aria-expanded={isBellOpen}
+                className="w-9 h-9 bg-surface hover:bg-surface-muted rounded-xl relative motion-fast text-ink-secondary hover:text-ink border border-line inline-flex items-center justify-center"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-solid ring-2 ring-surface" />
                 )}
               </button>
 
               <AnimatePresence>
                 {isBellOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-80 bg-dark-800 border border-dark-700 rounded-xl shadow-2xl z-50 overflow-hidden"
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.18 }}
+                    className="absolute right-0 mt-2.5 w-[calc(100vw-2rem)] max-w-80 bg-surface-elevated border border-line rounded-2xl shadow-ih-lg z-50 overflow-hidden"
                   >
-                  <div className="p-3 border-b border-dark-700 bg-dark-900/50 flex justify-between items-center">
-                    <span className="text-xs font-bold text-gray-200">Alertas Ativos ({unreadCount})</span>
-                    <div className="flex gap-2">
-                      {notifications.length > 0 && (
-                        <>
-                          <button onClick={handleMarkAllRead} className="text-[10px] text-primary-500 hover:underline">Marcar lidas</button>
-                          <button onClick={handleClearNotifications} className="text-[10px] text-red-500 hover:underline">Limpar tudo</button>
-                        </>
+                    <div className="px-4 py-3 border-b border-line bg-surface-muted/50 flex justify-between items-center">
+                      <span className="text-xs font-semibold text-ink">Notificações ({unreadCount})</span>
+                      <div className="flex gap-3">
+                        {notifications.length > 0 && (
+                          <>
+                            <button type="button" onClick={handleMarkAllRead} className="text-[11px] font-medium text-primary-text hover:underline">
+                              Marcar lidas
+                            </button>
+                            <button type="button" onClick={handleClearNotifications} className="text-[11px] font-medium text-danger hover:underline">
+                              Limpar
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-line">
+                      {notificationsLoading ? (
+                        <div className="space-y-3 p-4" aria-label="Carregando notificações">
+                          <div className="ih-skeleton h-3 w-2/3 rounded" />
+                          <div className="ih-skeleton h-3 w-full rounded" />
+                          <div className="ih-skeleton h-3 w-4/5 rounded" />
+                        </div>
+                      ) : notificationsError ? (
+                        <div className="p-4 text-center text-xs text-danger" role="alert">
+                          <p>{notificationsError}</p>
+                          <button
+                            type="button"
+                            className="mt-2 font-semibold underline"
+                            onClick={() => setNotificationsRetry((value) => value + 1)}
+                          >
+                            Tentar novamente
+                          </button>
+                        </div>
+                      ) : notifications.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-ink-muted">Nenhuma notificação no momento.</div>
+                      ) : (
+                        notifications.map((n) => {
+                          const isCritical = n.type === "CRITICAL";
+                          const isWarning = n.type === "WARNING";
+
+                          let bgColor = "bg-transparent";
+                          let titleColor = "text-ink";
+                          let textColor = "text-ink-secondary";
+
+                          if (!n.isRead) {
+                            if (isCritical) {
+                              bgColor = "bg-danger/5";
+                              titleColor = "text-danger";
+                            } else if (isWarning) {
+                              bgColor = "bg-warning/5";
+                              titleColor = "text-warning";
+                            } else {
+                              bgColor = "bg-primary/5";
+                            }
+                          }
+
+                          return (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => {
+                                if (n.audience === "ADMIN") {
+                                  navigate("/admin/approvals");
+                                  setIsBellOpen(false);
+                                }
+                              }}
+                              className={`block w-full p-3.5 text-left text-xs motion-fast ${bgColor} ${n.audience === "ADMIN" ? "hover:bg-surface-muted" : ""}`}
+                            >
+                              <p className={`font-semibold mb-0.5 ${titleColor}`}>{n.title}</p>
+                              <p className={`leading-relaxed text-xs ${textColor}`}>{n.message}</p>
+                              {n.audience === "ADMIN" && (
+                                <span className="mt-1.5 inline-block text-[11px] font-medium text-primary-text">
+                                  Revisar solicitações →
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
                       )}
                     </div>
-                  </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-dark-700/60">
-                    {notificationsLoading ? (
-                      <div className="space-y-3 p-4" aria-label="Carregando notificações">
-                        <div className="h-3 w-2/3 animate-pulse rounded bg-dark-700" />
-                        <div className="h-3 w-full animate-pulse rounded bg-dark-700" />
-                        <div className="h-3 w-4/5 animate-pulse rounded bg-dark-700" />
-                      </div>
-                    ) : notificationsError ? (
-                      <div className="p-4 text-center text-xs text-red-300" role="alert">
-                        <p>{notificationsError}</p>
-                        <button
-                          type="button"
-                          className="mt-2 font-semibold underline"
-                          onClick={() => setNotificationsRetry((value) => value + 1)}
-                        >
-                          Tentar novamente
-                        </button>
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-gray-500">Nenhuma notificação importante no momento.</div>
-                    ) : (
-                      notifications.map(n => {
-                        const isCritical = n.type === 'CRITICAL';
-                        const isWarning = n.type === 'WARNING';
-
-                        let bgColor = "bg-transparent";
-                        let textColor = "text-gray-400";
-                        let titleColor = "text-gray-200";
-
-                        if (!n.isRead) {
-                          if (isCritical) {
-                            bgColor = "bg-red-500/10";
-                            titleColor = "text-red-400";
-                            textColor = "text-red-300/70";
-                          } else if (isWarning) {
-                            bgColor = "bg-yellow-500/10";
-                            titleColor = "text-yellow-400";
-                            textColor = "text-yellow-300/70";
-                          } else {
-                            bgColor = "bg-primary-500/5";
-                            titleColor = "text-gray-100";
-                            textColor = "text-gray-300";
-                          }
-                        }
-
-                        return (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => {
-                              if (n.audience === "ADMIN") {
-                                navigate("/admin/approvals");
-                                setIsBellOpen(false);
-                              }
-                            }}
-                            className={`block w-full p-3 text-left text-xs transition-colors ${bgColor} ${n.audience === "ADMIN" ? "hover:bg-dark-700" : ""}`}
-                          >
-                            <p className={`font-bold mb-0.5 ${titleColor}`}>{n.title}</p>
-                            <p className={`leading-relaxed text-[11px] ${textColor}`}>{n.message}</p>
-                            {n.audience === "ADMIN" && <span className="mt-1 inline-block text-[10px] font-semibold text-primary-400">Revisar solicitações →</span>}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <div className="w-px h-6 bg-dark-700 hidden sm:block" />
+            <div className="w-px h-5 bg-line hidden sm:block mx-0.5" />
 
-            <div className="hidden sm:flex items-center gap-3">
+            <Link to="/profile" className="hidden sm:flex items-center gap-2.5 rounded-xl py-1 px-1.5 hover:bg-surface-muted motion-fast">
               <div className="text-right">
-                <span className="text-xs font-semibold text-gray-200 block leading-none mb-1">{userName}</span>
-                <span className="text-[10px] text-gray-500 font-mono tracking-wider">SESSÃO ATIVA</span>
+                <span className="text-xs font-semibold text-ink block leading-none mb-0.5">{userName}</span>
+                <span className="text-[10px] text-ink-muted font-medium tracking-wide">{userRole}</span>
               </div>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-600 to-accent-blue flex items-center justify-center text-white font-bold shadow-lg shadow-primary-500/10">
-                {userName[0]}
+              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-display font-bold text-xs">
+                {userName[0]?.toUpperCase()}
               </div>
-            </div>
+            </Link>
           </div>
         </header>
 
-        <main className={`flex-1 overflow-y-auto min-w-0 ${isMobile ? "p-4" : "p-6"}`}>
+        <main className={`flex-1 overflow-y-auto min-w-0 ${isMobile ? "p-4" : "p-6 lg:p-8"}`}>
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-7xl mx-auto"
           >
             {children}
@@ -623,9 +675,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[60] flex items-start justify-center bg-black/75 p-4 pt-[15vh]"
+              transition={{ duration: 0.15 }}
+              className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/60 backdrop-blur-[2px] p-4 pt-[15vh]"
               onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setIsGlobalSearchOpen(false);
+                if (event.target === event.currentTarget) setIsGlobalSearchOpen(false);
               }}
             >
               <motion.form
@@ -633,25 +686,34 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 aria-modal="true"
                 aria-label="Busca global de itens"
                 onSubmit={handleGlobalSearch}
-                initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                initial={{ opacity: 0, y: -10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-dark-600 bg-dark-800 p-3 shadow-2xl"
+                exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                transition={{ duration: 0.18 }}
+                className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 shadow-ih-lg"
               >
-                <Search className="ml-2 h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+                <Search className="ml-2 h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
                 <input
                   autoFocus
                   value={globalSearch}
                   onChange={(event) => setGlobalSearch(event.target.value)}
                   placeholder="Buscar publicações por nome..."
                   aria-label="Buscar publicações por nome"
-                  className="min-w-0 flex-1 bg-transparent px-1 py-3 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
                 />
-                <button type="submit" className="min-h-11 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-500">
+                <button
+                  type="submit"
+                  className="min-h-10 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover motion-fast"
+                >
                   Buscar
                 </button>
-                <button type="button" onClick={() => setIsGlobalSearchOpen(false)} className="min-h-11 min-w-11 rounded-xl text-gray-400 hover:bg-dark-700 hover:text-white" aria-label="Fechar busca">
-                  <X className="mx-auto h-4 w-4" />
+                <button
+                  type="button"
+                  onClick={() => setIsGlobalSearchOpen(false)}
+                  className="min-h-10 min-w-10 rounded-xl text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast inline-flex items-center justify-center"
+                  aria-label="Fechar busca"
+                >
+                  <X className="h-4 w-4" />
                 </button>
               </motion.form>
             </motion.div>
@@ -661,7 +723,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         {isMobile && (
           <nav
             aria-label="Navegação principal"
-            className="shrink-0 border-t border-dark-700/80 bg-dark-800 grid grid-cols-5"
+            className="shrink-0 border-t border-line bg-surface/95 backdrop-blur-md grid grid-cols-5"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             {mobileTabs.map((tab) => {
@@ -671,20 +733,22 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 <Link
                   key={tab.path}
                   to={tab.path}
-                  className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors ${isActive ? "text-accent-blue" : "text-gray-400 active:text-white"}`}
+                  className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium motion-fast ${
+                    isActive ? "text-primary-text" : "text-ink-muted active:text-ink"
+                  }`}
                 >
                   <Icon className="w-5 h-5" />
-                  {tab.label}
+                  <span>{tab.label}</span>
                 </Link>
               );
             })}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium text-gray-400 active:text-white transition-colors"
+              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-ink-muted active:text-ink motion-fast"
             >
               <Menu className="w-5 h-5" />
-              Mais
+              <span>Mais</span>
             </button>
           </nav>
         )}

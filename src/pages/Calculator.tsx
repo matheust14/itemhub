@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { coreStore, calculatorWrapper, CalcHistory } from "../services/api.js";
-import { Card, Button, useToast } from "../components/UI.js";
-import { Delete, Trash2, Clipboard } from "lucide-react";
+import { Card, Button, EmptyState, useToast } from "../components/UI.js";
+import { Delete, Trash2, Clipboard, Calculator as CalcIcon } from "lucide-react";
 import {
   appendCalculatorInput,
   backspaceCalculatorInput,
   evaluateExpression
 } from "../lib/calculatorExpression.js";
 
-type TabType = 'BASICA' | 'CIENTIFICA' | 'HISTORICO';
+type TabType = "BASICA" | "CIENTIFICA" | "HISTORICO";
 type ScientificOperation = "sqrt" | "sin" | "cos" | "tan" | "log" | "ln" | "exp" | "sqr";
 
 export const Calculator: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('BASICA');
+  const [activeTab, setActiveTab] = useState<TabType>("BASICA");
   const [display, setDisplay] = useState("0");
   const [equation, setEquation] = useState("");
   const [hasCalculated, setHasCalculated] = useState(false);
@@ -113,22 +113,26 @@ export const Calculator: React.FC = () => {
   };
 
   const tabs: { id: TabType; label: string }[] = [
-    { id: 'BASICA', label: "Aritmética Básica" },
-    { id: 'CIENTIFICA', label: "Fórmulas Científicas" },
-    { id: 'HISTORICO', label: "Histórico Local" },
+    { id: "BASICA", label: "Aritmética Básica" },
+    { id: "CIENTIFICA", label: "Fórmulas Científicas" },
+    { id: "HISTORICO", label: "Histórico Local" },
   ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-      {/* Abas e Menus de Operação */}
-      <Card className="lg:col-span-1 p-3 space-y-1 bg-dark-800/80 border border-dark-700/80">
-        <span className="text-[10px] font-mono tracking-widest uppercase text-gray-500 block px-3 mb-2 font-semibold">Motor Matemático</span>
-        {tabs.map(t => (
+      <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
+        <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
+          Motor Matemático
+        </span>
+        {tabs.map((t) => (
           <button
             key={t.id}
+            type="button"
             onClick={() => setActiveTab(t.id)}
-            className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
-              activeTab === t.id ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'text-gray-400 hover:bg-dark-700/60 hover:text-white'
+            className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
+              activeTab === t.id
+                ? "bg-primary text-white font-semibold shadow-ih-xs"
+                : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
             }`}
           >
             {t.label}
@@ -136,19 +140,18 @@ export const Calculator: React.FC = () => {
         ))}
       </Card>
 
-      {/* Painel Central / Teclado */}
-      <Card className="lg:col-span-3 space-y-4">
-        {(activeTab === 'BASICA' || activeTab === 'CIENTIFICA') && (
+      <Card className="lg:col-span-3 space-y-5">
+        {(activeTab === "BASICA" || activeTab === "CIENTIFICA") && (
           <div className="space-y-4">
-            {/* Display Grande */}
-            <div className="bg-dark-900 border border-dark-700/80 rounded-2xl p-5 text-right font-mono relative overflow-hidden shadow-inner">
-              <span className="text-xs text-gray-500 block h-4 truncate">{equation}</span>
-              <span className="text-3xl font-black text-white block mt-1 tracking-tight break-all">{display}</span>
+            <div className="bg-surface-muted border border-line rounded-2xl p-5 text-right font-mono relative overflow-hidden">
+              <span className="text-xs text-ink-muted block h-5 truncate">{equation}</span>
+              <span className="text-3xl sm:text-4xl font-bold text-ink block mt-1 tracking-tight tabular-nums break-all">
+                {display}
+              </span>
             </div>
 
-            {/* Funções Científicas */}
-            {activeTab === 'CIENTIFICA' && (
-              <div className="grid grid-cols-4 gap-2 bg-dark-900/40 p-2.5 rounded-2xl border border-dark-700/60">
+            {activeTab === "CIENTIFICA" && (
+              <div className="grid grid-cols-4 gap-2 bg-surface-muted/50 p-3 rounded-2xl border border-line">
                 <Button variant="accent" size="sm" onClick={() => runScientific("sqrt")}>&radic;</Button>
                 <Button variant="accent" size="sm" onClick={() => runScientific("sin")}>sin</Button>
                 <Button variant="accent" size="sm" onClick={() => runScientific("cos")}>cos</Button>
@@ -160,64 +163,107 @@ export const Calculator: React.FC = () => {
               </div>
             )}
 
-            {/* Teclado Numérico Principal */}
             <div className="grid grid-cols-4 gap-2.5">
-              <Button variant="danger" onClick={handleClear}>AC</Button>
-              <Button variant="secondary" onClick={handleBackspace}><Delete className="w-4 h-4" /></Button>
-              <Button variant="secondary" onClick={() => appendChar("%")}>%</Button>
-              <Button variant="secondary" className="text-accent-blue font-bold text-base" onClick={() => appendChar("÷")}>&divide;</Button>
+              <Button variant="danger" size="lg" onClick={handleClear}>AC</Button>
+              <Button variant="secondary" size="lg" onClick={handleBackspace} aria-label="Apagar">
+                <Delete className="w-4 h-4" />
+              </Button>
+              <Button variant="secondary" size="lg" onClick={() => appendChar("%")}>%</Button>
+              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("÷")}>
+                &divide;
+              </Button>
 
-              {["7", "8", "9"].map(n => <Button key={n} variant="secondary" className="bg-dark-700/60" onClick={() => appendChar(n)}>{n}</Button>)}
-              <Button variant="secondary" className="text-accent-blue font-bold text-base" onClick={() => appendChar("×")}>&times;</Button>
+              {["7", "8", "9"].map((n) => (
+                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                  {n}
+                </Button>
+              ))}
+              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("×")}>
+                &times;
+              </Button>
 
-              {["4", "5", "6"].map(n => <Button key={n} variant="secondary" className="bg-dark-700/60" onClick={() => appendChar(n)}>{n}</Button>)}
-              <Button variant="secondary" className="text-accent-blue font-bold text-base" onClick={() => appendChar("-")}>-</Button>
+              {["4", "5", "6"].map((n) => (
+                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                  {n}
+                </Button>
+              ))}
+              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("-")}>
+                −
+              </Button>
 
-              {["1", "2", "3"].map(n => <Button key={n} variant="secondary" className="bg-dark-700/60" onClick={() => appendChar(n)}>{n}</Button>)}
-              <Button variant="secondary" className="text-accent-blue font-bold text-base" onClick={() => appendChar("+")}>+</Button>
+              {["1", "2", "3"].map((n) => (
+                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                  {n}
+                </Button>
+              ))}
+              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("+")}>
+                +
+              </Button>
 
-              <Button variant="secondary" className="col-span-2 bg-dark-700/60" onClick={() => appendChar("0")}>0</Button>
-              <Button variant="secondary" className="bg-dark-700/60" onClick={() => appendChar(".")}>.</Button>
-              <Button variant="primary" className="text-base font-bold" onClick={calculateStandard}>=</Button>
+              <Button variant="outline" size="lg" className="col-span-2 font-semibold text-base tabular-nums" onClick={() => appendChar("0")}>
+                0
+              </Button>
+              <Button variant="outline" size="lg" className="font-semibold text-base" onClick={() => appendChar(".")}>
+                .
+              </Button>
+              <Button variant="primary" size="lg" className="text-base font-bold" onClick={calculateStandard}>
+                =
+              </Button>
             </div>
           </div>
         )}
 
-        {/* Tab Histórico Visual */}
-        {activeTab === 'HISTORICO' && (
-          <div className="space-y-3 text-xs">
+        {activeTab === "HISTORICO" && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="font-bold text-gray-200">Histórico de Cálculos Recentes</h3>
-              <button
-                onClick={async () => {
-                  try {
-                    await coreStore.clearCalcHistory();
-                    showToast("Histórico limpo.", "info");
-                  } catch (error) {
-                    console.error("Não foi possível limpar o histórico da calculadora:", error);
-                    showToast("Não foi possível limpar o histórico.", "error");
-                  }
-                }}
-                className="text-[10px] text-red-400 hover:underline flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" /> Limpar tudo
-              </button>
+              <h3 className="font-display font-semibold text-sm text-ink">Histórico de cálculos recentes</h3>
+              {history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await coreStore.clearCalcHistory();
+                      showToast("Histórico limpo.", "info");
+                    } catch (error) {
+                      console.error("Não foi possível limpar o histórico da calculadora:", error);
+                      showToast("Não foi possível limpar o histórico.", "error");
+                    }
+                  }}
+                  className="text-xs text-danger hover:underline inline-flex items-center gap-1.5 font-medium"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Limpar tudo
+                </button>
+              )}
             </div>
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
+
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {history.length === 0 ? (
-                <p className="p-8 text-center text-gray-500 italic border border-dashed border-dark-700 rounded-xl">
-                  Nenhum cálculo efetuado nesta sessão.
-                </p>
+                <EmptyState
+                  icon={<CalcIcon className="w-5 h-5" />}
+                  title="Nenhum cálculo registrado"
+                  description="Os resultados calculados aparecerão aqui para cópia rápida."
+                />
               ) : (
-                history.map(h => (
-                  <div key={h.id} className="p-3 bg-dark-900/60 rounded-xl border border-dark-700 flex justify-between items-center">
-                    <div>
-                      <span className="text-[10px] text-gray-500 block uppercase font-mono">{h.operation}</span>
-                      <span className="text-gray-300 font-medium block mt-0.5">{h.inputs}</span>
+                history.map((h) => (
+                  <div
+                    key={h.id}
+                    className="p-3.5 bg-surface-muted/50 rounded-xl border border-line flex justify-between items-center gap-3"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[11px] text-ink-muted block uppercase tracking-wide">{h.operation}</span>
+                      <span className="text-ink-secondary font-medium text-xs block mt-0.5 truncate">{h.inputs}</span>
                     </div>
-                    <div className="text-right flex items-center gap-3">
-                      <span className="font-mono text-accent-blue font-bold text-sm">{h.result}</span>
-                      <button onClick={() => copyToClipboard(h.result)} className="text-gray-500 hover:text-white p-1 transition-colors" title="Copiar"><Clipboard className="w-3.5 h-3.5" /></button>
+                    <div className="text-right flex items-center gap-2.5 shrink-0">
+                      <span className="font-mono text-primary-text font-bold text-sm tabular-nums">{h.result}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(h.result)}
+                        aria-label={`Copiar ${h.result}`}
+                        title="Copiar"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                      >
+                        <Clipboard className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))

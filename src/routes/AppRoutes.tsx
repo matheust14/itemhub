@@ -27,7 +27,7 @@ const AdminUsers = lazy(() => import("../pages/AdminUsers.js").then((module) => 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, approved, status } = useAuth();
   if (loading) {
-    return <div className="min-h-screen bg-[#050812] p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
+    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -42,7 +42,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, role, loading, approved, status } = useAuth();
   if (loading) {
-    return <div className="min-h-screen bg-[#050812] p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
+    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
   }
   if (!user) return <Navigate to="/login" replace />;
   if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
@@ -56,7 +56,7 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="min-h-screen bg-[#050812] p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
+    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
   }
   return user ? <Navigate to="/" replace /> : <>{children}</>;
 };
@@ -64,7 +64,7 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const AuthStatusRoute: React.FC<{ children: React.ReactNode; screen: "pending" | "verify" | "denied" }> = ({ children, screen }) => {
   const { user, loading, approved, status } = useAuth();
   if (loading) {
-    return <div className="min-h-screen bg-[#050812] p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
+    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
   }
   if (!user) return <Navigate to="/login" replace />;
   if (approved) return <Navigate to="/" replace />;
@@ -83,17 +83,17 @@ const AuthStatusRoute: React.FC<{ children: React.ReactNode; screen: "pending" |
 };
 
 const RouteSkeleton: React.FC = () => (
-  <div className="min-h-screen bg-[#050812] p-4 sm:p-6">
-    <div className="mx-auto max-w-7xl space-y-5">
+  <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-7xl space-y-6">
       <div className="space-y-2">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="aspect-square rounded-2xl" />)}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-36 rounded-2xl" />)}
       </div>
       <Skeleton className="h-16 w-full rounded-2xl" />
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-14 w-full rounded-xl" />)}
       </div>
     </div>

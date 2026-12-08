@@ -1,9 +1,24 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Item, StockMovement } from "../services/api.js";
-import { Card, Skeleton, MetricSquareCard } from "../components/UI.js";
-import { Package, CheckCircle, AlertTriangle, XCircle, TrendingUp, Layers, ArrowUpRight, Tags, MapPin, History, FileText, RefreshCw } from "lucide-react";
+import { Card, Skeleton, MetricSquareCard, Button, EmptyState } from "../components/UI.js";
+import {
+  Package,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  TrendingUp,
+  Layers,
+  ArrowUpRight,
+  Tags,
+  MapPin,
+  History,
+  FileText,
+  RefreshCw
+} from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
+import { useTheme } from "../contexts/ThemeContext.js";
+import { designTokens } from "../theme/tokens.js";
 import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "../services/items.js";
 import { useTaxonomy } from "../contexts/TaxonomyContext.js";
 import {
@@ -15,7 +30,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell
-} from 'recharts';
+} from "recharts";
 
 function formatRelativeTime(value: string): string {
   const timestamp = new Date(value).getTime();
@@ -31,6 +46,7 @@ function formatRelativeTime(value: string): string {
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const { resolvedTheme } = useTheme();
   const { categories, locations, loading: taxonomyLoading, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -41,11 +57,11 @@ export const Dashboard: React.FC = () => {
     disponivel: 0,
     estoqueBaixo: 0,
     indisponivel: 0,
-    totalStockQuantity: 0
+    totalStockQuantity: 0,
   });
   const [recentItems, setRecentItems] = useState<Item[]>([]);
   const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
-  const [chartData, setChartData] = useState<any[]>([]);
+  const [chartData, setChartData] = useState<Array<{ name: string; fullName: string; quantidade: number }>>([]);
 
   useEffect(() => {
     setLoading(true);
@@ -62,37 +78,47 @@ export const Dashboard: React.FC = () => {
     };
 
     const updateStats = () => {
-      getDashboardItemStats().then((stats) => {
-        setMetrics({
-          totalItems: stats.totalItems,
-          disponivel: stats.available,
-          estoqueBaixo: stats.lowStock,
-          indisponivel: stats.unavailable,
-          totalStockQuantity: stats.totalQuantity
-        });
-        markReady("stats");
-      }).catch((error: unknown) => handleError(
-        "estoque",
-        error instanceof Error ? error : new Error("Falha ao carregar os totais.")
-      ));
+      getDashboardItemStats()
+        .then((stats) => {
+          setMetrics({
+            totalItems: stats.totalItems,
+            disponivel: stats.available,
+            estoqueBaixo: stats.lowStock,
+            indisponivel: stats.unavailable,
+            totalStockQuantity: stats.totalQuantity,
+          });
+          markReady("stats");
+        })
+        .catch((error: unknown) =>
+          handleError(
+            "estoque",
+            error instanceof Error ? error : new Error("Falha ao carregar os totais.")
+          )
+        );
     };
     let statsTimer = 0;
     const scheduleStatsRefresh = () => {
       window.clearTimeout(statsTimer);
       statsTimer = window.setTimeout(updateStats, 300);
     };
-    const unsubscribeItems = subscribeRecentItems((items) => {
-      setRecentItems(items);
-      const data = items.map(item => ({
-        name: item.name.length > 12 ? item.name.substring(0, 10) + '...' : item.name,
-        fullName: item.name,
-        quantidade: item.quantity
-      })).sort((a, b) => b.quantidade - a.quantidade).slice(0, 7);
+    const unsubscribeItems = subscribeRecentItems(
+      (items) => {
+        setRecentItems(items);
+        const data = items
+          .map((item) => ({
+            name: item.name.length > 14 ? `${item.name.substring(0, 12)}…` : item.name,
+            fullName: item.name,
+            quantidade: item.quantity,
+          }))
+          .sort((a, b) => b.quantidade - a.quantidade)
+          .slice(0, 7);
 
-      setChartData(data);
-      markReady("items");
-      scheduleStatsRefresh();
-    }, (error) => handleError("publicações", error));
+        setChartData(data);
+        markReady("items");
+        scheduleStatsRefresh();
+      },
+      (error) => handleError("publicações", error)
+    );
     const unsubscribeMovements = subscribeRecentStockMovements(
       setRecentMovements,
       (error) => handleError("movimentações", error)
@@ -104,47 +130,62 @@ export const Dashboard: React.FC = () => {
     };
   }, [refreshKey]);
 
-  const handleCardClick = (status: string | 'TOTAL') => {
+  const handleCardClick = (status: string | "TOTAL") => {
     navigate(status === "TOTAL" ? "/items" : `/items?status=${encodeURIComponent(status)}`);
   };
 
-  const activity = useMemo(() => [
-    ...recentItems.map((item) => ({
-      id: `item-${item.id}`,
-      itemId: item.id,
-      itemName: item.name,
-      userName: item.updatedByName || item.createdByName || "Usuário desconhecido",
-      action: item.updatedAt && item.updatedAt !== item.createdAt ? "atualizou o item" : "cadastrou o item",
-      createdAt: item.updatedAt || item.createdAt
-    })),
-    ...recentMovements.map((movement) => ({
-      id: `movement-${movement.id}`,
-      itemId: movement.itemId,
-      itemName: movement.itemName || "item",
-      userName: movement.userName || "Usuário desconhecido",
-      action: movement.type === "ENTRADA" ? "registrou uma entrada" : movement.type === "SAIDA" ? "registrou uma saída" : "ajustou o estoque",
-      createdAt: movement.createdAt
-    }))
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8), [recentItems, recentMovements]);
+  const activity = useMemo(
+    () =>
+      [
+        ...recentItems.map((item) => ({
+          id: `item-${item.id}`,
+          itemId: item.id,
+          itemName: item.name,
+          userName: item.updatedByName || item.createdByName || "Usuário desconhecido",
+          action:
+            item.updatedAt && item.updatedAt !== item.createdAt
+              ? "atualizou o item"
+              : "cadastrou o item",
+          createdAt: item.updatedAt || item.createdAt,
+        })),
+        ...recentMovements.map((movement) => ({
+          id: `movement-${movement.id}`,
+          itemId: movement.itemId,
+          itemName: movement.itemName || "item",
+          userName: movement.userName || "Usuário desconhecido",
+          action:
+            movement.type === "ENTRADA"
+              ? "registrou uma entrada"
+              : movement.type === "SAIDA"
+                ? "registrou uma saída"
+                : "ajustou o estoque",
+          createdAt: movement.createdAt,
+        })),
+      ]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 8),
+    [recentItems, recentMovements]
+  );
 
-  const COLORS = ['#0066FF', '#00E0FF', '#34A853', '#FBBC05', '#EA4335', '#A855F7', '#EC4899'];
+  const chartTheme = designTokens.charts[resolvedTheme];
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
 
   if (loadError || taxonomyError) {
     return (
-      <Card className="p-6 text-center">
-        <p className="text-sm text-red-300">{loadError || taxonomyError}</p>
-        <button
-          type="button"
+      <Card className="p-8 text-center">
+        <p className="text-sm text-danger font-medium">{loadError || taxonomyError}</p>
+        <Button
+          variant="primary"
+          size="sm"
+          className="mt-4"
           onClick={() => {
             retryTaxonomy();
             setRefreshKey((current) => current + 1);
           }}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white"
         >
           <RefreshCw className="h-4 w-4" />
           Tentar novamente
-        </button>
+        </Button>
       </Card>
     );
   }
@@ -156,221 +197,282 @@ export const Dashboard: React.FC = () => {
 
   if (loading || taxonomyLoading) {
     return (
-      <div className="space-y-4">
-        <div className="flex flex-col gap-1">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-4 w-72" />
+      <div className="space-y-6" aria-label="Carregando painel">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-4 w-72 max-w-full" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <Skeleton className="h-10 w-36 rounded-xl" />
+          </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <Skeleton className="aspect-square w-full rounded-2xl" />
-          <Skeleton className="aspect-square w-full rounded-2xl" />
-          <Skeleton className="aspect-square w-full rounded-2xl" />
-          <Skeleton className="aspect-square w-full rounded-2xl" />
-          <Skeleton className="aspect-square w-full rounded-2xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-40 w-full rounded-2xl" />
+          ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Skeleton className="h-56 lg:col-span-2 w-full rounded-2xl" />
-          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-64 lg:col-span-2 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
+        <Skeleton className="h-60 w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Top Header Greeting */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-gray-100 flex items-center gap-2 tracking-tight">
-            Olá, <span className="text-primary-500">{userName}</span>! 👋
+          <h1 className="font-display text-2xl font-bold text-ink tracking-tight">
+            Olá, <span className="text-primary-text">{userName}</span>
           </h1>
-          <p className="text-[11px] text-gray-400">Visão geral da literatura teocrática e dos insumos do Salão do Reino.</p>
+          <p className="text-xs text-ink-secondary mt-1">
+            Visão geral da literatura teocrática e dos insumos do Salão do Reino.
+          </p>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setRefreshKey((current) => current + 1)} className="min-h-11 min-w-11 rounded-xl border border-dark-700 bg-dark-800 text-gray-300 hover:text-white" aria-label="Atualizar indicadores">
-            <RefreshCw className="mx-auto h-4 w-4" />
-          </button>
-          <Link to="/items" className="min-h-11 px-3 py-1.5 bg-primary-500/10 hover:bg-primary-500/20 text-accent-blue border border-primary-500/30 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
-            <span>Novo Lançamento</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => setRefreshKey((current) => current + 1)}
+            aria-label="Atualizar indicadores"
+            title="Atualizar indicadores"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Link
+            to="/items"
+            className="h-10 px-4 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-medium motion-fast inline-flex items-center gap-2 shadow-ih-xs"
+          >
+            <span>Gerenciar acervo</span>
+            <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
       </div>
 
-      {/* GRADE DE CARDS QUADRADOS PRINCIPAIS */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* Card Quadrado 1: Total Publicações */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <MetricSquareCard
           title="Publicações"
           value={metrics.totalItems}
-          badgeText="TOTAL"
+          badgeText="Total"
           badgeVariant="primary"
-          icon={<Package className="w-5 h-5" />}
+          icon={<Package className="w-4 h-4" />}
           subtitle="Títulos no acervo"
           progressPercent={100}
-          onClick={() => handleCardClick('TOTAL')}
+          onClick={() => handleCardClick("TOTAL")}
           trendText="100% catalogados"
-          footerActionText="Acervo &rarr;"
+          footerActionText="Acervo →"
         />
 
-        {/* Card Quadrado 2: Disponíveis */}
         <MetricSquareCard
           title="Disponíveis"
           value={metrics.disponivel}
-          badgeText="OK"
+          badgeText="Regular"
           badgeVariant="success"
-          icon={<CheckCircle className="w-5 h-5" />}
+          icon={<CheckCircle2 className="w-4 h-4" />}
           subtitle="Saldo regular"
           progressPercent={pctDisponivel}
-          onClick={() => handleCardClick('DISPONIVEL')}
+          onClick={() => handleCardClick("DISPONIVEL")}
           trendText={`${pctDisponivel}% do acervo`}
-          footerActionText="Detalhes &rarr;"
+          footerActionText="Detalhes →"
         />
 
-        {/* Card Quadrado 3: Estoque Baixo */}
         <MetricSquareCard
-          title="Estoque Baixo"
+          title="Estoque baixo"
           value={metrics.estoqueBaixo}
-          badgeText="ALERTA"
+          badgeText="Alerta"
           badgeVariant="warning"
-          icon={<AlertTriangle className="w-5 h-5" />}
+          icon={<AlertTriangle className="w-4 h-4" />}
           subtitle="Abaixo do mínimo"
           progressPercent={pctBaixo}
-          onClick={() => handleCardClick('ESTOQUE_BAIXO')}
-          trendText={`${pctBaixo}% crítico`}
-          footerActionText="Pedir &rarr;"
+          onClick={() => handleCardClick("ESTOQUE_BAIXO")}
+          trendText={`${pctBaixo}% em alerta`}
+          footerActionText="Ver itens →"
         />
 
-        {/* Card Quadrado 4: Indisponíveis */}
         <MetricSquareCard
           title="Esgotados"
           value={metrics.indisponivel}
-          badgeText="ZERADO"
+          badgeText="Zerado"
           badgeVariant="danger"
-          icon={<XCircle className="w-5 h-5" />}
+          icon={<XCircle className="w-4 h-4" />}
           subtitle="Sem exemplares"
           progressPercent={pctIndisponivel}
-          onClick={() => handleCardClick('INDISPONIVEL')}
+          onClick={() => handleCardClick("INDISPONIVEL")}
           trendText={`${pctIndisponivel}% zerados`}
-          footerActionText="Repor &rarr;"
+          footerActionText="Repor →"
         />
 
-        {/* Card Quadrado 5: Volume de Exemplares */}
-        <div className="col-span-2 sm:col-span-1">
+        <div className="sm:col-span-2 lg:col-span-1">
           <MetricSquareCard
             title="Exemplares"
             value={metrics.totalStockQuantity}
             unit="un"
-            badgeText="FÍSICO"
+            badgeText="Físico"
             badgeVariant="accent"
-            icon={<Layers className="w-5 h-5" />}
+            icon={<Layers className="w-4 h-4" />}
             subtitle="Volume no salão"
             progressPercent={Math.min(100, Math.round((metrics.totalStockQuantity / 1000) * 100))}
             trendText="Total de cópias"
-            footerActionText="Estantes &rarr;"
           />
         </div>
       </div>
 
-      {/* SEÇÃO CENTRAL: Gráfico Compacto + Grade de Atalhos Modulares */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
-        {/* Gráfico de Barras Compacto */}
-        <Card className="lg:col-span-2 flex flex-col justify-between p-4">
-          <div>
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="font-bold text-xs text-gray-200 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-accent-blue" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <Card className="lg:col-span-2 flex flex-col justify-between">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h3 className="font-display font-semibold text-sm text-ink flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary-text" />
                 Estoque dos itens atualizados recentemente
               </h3>
-              <span className="text-[9px] bg-dark-900 px-2 py-0.5 rounded-full text-gray-400 font-mono border border-dark-700">Ao Vivo</span>
+              <p className="text-xs text-ink-muted mt-0.5">Comparativo de volume físico dos títulos mais recentes</p>
             </div>
+            <span className="text-[11px] bg-surface-muted px-2.5 py-1 rounded-full text-ink-secondary font-medium border border-line">
+              Tempo real
+            </span>
+          </div>
 
-            <div className="w-full h-40 bg-dark-900/60 rounded-xl border border-dark-700/50 p-2">
+          <div className="w-full h-52 bg-surface-muted/40 rounded-xl border border-line p-3">
+            {chartData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-ink-muted">
+                Sem dados suficientes para exibir o gráfico.
+              </div>
+            ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: '#64748B', fontSize: 9 }}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: '#64748B', fontSize: 9 }}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
                   />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#08111F', border: '1px solid #1E293B', borderRadius: '10px', fontSize: '11px' }}
-                    itemStyle={{ color: '#00E0FF' }}
-                    cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
-                    formatter={(value: any) => [value, 'Exemplares']}
-                    labelFormatter={(_, props) => props[0]?.payload?.fullName || ''}
+                    contentStyle={{
+                      backgroundColor: chartTheme.tooltipBg,
+                      border: `1px solid ${chartTheme.tooltipBorder}`,
+                      borderRadius: "12px",
+                      fontSize: "12px",
+                      color: chartTheme.tooltipText,
+                      boxShadow: "var(--ih-shadow-md)",
+                    }}
+                    itemStyle={{ color: chartTheme.palette[0], fontWeight: 600 }}
+                    cursor={{ fill: chartTheme.cursorFill }}
+                    formatter={(value: any) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
+                    labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
                   />
-                  <Bar dataKey="quantidade" radius={[5, 5, 0, 0]}>
+                  <Bar dataKey="quantidade" radius={[6, 6, 0, 0]} maxBarSize={44}>
                     {chartData.map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={chartTheme.palette[index % chartTheme.palette.length]} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            )}
           </div>
         </Card>
 
-        {/* Atalhos Rápidos da Aplicação em Cards Proporcionais */}
-        <Card className="flex flex-col justify-between p-4 bg-dark-800/90">
-          <h3 className="font-bold text-xs text-gray-200 mb-2 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary-500" />
-            Acesso Rápido às Operações
-          </h3>
+        <Card className="flex flex-col justify-between">
+          <div>
+            <h3 className="font-display font-semibold text-sm text-ink flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary-text" />
+              Acesso rápido
+            </h3>
+            <p className="text-xs text-ink-muted mt-0.5 mb-4">Atalhos para as rotinas principais</p>
+          </div>
 
-          <div className="grid grid-cols-2 gap-2 my-auto">
-            <Link to="/categories" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-primary-500/40 rounded-xl text-center group transition-all">
-              <Tags className="w-4 h-4 text-primary-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">{categories.length} Categorias</span>
+          <div className="grid grid-cols-2 gap-3 my-auto">
+            <Link
+              to="/categories"
+              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            >
+              <Tags className="w-4 h-4 text-primary-text mb-2" />
+              <span className="text-sm font-semibold text-ink block tabular-nums">{categories.length}</span>
+              <span className="text-xs text-ink-secondary">Categorias</span>
             </Link>
 
-            <Link to="/locations" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-accent-blue/40 rounded-xl text-center group transition-all">
-              <MapPin className="w-4 h-4 text-accent-blue mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">{locations.length} Estantes</span>
+            <Link
+              to="/locations"
+              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            >
+              <MapPin className="w-4 h-4 text-accent mb-2" />
+              <span className="text-sm font-semibold text-ink block tabular-nums">{locations.length}</span>
+              <span className="text-xs text-ink-secondary">Estantes</span>
             </Link>
 
-            <Link to="/movements" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-green-500/40 rounded-xl text-center group transition-all">
-              <History className="w-4 h-4 text-green-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">Movimentações</span>
+            <Link
+              to="/movements"
+              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            >
+              <History className="w-4 h-4 text-success mb-2" />
+              <span className="text-sm font-semibold text-ink block">Movimentações</span>
+              <span className="text-xs text-ink-secondary">Entradas e saídas</span>
             </Link>
 
-            <Link to="/reports" className="p-2.5 bg-dark-900/60 hover:bg-dark-900 border border-dark-700 hover:border-yellow-500/40 rounded-xl text-center group transition-all">
-              <FileText className="w-4 h-4 text-yellow-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-bold text-gray-300 block">Relatórios PDF</span>
+            <Link
+              to="/reports"
+              className="p-3.5 bg-surface-muted/50 hover:bg-surface-muted border border-line hover:border-line-strong rounded-xl group motion-fast"
+            >
+              <FileText className="w-4 h-4 text-warning mb-2" />
+              <span className="text-sm font-semibold text-ink block">Relatórios PDF</span>
+              <span className="text-xs text-ink-secondary">Inventário &amp; CSV</span>
             </Link>
           </div>
         </Card>
       </div>
 
-      <Card className="p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-bold text-xs text-gray-200">Atividade recente</h3>
-          <Link to="/movements" className="text-[10px] text-primary-500 hover:underline font-semibold">Ver movimentações &rarr;</Link>
+      <Card>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h3 className="font-display font-semibold text-sm text-ink">Atividade recente</h3>
+            <p className="text-xs text-ink-muted mt-0.5">Últimos cadastros, edições e movimentações</p>
+          </div>
+          <Link to="/movements" className="text-xs text-primary-text hover:underline font-medium">
+            Ver movimentações →
+          </Link>
         </div>
-        <div className="space-y-2">
+
+        <div className="divide-y divide-line">
           {activity.length === 0 ? (
-            <p className="p-4 text-center text-xs italic text-gray-500">Nenhuma atividade registrada.</p>
-          ) : activity.map((entry) => (
-            <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl border border-dark-700/60 bg-dark-900/40 p-3">
-              <div className="min-w-0">
-                <p className="truncate text-xs text-gray-200">
-                  <span className="font-semibold">{entry.userName}</span> {entry.action} em{" "}
-                  <Link to={`/items/${entry.itemId}`} className="font-semibold text-primary-400 hover:underline">{entry.itemName}</Link>
-                </p>
-                <time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString("pt-BR")} className="text-[10px] text-gray-500">
-                  {formatRelativeTime(entry.createdAt)}
-                </time>
+            <EmptyState
+              icon={<History className="w-5 h-5" />}
+              title="Nenhuma atividade registrada"
+              description="As movimentações e cadastros recentes aparecerão aqui."
+            />
+          ) : (
+            activity.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-ink-secondary">
+                    <span className="font-semibold text-ink">{entry.userName}</span> {entry.action} em{" "}
+                    <Link to={`/items/${entry.itemId}`} className="font-semibold text-primary-text hover:underline">
+                      {entry.itemName}
+                    </Link>
+                  </p>
+                  <time
+                    dateTime={entry.createdAt}
+                    title={new Date(entry.createdAt).toLocaleString("pt-BR")}
+                    className="text-xs text-ink-muted"
+                  >
+                    {formatRelativeTime(entry.createdAt)}
+                  </time>
+                </div>
+                <History className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
               </div>
-              <History className="h-4 w-4 shrink-0 text-accent-blue" />
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </Card>
     </div>

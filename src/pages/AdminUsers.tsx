@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Card, Button, Input, Select, Skeleton, useConfirm, useToast } from "../components/UI.js";
+import { Card, Button, Input, Select, TableSkeleton, EmptyState, Skeleton, useConfirm, useToast } from "../components/UI.js";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { useDevice } from "../device/DeviceContext.js";
@@ -14,7 +14,7 @@ import {
   type UserStatusFilter
 } from "../services/adminUsers.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { RefreshCw, Shield, UserX } from "lucide-react";
+import { RefreshCw, Search, Shield, Users, UserX } from "lucide-react";
 
 type UserAction =
   | { type: "ROLE"; user: AdminUser; role: AppRole }
@@ -26,7 +26,7 @@ const ROLE_LABELS: Record<AppRole, string> = {
   USER: "Colaborador",
   MODERATOR: "Moderador",
   ADMIN: "Administrador",
-  SUPER_ADMIN: "Super admin"
+  SUPER_ADMIN: "Super admin",
 };
 const ROLE_OPTIONS: AppRole[] = ["VIEWER", "USER", "MODERATOR", "ADMIN", "SUPER_ADMIN"];
 const PAGE_SIZE = 20;
@@ -43,34 +43,46 @@ function actionCopy(action: UserAction): { title: string; description: React.Rea
   if (action.type === "ROLE") {
     return {
       title: "Alterar papel do usuário",
-      description: <>Usuário afetado: <strong className="text-white">{action.user.displayName}</strong> ({action.user.email}).<br />
-        Papel: <strong className="text-white">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.role]}</strong>.<br />
-        As permissões serão atualizadas imediatamente; a sessão será renovada ou encerrada para aplicar o novo papel.</>,
+      description: (
+        <>
+          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
+          Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.role]}</strong>.<br />
+          As permissões serão atualizadas imediatamente; a sessão será renovada ou encerrada para aplicar o novo papel.
+        </>
+      ),
       button: "Alterar papel",
-      danger: false
+      danger: false,
     };
   }
   if (action.type === "BLOCK") {
     return {
       title: action.blocked ? "Bloquear acesso" : "Desbloquear acesso",
-      description: <>Usuário afetado: <strong className="text-white">{action.user.displayName}</strong> ({action.user.email}).<br />
-        Papel: <strong className="text-white">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
-        Status: <strong className="text-white">{action.blocked ? "Ativo → Bloqueado" : "Bloqueado → Ativo"}</strong>.<br />
-        {action.blocked
-          ? "O acesso será bloqueado e as sessões existentes serão revogadas."
-          : "O acesso será liberado; o usuário poderá entrar novamente."}</>,
+      description: (
+        <>
+          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
+          Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
+          Status: <strong className="text-ink">{action.blocked ? "Ativo → Bloqueado" : "Bloqueado → Ativo"}</strong>.<br />
+          {action.blocked
+            ? "O acesso será bloqueado e as sessões existentes serão revogadas."
+            : "O acesso será liberado; o usuário poderá entrar novamente."}
+        </>
+      ),
       button: action.blocked ? "Bloquear usuário" : "Desbloquear usuário",
-      danger: action.blocked
+      danger: action.blocked,
     };
   }
   return {
     title: "Remover acesso do usuário",
-    description: <>Usuário afetado: <strong className="text-white">{action.user.displayName}</strong> ({action.user.email}).<br />
-      Papel: <strong className="text-white">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
-      Status: <strong className="text-white">{action.user.active ? "Ativo → Removido" : "Bloqueado → Removido"}</strong>.<br />
-      A conta será removida do Firebase Authentication, as sessões serão revogadas e a auditoria será mantida.</>,
+    description: (
+      <>
+        Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
+        Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
+        Status: <strong className="text-ink">{action.user.active ? "Ativo → Removido" : "Bloqueado → Removido"}</strong>.<br />
+        A conta será removida do Firebase Authentication, as sessões serão revogadas e a auditoria será mantida.
+      </>
+    ),
     button: "Remover acesso",
-    danger: true
+    danger: true,
   };
 }
 
@@ -92,23 +104,26 @@ export const AdminUsers: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
   useEffect(() => {
     setLoading(true);
     setLoadError("");
     if (selectedUid) {
       let active = true;
-      getAdminUser(selectedUid).then((entry) => {
-        if (!active) return;
-        setUsers(entry ? [entry] : []);
-        setLastVisible(null);
-        setHasMore(false);
-        setLoading(false);
-      }).catch((error) => {
-        if (!active) return;
-        console.error("Falha ao carregar o usuário vinculado à auditoria:", error);
-        setLoadError("Não foi possível carregar o usuário selecionado.");
-        setLoading(false);
-      });
+      getAdminUser(selectedUid)
+        .then((entry) => {
+          if (!active) return;
+          setUsers(entry ? [entry] : []);
+          setLastVisible(null);
+          setHasMore(false);
+          setLoading(false);
+        })
+        .catch((error) => {
+          if (!active) return;
+          console.error("Falha ao carregar o usuário vinculado à auditoria:", error);
+          setLoadError("Não foi possível carregar o usuário selecionado.");
+          setLoading(false);
+        });
       return () => {
         active = false;
       };
@@ -144,19 +159,24 @@ export const AdminUsers: React.FC = () => {
   const filteredUsers = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     if (!term) return users;
-    return users.filter((entry) =>
-      entry.uid.toLocaleLowerCase("pt-BR").includes(term)
-      || entry.displayName.toLocaleLowerCase("pt-BR").includes(term)
-      || entry.email.toLocaleLowerCase("pt-BR").includes(term)
+    return users.filter(
+      (entry) =>
+        entry.uid.toLocaleLowerCase("pt-BR").includes(term)
+        || entry.displayName.toLocaleLowerCase("pt-BR").includes(term)
+        || entry.email.toLocaleLowerCase("pt-BR").includes(term)
     );
   }, [search, users]);
 
-  const canManageRole = (entry: AdminUser) => entry.active && !entry.removed && (currentRole === "SUPER_ADMIN"
-    ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
-    : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid);
-  const canManageAccess = (entry: AdminUser) => currentRole === "SUPER_ADMIN"
-    ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
-    : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid;
+  const canManageRole = (entry: AdminUser) =>
+    entry.active
+    && !entry.removed
+    && (currentRole === "SUPER_ADMIN"
+      ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
+      : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid);
+  const canManageAccess = (entry: AdminUser) =>
+    currentRole === "SUPER_ADMIN"
+      ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
+      : !["ADMIN", "SUPER_ADMIN"].includes(entry.role) && entry.uid !== currentUser?.uid;
 
   const changePage = (direction: "next" | "previous") => {
     if (direction === "next" && lastVisible && hasMore) {
@@ -176,9 +196,12 @@ export const AdminUsers: React.FC = () => {
         showToast(`Papel de ${action.user.displayName} restaurado.`, "success");
       } else {
         await setUserBlocked(action.user.uid, !action.blocked);
-        showToast(action.blocked
-          ? `Acesso de ${action.user.displayName} liberado.`
-          : `Acesso de ${action.user.displayName} bloqueado.`, "success");
+        showToast(
+          action.blocked
+            ? `Acesso de ${action.user.displayName} liberado.`
+            : `Acesso de ${action.user.displayName} bloqueado.`,
+          "success"
+        );
       }
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Não foi possível desfazer a ação.", "error");
@@ -199,37 +222,40 @@ export const AdminUsers: React.FC = () => {
           await updateUserRole(action.user.uid, action.role);
           showToast("Papel do usuário atualizado.", "success", {
             label: "Desfazer",
-            onClick: () => undoAction(action)
+            onClick: () => undoAction(action),
           });
         } else if (action.type === "BLOCK") {
           await setUserBlocked(action.user.uid, action.blocked);
           showToast(action.blocked ? "Acesso do usuário bloqueado." : "Acesso do usuário liberado.", "success", {
             label: "Desfazer",
-            onClick: () => undoAction(action)
+            onClick: () => undoAction(action),
           });
         } else {
           await removeUserAccess(action.user.uid);
           showToast("Acesso do usuário removido. A auditoria foi preservada.", "success");
         }
-      }
+      },
     });
   };
 
   return (
-    <div className="space-y-4">
-      <Card className="space-y-4">
+    <div className="space-y-6">
+      <Card className="space-y-5">
         <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-lg font-bold text-gray-100">
-            <Shield className="h-5 w-5 text-primary-400" />
+          <h1 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
+            <Shield className="h-5 w-5 text-primary-text" />
             Usuários e permissões
           </h1>
-          <p className="text-xs text-gray-400">Gerencie os papéis de acesso. As alterações são registradas na auditoria.</p>
+          <p className="text-xs text-ink-secondary">
+            Gerencie os papéis de acesso. Todas as alterações são registradas na auditoria.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Input
             aria-label="Buscar usuário por nome ou e-mail"
             placeholder="Buscar por nome ou e-mail..."
+            icon={<Search className="w-4 h-4" />}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -243,7 +269,11 @@ export const AdminUsers: React.FC = () => {
             }}
           >
             <option value="ALL">Todos os papéis</option>
-            {ROLE_OPTIONS.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+            {ROLE_OPTIONS.map((role) => (
+              <option key={role} value={role}>
+                {ROLE_LABELS[role]}
+              </option>
+            ))}
           </Select>
           <Select
             aria-label="Filtrar por status"
@@ -261,22 +291,28 @@ export const AdminUsers: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-          </div>
+          isMobile ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <TableSkeleton rows={5} columns={6} />
+          )
         ) : loadError ? (
-          <div className="rounded-xl border border-red-500/30 p-6 text-center">
-            <p className="text-sm text-red-300">{loadError}</p>
+          <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
+            <p className="text-sm text-danger font-medium">{loadError}</p>
             <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
-              <RefreshCw className="mr-2 h-4 w-4" /> Tentar novamente
+              <RefreshCw className="h-4 w-4" /> Tentar novamente
             </Button>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-dark-700 p-8 text-center text-sm text-gray-500">
-            Nenhum usuário encontrado nesta página.
-          </p>
+          <EmptyState
+            icon={<Users className="w-5 h-5" />}
+            title="Nenhum usuário encontrado"
+            description="Ajuste os filtros aplicados ou navegue entre as páginas."
+          />
         ) : isMobile ? (
           <div className="space-y-3">
             {filteredUsers.map((entry) => (
@@ -293,53 +329,65 @@ export const AdminUsers: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-dark-700">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table className="w-full text-left text-xs">
-              <thead className="bg-dark-900/70 text-gray-400">
+              <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
                 <tr>
-                  <th className="p-3">Usuário</th>
-                  <th className="p-3">Papel</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Último acesso</th>
-                  <th className="p-3">Alterado por</th>
-                  <th className="p-3">Ações</th>
+                  <th className="px-4 py-3">Usuário</th>
+                  <th className="px-4 py-3">Papel</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Último acesso</th>
+                  <th className="px-4 py-3">Alterado por</th>
+                  <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dark-700/70">
+              <tbody className="divide-y divide-line">
                 {filteredUsers.map((entry) => (
-                  <tr key={entry.uid} className="text-gray-300">
-                    <td className="p-3">
+                  <tr key={entry.uid} className="text-ink-secondary hover:bg-surface-muted/40 motion-fast">
+                    <td className="px-4 py-3.5">
                       <UserIdentity entry={entry} />
                     </td>
-                    <td className="p-3">
+                    <td className="px-4 py-3.5">
                       {canManageRole(entry) && !entry.removed ? (
-                        <select
+                        <Select
                           aria-label={`Papel de ${entry.displayName}`}
-                          className="min-h-11 rounded-lg border border-dark-600 bg-dark-900 px-2 text-xs text-gray-100"
+                          className="min-w-[140px]"
                           value={entry.role}
-                          onChange={(event) => void executeAction({
-                            type: "ROLE",
-                            user: entry,
-                            role: event.target.value as AppRole
-                          })}
+                          onChange={(event) =>
+                            void executeAction({
+                              type: "ROLE",
+                              user: entry,
+                              role: event.target.value as AppRole,
+                            })
+                          }
                         >
-                          {ROLE_OPTIONS.filter((role) => currentRole === "SUPER_ADMIN"
-                            || !["ADMIN", "SUPER_ADMIN"].includes(role))
-                            .map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
-                        </select>
-                      ) : <RoleBadge role={entry.role} />}
+                          {ROLE_OPTIONS.filter(
+                            (role) => currentRole === "SUPER_ADMIN" || !["ADMIN", "SUPER_ADMIN"].includes(role)
+                          ).map((role) => (
+                            <option key={role} value={role}>
+                              {ROLE_LABELS[role]}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <RoleBadge role={entry.role} />
+                      )}
                     </td>
-                    <td className="p-3"><StatusBadge entry={entry} /></td>
-                    <td className="p-3">{lastAccess(entry.lastAccess)}</td>
-                    <td className="p-3">{entry.roleChangedByName || entry.blockedChangedByName || "—"}</td>
-                    <td className="p-3">
-                      <UserActions
-                        entry={entry}
-                        canManageAccess={canManageAccess(entry)}
-                        isSuperAdmin={currentRole === "SUPER_ADMIN"}
-                        onBlock={(blocked) => void executeAction({ type: "BLOCK", user: entry, blocked })}
-                        onRemove={() => void executeAction({ type: "REMOVE", user: entry })}
-                      />
+                    <td className="px-4 py-3.5">
+                      <StatusBadge entry={entry} />
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums">{lastAccess(entry.lastAccess)}</td>
+                    <td className="px-4 py-3.5">{entry.roleChangedByName || entry.blockedChangedByName || "—"}</td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex justify-end">
+                        <UserActions
+                          entry={entry}
+                          canManageAccess={canManageAccess(entry)}
+                          isSuperAdmin={currentRole === "SUPER_ADMIN"}
+                          onBlock={(blocked) => void executeAction({ type: "BLOCK", user: entry, blocked })}
+                          onRemove={() => void executeAction({ type: "REMOVE", user: entry })}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -348,11 +396,11 @@ export const AdminUsers: React.FC = () => {
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-dark-700 pt-3 text-xs text-gray-400">
+        <div className="flex items-center justify-between border-t border-line pt-4 text-xs text-ink-secondary">
           <Button variant="outline" size="sm" disabled={pageCursors.length === 0 || loading} onClick={() => changePage("previous")}>
             Página anterior
           </Button>
-          <span>Página {pageCursors.length + 1}</span>
+          <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
           <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={() => changePage("next")}>
             Próxima página
           </Button>
@@ -366,13 +414,17 @@ export const AdminUsers: React.FC = () => {
 
 function UserIdentity({ entry }: { entry: AdminUser }) {
   return (
-    <div className="flex min-w-48 items-center gap-2.5">
-      {entry.photoURL
-        ? <img src={entry.photoURL} alt="" className="h-9 w-9 rounded-full object-cover" loading="lazy" />
-        : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-dark-700 font-bold text-primary-300">{initials(entry.displayName)}</span>}
+    <div className="flex min-w-48 items-center gap-3">
+      {entry.photoURL ? (
+        <img src={entry.photoURL} alt="" className="h-9 w-9 rounded-full object-cover border border-line" loading="lazy" />
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
+          {initials(entry.displayName)}
+        </span>
+      )}
       <span className="min-w-0">
-        <strong className="block truncate text-gray-100">{entry.displayName}</strong>
-        <span className="block truncate text-[10px] text-gray-500">{entry.email}</span>
+        <strong className="block truncate text-sm font-semibold text-ink">{entry.displayName}</strong>
+        <span className="block truncate text-xs text-ink-muted">{entry.email}</span>
       </span>
     </div>
   );
@@ -380,20 +432,37 @@ function UserIdentity({ entry }: { entry: AdminUser }) {
 
 function RoleBadge({ role }: { role: AppRole }) {
   const styles: Record<AppRole, string> = {
-    VIEWER: "border-slate-500/30 bg-slate-500/10 text-slate-300",
-    USER: "border-blue-500/30 bg-blue-500/10 text-blue-300",
-    MODERATOR: "border-violet-500/30 bg-violet-500/10 text-violet-300",
-    ADMIN: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    SUPER_ADMIN: "border-rose-500/30 bg-rose-500/10 text-rose-300"
+    VIEWER: "border-line bg-surface-muted text-ink-secondary",
+    USER: "border-primary/20 bg-primary/10 text-primary-text",
+    MODERATOR: "border-accent/20 bg-accent/10 text-accent",
+    ADMIN: "border-warning/25 bg-warning/10 text-warning",
+    SUPER_ADMIN: "border-danger/25 bg-danger/10 text-danger",
   };
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold ${styles[role]}`}>{ROLE_LABELS[role]}</span>;
+  return (
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap ${styles[role]}`}>
+      {ROLE_LABELS[role]}
+    </span>
+  );
 }
 
 function StatusBadge({ entry }: { entry: AdminUser }) {
-  if (entry.removed) return <span className="rounded-full bg-gray-700 px-2.5 py-1 text-[10px] text-gray-300">Removido</span>;
-  return <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${entry.active ? "bg-green-500/10 text-green-300" : "bg-red-500/10 text-red-300"}`}>
-    {entry.active ? "Ativo" : "Bloqueado"}
-  </span>;
+  if (entry.removed) {
+    return (
+      <span className="inline-flex rounded-full border border-line bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+        Removido
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+        entry.active ? "border-success/20 bg-success/10 text-success" : "border-danger/20 bg-danger/10 text-danger"
+      }`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${entry.active ? "bg-success-solid" : "bg-danger-solid"}`} aria-hidden="true" />
+      {entry.active ? "Ativo" : "Bloqueado"}
+    </span>
+  );
 }
 
 function UserActions({
@@ -401,7 +470,7 @@ function UserActions({
   canManageAccess,
   isSuperAdmin,
   onBlock,
-  onRemove
+  onRemove,
 }: {
   entry: AdminUser;
   canManageAccess: boolean;
@@ -409,20 +478,19 @@ function UserActions({
   onBlock: (blocked: boolean) => void;
   onRemove: () => void;
 }) {
-  if (!canManageAccess || entry.removed) return <span className="text-gray-600">—</span>;
+  if (!canManageAccess || entry.removed) return <span className="text-ink-muted">—</span>;
   return (
     <div className="flex flex-wrap gap-1.5">
       <Button
         variant={entry.active ? "outline" : "secondary"}
-        size="xs"
-        className="min-h-11"
+        size="sm"
         onClick={() => onBlock(entry.active)}
       >
-        <UserX className="mr-1 h-3.5 w-3.5" />
+        <UserX className="h-3.5 w-3.5" />
         {entry.active ? "Bloquear" : "Liberar"}
       </Button>
       {isSuperAdmin && (
-        <Button variant="danger" size="xs" className="min-h-11" onClick={onRemove}>
+        <Button variant="danger" size="sm" onClick={onRemove}>
           Remover
         </Button>
       )}
@@ -437,7 +505,7 @@ function UserCard({
   isSuperAdmin,
   onRole,
   onBlock,
-  onRemove
+  onRemove,
 }: {
   entry: AdminUser;
   canManageRole: boolean;
@@ -448,20 +516,20 @@ function UserCard({
   onRemove: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-xl border border-dark-700 bg-dark-900/40 p-3">
+    <div className="space-y-3 rounded-2xl border border-line bg-surface-muted/40 p-4">
       <div className="flex items-start justify-between gap-2">
         <UserIdentity entry={entry} />
         <StatusBadge entry={entry} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <RoleBadge role={entry.role} />
-        <span className="text-[10px] text-gray-500">Acesso: {lastAccess(entry.lastAccess)}</span>
+        <span className="text-xs text-ink-muted tabular-nums">Acesso: {lastAccess(entry.lastAccess)}</span>
       </div>
       {entry.roleChangedByName && (
-        <p className="text-[10px] text-gray-500">Papel alterado por {entry.roleChangedByName}</p>
+        <p className="text-xs text-ink-muted">Papel alterado por {entry.roleChangedByName}</p>
       )}
       {!entry.roleChangedByName && entry.blockedChangedByName && (
-        <p className="text-[10px] text-gray-500">Acesso alterado por {entry.blockedChangedByName}</p>
+        <p className="text-xs text-ink-muted">Acesso alterado por {entry.blockedChangedByName}</p>
       )}
       {canManageRole && !entry.removed && (
         <Select
@@ -469,8 +537,11 @@ function UserCard({
           value={entry.role}
           onChange={(event) => onRole(event.target.value as AppRole)}
         >
-          {ROLE_OPTIONS.filter((role) => isSuperAdmin || !["ADMIN", "SUPER_ADMIN"].includes(role))
-            .map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+          {ROLE_OPTIONS.filter((role) => isSuperAdmin || !["ADMIN", "SUPER_ADMIN"].includes(role)).map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABELS[role]}
+            </option>
+          ))}
         </Select>
       )}
       <UserActions
