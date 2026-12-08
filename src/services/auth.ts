@@ -16,11 +16,11 @@ import { detectDevice } from "../device/DeviceContext.js";
 export function getAuthErrorMessage(error: unknown): string {
   const code = (error as { code?: string })?.code;
   const messages: Record<string, string> = {
-    "auth/email-already-in-use": "Este e-mail já possui uma conta.",
+    "auth/email-already-in-use": "Não foi possível criar uma conta com esses dados.",
     "auth/invalid-email": "Informe um endereço de e-mail válido.",
     "auth/invalid-credential": "E-mail ou senha incorretos.",
-    "auth/user-disabled": "Esta conta foi desativada.",
-    "auth/user-not-found": "Não encontramos uma conta com este e-mail.",
+    "auth/user-disabled": "Não foi possível entrar com essas credenciais.",
+    "auth/user-not-found": "E-mail ou senha incorretos.",
     "auth/wrong-password": "E-mail ou senha incorretos.",
     "auth/weak-password": "A senha deve ter pelo menos 6 caracteres.",
     "auth/too-many-requests": "Muitas tentativas. Aguarde um pouco e tente novamente.",
@@ -28,11 +28,10 @@ export function getAuthErrorMessage(error: unknown): string {
     "auth/popup-closed-by-user": "A janela de login do Google foi fechada antes da conclusão.",
     "auth/popup-blocked": "O navegador bloqueou a janela de login. Permita pop-ups para este site ou entre com e-mail e senha.",
     "auth/cancelled-popup-request": "O login foi cancelado. Tente novamente.",
-    "auth/account-exists-with-different-credential": "Este e-mail já está associado a outro método de login."
+    "auth/account-exists-with-different-credential": "Não foi possível entrar com esse método. Tente outra opção."
   };
 
   if (code && messages[code]) return messages[code];
-  if (error instanceof Error) return error.message;
   return "Não foi possível concluir a autenticação. Tente novamente.";
 }
 

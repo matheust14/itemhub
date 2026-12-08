@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import { getRedirectResult, onAuthStateChanged, type User } from "firebase/auth";
+import { getRedirectResult, onAuthStateChanged, signOut, type User } from "firebase/auth";
 import {
   doc,
   getDoc,
@@ -11,9 +11,20 @@ import { getUserClaims } from "../services/claims.js";
 import { requestAccess } from "../services/access.js";
 import { useToast } from "../components/UI.js";
 import { backendRequest } from "../services/backend.js";
+import { adminMfaAccessStatus } from "../services/mfa.js";
 import { isAppRole, normalizeRole } from "../permissions.js";
 
-export type AccessStatus = "CHECKING" | "ERROR" | "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED" | "REMOVED";
+export type AccessStatus =
+  | "CHECKING"
+  | "ERROR"
+  | "UNVERIFIED"
+  | "PENDING"
+  | "APPROVED"
+  | "MFA_SETUP_REQUIRED"
+  | "MFA_SIGN_IN_REQUIRED"
+  | "REJECTED"
+  | "BLOCKED"
+  | "REMOVED";
 
 interface AuthContextValue {
   user: User | null;
@@ -95,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     if (claims.approved) {
-      setStatus("APPROVED");
+      setStatus(await adminMfaAccessStatus(currentUser, normalizeRole(profile?.role || claims.role)));
       return;
     }
     setStatus("PENDING");
@@ -191,10 +202,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               );
             }
           } else {
-            setStatus("APPROVED");
-            void backendRequest("/api/login-event", { method: "POST" }).catch((error) => {
-              console.error("Não foi possível registrar o login na auditoria:", error);
-            });
+            const accessStatus = await adminMfaAccessStatus(
+              currentUser,
+              normalizeRole(profile?.role || claims.role)
+            );
+            setStatus(accessStatus);
+            if (accessStatus === "APPROVED") {
+              void backendRequest("/api/login-event", { method: "POST" }).catch((error) => {
+                console.error("Não foi possível registrar o login na auditoria:", error);
+              });
+            }
           }
 
           if (profileStatus !== "PENDING" && profileStatus !== "REJECTED" && profileStatus !== "BLOCKED"
@@ -264,7 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     observedApproved = true;
                     observedRole = freshClaims.role;
                     setRole(freshClaims.role);
-                    setStatus("APPROVED");
+                    setStatus(await adminMfaAccessStatus(currentUser, freshClaims.role));
                     showToast(
                       previousStatus === "BLOCKED" ? "Acesso liberado." : "Acesso aprovado. Boas-vindas ao ItemHub!",
                       "success"
@@ -273,7 +290,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   }
                 }
                 console.warn("O perfil foi aprovado, mas o token ainda não contém o claim approved.");
-              })().catch((error) => {
+              })().catch(async (error) => {
                 console.error("Não foi possível atualizar o token após aprovação:", error);
               }).finally(() => {
                 approvalRefreshInFlight = false;
@@ -295,16 +312,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     observedRole = freshClaims.role;
                     observedApproved = freshClaims.approved;
                     setRole(freshClaims.role);
-                    if (freshClaims.approved && profileData.status === "APPROVED") setStatus("APPROVED");
+                    if (freshClaims.approved && profileData.status === "APPROVED") {
+                      setStatus(await adminMfaAccessStatus(currentUser, freshClaims.role));
+                    }
                     showToast(`Permissões atualizadas para ${freshClaims.role}.`, "success");
                     return;
                   }
                 }
                 throw new Error("O token atualizado ainda não corresponde às permissões do perfil.");
-              })().catch((error) => {
+              })().catch(async (error) => {
                   if (!active || requestId !== claimsRequest) return;
                   console.warn("Não foi possível renovar o papel da sessão:", error);
                   setRole(normalizeRole(profileData.role));
+                  if (profileData.status === "APPROVED") {
+                    setStatus(await adminMfaAccessStatus(currentUser, normalizeRole(profileData.role)));
+                  }
                   showToast("O papel foi atualizado; algumas ações podem levar alguns instantes para sincronizar.", "warning");
                 }).finally(() => {
                   approvalRefreshInFlight = false;
@@ -339,6 +361,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubscribe();
     };
   }, [sessionVersion, showToast]);
+
+  useEffect(() => {
+    if (!user || status !== "APPROVED") return;
+    let timer: number;
+    const expireSession = () => {
+      void signOut(auth).then(() => {
+        showToast("Sua sessão foi encerrada após um período de inatividade.", "info");
+      }).catch((error) => {
+        console.error("Não foi possível encerrar a sessão inativa:", error);
+      });
+    };
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(expireSession, 30 * 60 * 1000);
+    };
+    const activityEvents: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart"];
+    activityEvents.forEach((event) => window.addEventListener(event, resetTimer, { passive: true }));
+    resetTimer();
+    return () => {
+      window.clearTimeout(timer);
+      activityEvents.forEach((event) => window.removeEventListener(event, resetTimer));
+    };
+  }, [user, status, showToast]);
 
   const approved = status === "APPROVED";
   const value = useMemo(() => ({

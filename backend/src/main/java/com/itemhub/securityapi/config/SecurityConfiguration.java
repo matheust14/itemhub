@@ -1,8 +1,10 @@
 package com.itemhub.securityapi.config;
 
 import com.itemhub.securityapi.security.CorrelationIdFilter;
+import com.itemhub.securityapi.security.AppCheckFilter;
 import com.itemhub.securityapi.security.FirebaseAuthenticationFilter;
 import com.itemhub.securityapi.security.HttpsEnforcementFilter;
+import com.itemhub.securityapi.security.RecentAuthenticationFilter;
 import com.itemhub.securityapi.security.RateLimitFilter;
 import com.itemhub.securityapi.security.RequestSizeLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,8 +33,10 @@ public class SecurityConfiguration {
             HttpSecurity http,
             HttpsEnforcementFilter httpsEnforcementFilter,
             CorrelationIdFilter correlationIdFilter,
+            AppCheckFilter appCheckFilter,
             FirebaseAuthenticationFilter firebaseAuthenticationFilter,
             RateLimitFilter rateLimitFilter,
+            RecentAuthenticationFilter recentAuthenticationFilter,
             RequestSizeLimitFilter requestSizeLimitFilter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -54,6 +58,8 @@ public class SecurityConfiguration {
                 .addFilterBefore(httpsEnforcementFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(firebaseAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(correlationIdFilter, FirebaseAuthenticationFilter.class)
+                .addFilterAfter(appCheckFilter, RateLimitFilter.class)
+                .addFilterAfter(recentAuthenticationFilter, FirebaseAuthenticationFilter.class)
                 .addFilterAfter(requestSizeLimitFilter, CorrelationIdFilter.class)
                 .addFilterAfter(rateLimitFilter, FirebaseAuthenticationFilter.class);
         return http.build();
@@ -72,6 +78,17 @@ public class SecurityConfiguration {
     @Bean
     FilterRegistrationBean<FirebaseAuthenticationFilter> disableFirebaseFilterRegistration(
             FirebaseAuthenticationFilter filter) {
+        return disabled(filter);
+    }
+
+    @Bean
+    FilterRegistrationBean<AppCheckFilter> disableAppCheckFilterRegistration(AppCheckFilter filter) {
+        return disabled(filter);
+    }
+
+    @Bean
+    FilterRegistrationBean<RecentAuthenticationFilter> disableRecentAuthenticationFilterRegistration(
+            RecentAuthenticationFilter filter) {
         return disabled(filter);
     }
 

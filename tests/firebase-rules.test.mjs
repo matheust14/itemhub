@@ -59,6 +59,9 @@ async function actor(uid, role = "USER", claims = {}, seedProfile = true) {
     approved: true,
     blocked: false,
     role,
+    firebase: ["ADMIN", "SUPER_ADMIN"].includes(role)
+      ? { sign_in_second_factor: "totp" }
+      : {},
     ...claims
   });
 }
@@ -105,6 +108,26 @@ test("approved roles can read inventory but all direct writes are denied", async
     await assertFails(setDoc(item, { ...itemFor(uid), quantidade: 7 }));
     await assertFails(deleteDoc(item));
   }
+});
+
+test("unauthenticated users are denied and admin TOTP enforcement is staged", async () => {
+  await seed("items", "mfa-protected-item", itemFor());
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const adminWithoutTotp = (await actor("admin-without-totp", "ADMIN", {
+    firebase: {}
+  })).firestore();
+
+  await assertFails(getDoc(doc(anonymous, "items", "mfa-protected-item")));
+  await assertSucceeds(getDoc(doc(adminWithoutTotp, "items", "mfa-protected-item")));
+  await seed("auditLogs", "mfa-audit", { action: "ROLE_CHANGE", entity: "User" });
+  await seed("system", "security-config", { requireAdminTotp: true });
+  await assertFails(getDoc(doc(adminWithoutTotp, "auditLogs", "mfa-audit")));
+  const adminWithTotp = (await actor("admin-with-totp", "ADMIN")).firestore();
+  await assertSucceeds(getDoc(doc(adminWithTotp, "auditLogs", "mfa-audit")));
+  await assertFails(setDoc(doc(adminWithoutTotp, "items", "extra-field"), {
+    ...itemFor("admin-without-totp"),
+    unexpectedField: "not allowed"
+  }));
 });
 
 test("unverified, blocked, and missing-profile users cannot read protected data", async () => {
@@ -226,6 +249,10 @@ test("notifications retain scoped reads while item image writes remain server-on
   await assertFails(getDoc(doc(user, "notifications", "admin-only")));
   await assertSucceeds(getDoc(doc(admin, "notifications", "admin-only")));
   await assertSucceeds(updateDoc(doc(user, "notifications", "shared"), { isRead: true }));
+  await assertFails(updateDoc(doc(user, "notifications", "shared"), {
+    isRead: true,
+    audience: "ADMIN"
+  }));
 
   const ownerStorage = (await actor("image-owner", "USER")).storage();
   const pendingStorage = environment.authenticatedContext("image-pending", {

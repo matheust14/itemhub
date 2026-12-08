@@ -34,6 +34,15 @@ service cloud.firestore {
         : 'VIEWER';
     }
 
+    function hasRequiredAdminSecondFactor() {
+      let currentRole = role();
+      let configPath = /databases/$(database)/documents/system/security-config;
+      return !exists(configPath)
+        || get(configPath).data.get('requireAdminTotp', false) != true
+        || !(currentRole in ['ADMIN', 'SUPER_ADMIN'])
+        || request.auth.token.get('firebase', {}).get('sign_in_second_factor', '') == 'totp';
+    }
+
     function canEdit() {
       return signedIn() && role() in ['USER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'];
     }
@@ -51,11 +60,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && role() in ['ADMIN', 'SUPER_ADMIN'];
+      return signedIn() && role() in ['ADMIN', 'SUPER_ADMIN'] && hasRequiredAdminSecondFactor();
     }
 
     function isSuperAdmin() {
-      return signedIn() && role() == 'SUPER_ADMIN';
+      return signedIn() && role() == 'SUPER_ADMIN' && hasRequiredAdminSecondFactor();
     }
 
     function canCreateAuditEvent(data) {

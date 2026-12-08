@@ -24,6 +24,7 @@ const Calculator = lazy(() => import("../pages/Calculator.js").then((module) => 
 const Profile = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Profile })));
 const Settings = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings })));
 const AdminUsers = lazy(() => import("../pages/AdminUsers.js").then((module) => ({ default: module.AdminUsers })));
+const AdminMfa = lazy(() => import("../pages/AdminMfa.js").then((module) => ({ default: module.AdminMfa })));
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, approved, status } = useAuth();
@@ -32,6 +33,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+  if (status === "MFA_SETUP_REQUIRED" || status === "MFA_SIGN_IN_REQUIRED") {
+    return <Navigate to="/security/mfa" replace />;
   }
   if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
   if (!approved) {
@@ -71,11 +75,26 @@ const PermissionDeniedPage: React.FC = () => {
 };
 
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, status } = useAuth();
   if (loading) {
     return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
   }
+  if (user && (status === "MFA_SETUP_REQUIRED" || status === "MFA_SIGN_IN_REQUIRED")) {
+    return <Navigate to="/security/mfa" replace />;
+  }
   return user ? <Navigate to="/" replace /> : <>{children}</>;
+};
+
+const AdminMfaRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading, status } = useAuth();
+  if (loading) {
+    return <div className="min-h-screen bg-canvas p-8"><Skeleton className="mx-auto mt-24 h-12 max-w-md" /></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (status !== "MFA_SETUP_REQUIRED" && status !== "MFA_SIGN_IN_REQUIRED") {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
 };
 
 const AuthStatusRoute: React.FC<{ children: React.ReactNode; screen: "pending" | "verify" | "denied" }> = ({ children, screen }) => {
@@ -130,6 +149,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/verify-email" element={<AuthStatusRoute screen="verify"><VerifyEmail /></AuthStatusRoute>} />
         <Route path="/pending" element={<AuthStatusRoute screen="pending"><PendingAccess /></AuthStatusRoute>} />
         <Route path="/access-denied" element={<AuthStatusRoute screen="denied"><AccessDenied /></AuthStatusRoute>} />
+        <Route path="/security/mfa" element={<AdminMfaRoute><AdminMfa /></AdminMfaRoute>} />
 
         {/* Rotas Protegidas de Negócio */}
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

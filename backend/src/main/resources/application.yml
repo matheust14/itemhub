@@ -26,6 +26,10 @@ app:
   cors:
     allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   force-https: ${APP_FORCE_HTTPS:false}
+  check:
+    mode: ${FIREBASE_APP_CHECK_MODE:monitor}
+  security:
+    require-admin-totp: ${FIREBASE_ADMIN_MFA_REQUIRED:false}
 
 management:
   endpoints:

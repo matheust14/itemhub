@@ -1,4 +1,5 @@
-import { auth } from "../firebase/config.js";
+import { getToken } from "firebase/app-check";
+import { appCheck, auth } from "../firebase/config.js";
 
 const configuredOrigin = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
 const JAVA_API_ONLY = [
@@ -32,6 +33,14 @@ export async function backendRequest<T>(
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("X-Correlation-Id", crypto.randomUUID());
+  if (appCheck) {
+    try {
+      const appCheckToken = await getToken(appCheck, false);
+      headers.set("X-Firebase-AppCheck", appCheckToken.token);
+    } catch (error) {
+      console.warn("Não foi possível obter o token do App Check; a API pode rejeitar a solicitação.", error);
+    }
+  }
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }

@@ -23,7 +23,7 @@ class FirebaseAuthenticationFilterTests {
     @Test
     void requestWithoutBearerTokenIsRejected() throws Exception {
         var filter = new FirebaseAuthenticationFilter(
-                mock(FirebaseClientProvider.class), mock(AuditService.class), mock(RateLimitFilter.class));
+                mock(FirebaseClientProvider.class), mock(AuditService.class), mock(RateLimitFilter.class), false);
         var request = new MockHttpServletRequest("GET", "/api/auth/me");
         var response = new MockHttpServletResponse();
 
@@ -44,7 +44,7 @@ class FirebaseAuthenticationFilterTests {
                 .thenThrow(new IllegalArgumentException("invalid token"));
 
         var filter = new FirebaseAuthenticationFilter(
-                provider, mock(AuditService.class), mock(RateLimitFilter.class));
+                provider, mock(AuditService.class), mock(RateLimitFilter.class), false);
         var request = new MockHttpServletRequest("GET", "/api/auth/me");
         request.addHeader("Authorization", "Bearer invalid");
         var response = new MockHttpServletResponse();

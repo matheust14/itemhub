@@ -9,6 +9,8 @@ import {
   registerWithEmail,
   requestPasswordReset
 } from "../services/auth.js";
+import { finishTotpSignIn, getTotpSignInResolver } from "../services/mfa.js";
+import type { MultiFactorResolver } from "firebase/auth";
 import { CheckCircle2 } from "lucide-react";
 
 const AuthShell: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
@@ -64,6 +66,8 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -75,6 +79,12 @@ export const Login: React.FC = () => {
       showToast("Login confirmado. Verificando seu acesso...", "info");
       navigate("/", { replace: true });
     } catch (authError) {
+      const resolver = getTotpSignInResolver(authError);
+      if (resolver) {
+        setMfaResolver(resolver);
+        setError("");
+        return;
+      }
       const message = getAuthErrorMessage(authError);
       setError(message);
       showToast(message, "error");
@@ -88,6 +98,24 @@ export const Login: React.FC = () => {
     void completeLogin(() => loginWithEmail(email, password));
   };
 
+  const handleMfaSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!mfaResolver) return;
+    setLoading(true);
+    setError("");
+    try {
+      await finishTotpSignIn(mfaResolver, mfaCode);
+      showToast("Segundo fator confirmado. Verificando seu acesso...", "info");
+      navigate("/", { replace: true });
+    } catch (authError) {
+      const message = getAuthErrorMessage(authError);
+      setError(message);
+      showToast(message, "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <AuthShell title="Entrar" subtitle="Gestão de Publicações & Literatura Teocrática">
       {error && (
@@ -95,7 +123,27 @@ export const Login: React.FC = () => {
           {error}
         </div>
       )}
-      <form onSubmit={handleLogin} className="space-y-4">
+      {mfaResolver ? (
+        <form onSubmit={handleMfaSignIn} className="space-y-4">
+          <p className="text-sm text-ink-secondary">
+            Digite o código atual do aplicativo autenticador para concluir o login.
+          </p>
+          <Input
+            label="Código de seis dígitos"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={mfaCode}
+            onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            required
+          />
+          <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading} disabled={mfaCode.length !== 6}>
+            Confirmar segundo fator
+          </Button>
+          <Button type="button" variant="secondary" className="w-full" disabled={loading} onClick={() => setMfaResolver(null)}>
+            Voltar ao login
+          </Button>
+        </form>
+      ) : <form onSubmit={handleLogin} className="space-y-4">
         <Input
           label="E-mail de acesso"
           type="email"
@@ -122,17 +170,17 @@ export const Login: React.FC = () => {
         <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading}>
           Entrar no sistema
         </Button>
-      </form>
+      </form>}
 
-      <div className="relative flex py-5 items-center">
+      {!mfaResolver && <div className="relative flex py-5 items-center">
         <div className="flex-grow border-t border-line" />
         <span className="flex-shrink mx-3 text-ink-muted text-[11px] uppercase tracking-wider font-medium">
           Ou conecte com
         </span>
         <div className="flex-grow border-t border-line" />
-      </div>
+      </div>}
 
-      <button
+      {!mfaResolver && <button
         type="button"
         onClick={() => void completeLogin(loginWithGoogle)}
         disabled={loading}
@@ -140,14 +188,14 @@ export const Login: React.FC = () => {
       >
         <GoogleMark />
         Continuar com o Google
-      </button>
+      </button>}
 
-      <p className="text-center text-xs text-ink-secondary mt-6 pt-5 border-t border-line">
+      {!mfaResolver && <p className="text-center text-xs text-ink-secondary mt-6 pt-5 border-t border-line">
         Não possui conta?{" "}
         <Link to="/register" className="text-primary-text hover:underline font-semibold">
           Criar conta
         </Link>
-      </p>
+      </p>}
     </AuthShell>
   );
 };

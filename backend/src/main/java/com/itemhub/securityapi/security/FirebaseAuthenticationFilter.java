@@ -36,11 +36,18 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
     private final FirebaseClientProvider firebase;
     private final AuditService audit;
     private final RateLimitFilter rateLimit;
+    private final boolean requireAdminTotp;
 
-    public FirebaseAuthenticationFilter(FirebaseClientProvider firebase, AuditService audit, RateLimitFilter rateLimit) {
+    public FirebaseAuthenticationFilter(
+            FirebaseClientProvider firebase,
+            AuditService audit,
+            RateLimitFilter rateLimit,
+            @org.springframework.beans.factory.annotation.Value("${app.security.require-admin-totp:false}")
+            boolean requireAdminTotp) {
         this.firebase = firebase;
         this.audit = audit;
         this.rateLimit = rateLimit;
+        this.requireAdminTotp = requireAdminTotp;
     }
 
     @Override
@@ -119,6 +126,13 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 
             Object roleClaim = data.getOrDefault("role", token.getClaims().get("role"));
             AppRole role = AppRole.from(roleClaim);
+            boolean totpAuthenticated = hasTotpSecondFactor(token);
+            if (AdminMfaPolicy.rejects(role, requireAdminTotp, totpAuthenticated)) {
+                recordAuthorizationFailure(request, token, data, status, "admin_mfa_required");
+                writeError(response, HttpStatus.FORBIDDEN, "admin_mfa_required",
+                        "Administradores precisam entrar com autenticação TOTP.");
+                return;
+            }
             FirebasePrincipal principal = new FirebasePrincipal(
                     token.getUid(),
                     token.getEmail() == null ? "" : token.getEmail(),
@@ -126,7 +140,9 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
                             ? name : token.getName() == null ? "" : token.getName(),
                     role,
                     status,
-                    approved);
+                    approved,
+                    numberValue(token.getClaims().get("auth_time")),
+                    totpAuthenticated);
             var authentication = new UsernamePasswordAuthenticationToken(
                     principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
             SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -147,6 +163,18 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 
     private String stringValue(Object value) {
         return value == null ? "" : value.toString().trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private boolean hasTotpSecondFactor(FirebaseToken token) {
+        Object firebaseClaim = token.getClaims().get("firebase");
+        if (!(firebaseClaim instanceof Map<?, ?> claims)) {
+            return false;
+        }
+        return "totp".equals(claims.get("sign_in_second_factor"));
+    }
+
+    private long numberValue(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
     }
 
     private void recordAuthorizationFailure(

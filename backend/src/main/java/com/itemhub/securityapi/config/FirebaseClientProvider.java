@@ -4,6 +4,7 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.storage.Bucket;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
+import com.google.firebase.appcheck.FirebaseAppCheck;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.cloud.FirestoreClient;
 import com.google.firebase.cloud.StorageClient;
@@ -36,6 +37,10 @@ public class FirebaseClientProvider {
 
     public FirebaseAuth auth() {
         return FirebaseAuth.getInstance(app());
+    }
+
+    public FirebaseAppCheck appCheck() {
+        return FirebaseAppCheck.getInstance(app());
     }
 
     public Firestore firestore() {
