@@ -1,7 +1,5 @@
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDocs,
   limit,
@@ -9,7 +7,6 @@ import {
   orderBy,
   query,
   startAfter,
-  serverTimestamp,
   Timestamp,
   where,
   writeBatch,
@@ -18,7 +15,6 @@ import {
   type QueryDocumentSnapshot,
   type Unsubscribe
 } from "firebase/firestore";
-import { calculatorWrapper } from "../lib/calculatorWrapper.js";
 import { auth, db } from "@/core/firebase";
 import { getUserClaims } from "./claims.js";
 import { parseAuditLog } from "./audit.js";
@@ -99,14 +95,6 @@ export interface StockMovement {
   user?: { id: string; name: string; email: string };
   unit?: string;
   minQuantity?: number;
-  createdAt: string;
-}
-
-export interface CalcHistory {
-  id: string;
-  operation: string;
-  inputs: string;
-  result: string;
   createdAt: string;
 }
 
@@ -213,7 +201,6 @@ class ItemHubStore {
   private categories: Category[] = [];
   private locations: Location[] = [];
   private movements: StockMovement[] = [];
-  private calcHistory: CalcHistory[] = [];
   private notifications: Notification[] = [];
   private auditLogs: AuditLog[] = [];
 
@@ -332,34 +319,6 @@ class ItemHubStore {
     );
   }
 
-  public subscribeCalcHistory(
-    onChange: (rows: CalcHistory[]) => void,
-    onError: (error: Error) => void
-  ): Unsubscribe {
-    const user = auth.currentUser;
-    if (!user) {
-      onChange([]);
-      return () => {};
-    }
-    return onSnapshot(
-      query(collection(db, "users", user.uid, "calculatorHistory"), orderBy("criadoEm", "desc"), limit(50)),
-      (snapshot) => {
-        this.calcHistory = snapshot.docs.map((entry) => {
-          const data = entry.data();
-          return {
-            id: entry.id,
-            operation: String(data.operation ?? ""),
-            inputs: String(data.inputs ?? ""),
-            result: String(data.result ?? ""),
-            createdAt: toIso(data.criadoEm)
-          };
-        });
-        onChange([...this.calcHistory]);
-      },
-      onError
-    );
-  }
-
   public async refreshAuditLogs() {
     const user = auth.currentUser;
     if (!user) return;
@@ -397,7 +356,6 @@ class ItemHubStore {
   public getCategories() { return this.categories; }
   public getLocations() { return this.locations; }
   public getMovements() { return this.movements; }
-  public getCalcHistory() { return this.calcHistory; }
   public getNotifications() { return this.notifications; }
   public getAuditLogs() { return this.auditLogs; }
 
@@ -577,41 +535,6 @@ class ItemHubStore {
     await this.removeTaxonomy("locations", id);
   }
 
-  // Calculadora (histórico por usuário: users/{uid}/calculatorHistory)
-  public async addCalcRow(operation: string, inputs: string, result: string) {
-    const user = requireUser();
-    const ref = await trackSyncOperation(() => addDoc(collection(db, "users", user.uid, "calculatorHistory"), {
-      operation: operation.slice(0, 80),
-      inputs: inputs.slice(0, 300),
-      result: result.slice(0, 120),
-      criadoEm: serverTimestamp()
-    }));
-    return {
-      id: ref.id,
-      operation: operation.slice(0, 80),
-      inputs: inputs.slice(0, 300),
-      result: result.slice(0, 120),
-      createdAt: new Date().toISOString()
-    } satisfies CalcHistory;
-  }
-
-  public async clearCalcHistory() {
-    const user = requireUser();
-    const history = collection(db, "users", user.uid, "calculatorHistory");
-    for (;;) {
-      const snapshot = await getDocs(query(history, limit(BATCH_LIMIT)));
-      if (snapshot.empty) break;
-      const batch = writeBatch(db);
-      snapshot.docs.forEach((entry) => batch.delete(entry.ref));
-      await trackSyncOperation(() => batch.commit());
-    }
-  }
-
-  public async deleteCalcRow(id: string) {
-    const user = requireUser();
-    await trackSyncOperation(() => deleteDoc(doc(db, "users", user.uid, "calculatorHistory", id)));
-  }
-
   // Notificações
   public async markAllNotificationsAsRead() {
     requireUser();
@@ -737,4 +660,3 @@ class ItemHubStore {
 }
 
 export const coreStore = new ItemHubStore();
-export { calculatorWrapper };

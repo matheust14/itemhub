@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { coreStore, calculatorWrapper, CalcHistory } from "../services/api.js";
-import { Card, Button, EmptyState, useToast } from "../components/UI.js";
+import { Card, Button, EmptyState, useToast } from "@/components/UI.js";
 import { Delete, Trash2, Clipboard, Calculator as CalcIcon } from "lucide-react";
 import {
   appendCalculatorInput,
   backspaceCalculatorInput,
   evaluateExpression
-} from "../lib/calculatorExpression.js";
+} from "../domain/calculatorExpression.js";
+import { calculatorWrapper } from "../domain/calculatorWrapper.js";
+import {
+  addCalcRow,
+  clearCalcHistory,
+  subscribeCalcHistory,
+  type CalcHistory
+} from "../services/calculatorHistory.js";
 
 type TabType = "BASICA" | "CIENTIFICA" | "HISTORICO";
 type ScientificOperation = "sqrt" | "sin" | "cos" | "tan" | "log" | "ln" | "exp" | "sqr";
@@ -20,7 +26,7 @@ export const Calculator: React.FC = () => {
   const { showToast } = useToast();
 
   useEffect(() => {
-    return coreStore.subscribeCalcHistory(setHistory, (error) => {
+    return subscribeCalcHistory(setHistory, (error) => {
       console.error("Falha ao acompanhar o histórico da calculadora:", error);
       showToast("Não foi possível carregar o histórico da calculadora.", "error");
     });
@@ -60,7 +66,7 @@ export const Calculator: React.FC = () => {
     setEquation(`${expression} =`);
     setHasCalculated(true);
     try {
-      await coreStore.addCalcRow("Aritmética Básica", expression, String(result));
+      await addCalcRow("Aritmética Básica", expression, String(result));
     } catch (error) {
       console.error("Não foi possível salvar o cálculo no histórico:", error);
       showToast("Cálculo realizado, mas não foi possível salvar no histórico.", "error");
@@ -95,7 +101,7 @@ export const Calculator: React.FC = () => {
     setEquation(`${label} =`);
     setHasCalculated(true);
     try {
-      await coreStore.addCalcRow(funcName.toUpperCase(), label, String(result));
+      await addCalcRow(funcName.toUpperCase(), label, String(result));
     } catch (error) {
       console.error("Não foi possível salvar o cálculo no histórico:", error);
       showToast("Cálculo realizado, mas não foi possível salvar no histórico.", "error");
@@ -222,7 +228,7 @@ export const Calculator: React.FC = () => {
                   type="button"
                   onClick={async () => {
                     try {
-                      await coreStore.clearCalcHistory();
+                      await clearCalcHistory();
                       showToast("Histórico limpo.", "info");
                     } catch (error) {
                       console.error("Não foi possível limpar o histórico da calculadora:", error);

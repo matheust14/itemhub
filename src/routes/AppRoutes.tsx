@@ -20,7 +20,7 @@ const CategoriesAndLocations = lazy(() => import("../pages/OperationalPages.js")
 const MovementsHistory = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.MovementsHistory })));
 const Reports = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.Reports })));
 const AdminLogs = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.AdminLogs })));
-const Calculator = lazy(() => import("../pages/Calculator.js").then((module) => ({ default: module.Calculator })));
+const Calculator = lazy(() => import("@/features/calculator").then((module) => ({ default: module.Calculator })));
 const Profile = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Profile })));
 const Settings = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings })));
 const AdminUsers = lazy(() => import("../pages/AdminUsers.js").then((module) => ({ default: module.AdminUsers })));
