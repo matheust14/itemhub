@@ -16,10 +16,10 @@ const AdminApprovals = lazy(() => import("@/features/users").then((module) => ({
 const Dashboard = lazy(() => import("@/features/dashboard").then((module) => ({ default: module.Dashboard })));
 const Items = lazy(() => import("@/features/items").then((module) => ({ default: module.Items })));
 const ItemDetails = lazy(() => import("@/features/items").then((module) => ({ default: module.ItemDetails })));
-const CategoriesAndLocations = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.CategoriesAndLocations })));
-const MovementsHistory = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.MovementsHistory })));
-const Reports = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.Reports })));
-const AdminLogs = lazy(() => import("../pages/OperationalPages.js").then((module) => ({ default: module.AdminLogs })));
+const CategoriesAndLocations = lazy(() => import("@/features/taxonomy").then((module) => ({ default: module.CategoriesAndLocations })));
+const MovementsHistory = lazy(() => import("@/features/items").then((module) => ({ default: module.MovementsHistory })));
+const Reports = lazy(() => import("@/features/reports").then((module) => ({ default: module.Reports })));
+const AdminLogs = lazy(() => import("@/features/audit").then((module) => ({ default: module.AdminLogs })));
 const Calculator = lazy(() => import("@/features/calculator").then((module) => ({ default: module.Calculator })));
 const Profile = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Profile })));
 const Settings = lazy(() => import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings })));
