@@ -307,7 +307,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         <div className="leading-none">
           <span className="font-display font-bold text-base tracking-tight text-ink">Item</span>
           <span className="font-display font-bold text-base tracking-tight text-primary-text">Hub</span>
-          <span className="block text-[10px] font-medium text-ink-muted mt-0.5">Acervo &amp; Estoque</span>
+          <span className="block text-[10px] font-medium text-ink-muted mt-0.5">Controle de Publicações</span>
         </div>
       </div>
 
