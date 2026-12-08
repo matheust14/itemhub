@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "lint": "eslint src tests api scripts functions eslint.config.js",
     "preview": "vite preview",
     "test:calculator": "node --test tests/calculator-expression.test.mjs",
+    "test:csp": "node --test tests/csp-report.test.mjs",
     "test:security:rules": "firebase emulators:exec --project demo-itemhub-rules --only firestore,storage \"node --test tests/firebase-rules.test.mjs\"",
     "admin:promote": "node scripts/set-admin.mjs",
     "data:backfill-approved": "node scripts/backfill-approved.mjs",
@@ -15,6 +17,8 @@
     "data:backfill-authors": "node scripts/backfill-authors.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "dompurify": "^3.4.18",
     "firebase": "^12.19.0",
     "firebase-admin": "^13.10.0",
@@ -28,14 +32,20 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^5.0.2",
     "@types/react": "^18.2.56",
     "@types/react-dom": "^18.2.19",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.18",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
     "postcss": "^8.4.35",
     "tailwindcss": "^3.4.1",
     "typescript": "^5.2.2",
+    "typescript-eslint": "^8.75.0",
     "vite": "^6.4.6"
   },
   "overrides": {

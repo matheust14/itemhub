@@ -1,0 +1,10 @@
+title = "ItemHub secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "No broad path or rule exclusions. Add only reviewed, exact false-positive fingerprints."
+paths = ["^$"]
+regexes = []
+commits = []
