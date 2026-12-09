@@ -105,7 +105,8 @@ taxonomy filters, sort, and view-mode controls to `ItemsFilters`; loading,
 error, empty, card/table result states to `ItemsListingResults`; and batch
 selection controls to `ItemsBulkActions`. Item-list preferences and code
 generation are in the feature utility module, while paginated subscriptions
-and loading/error state are coordinated by `useItemsListing`. Dashboard chart
+and loading/error state are coordinated by `useItemsListing`; touch/long-press
+selection and swipe quick actions are coordinated by `useItemsSelection`. Dashboard chart
 rendering is isolated in `DashboardDetailCharts`, separate from dashboard data
 loading and aggregation.
 Dashboard detail queries, loading, and error state are coordinated in
@@ -150,7 +151,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   649 | `src/features/items/pages/Items.tsx`                     |
+|   639 | `src/features/items/pages/Items.tsx`                     |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
 |   477 | `src/features/audit/pages/AdminLogs.tsx`                 |

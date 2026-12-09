@@ -1,5 +1,5 @@
 import { Plus, RefreshCw } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
@@ -17,6 +17,7 @@ import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
 import { useItemsListing } from "../hooks/useItemsListing.js";
+import { useItemsSelection } from "../hooks/useItemsSelection.js";
 import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
 import {
   generateDuplicateItemCode,
@@ -32,6 +33,20 @@ export const Items: React.FC = () => {
   const { confirm, dialog } = useConfirm();
   const { categories, locations, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
   const { isMobile } = useDevice();
+  const {
+    isSelectionMode,
+    setIsSelectionMode,
+    selectedItemIds,
+    setSelectedItemIds,
+    expandedQuickActionsItemId,
+    setExpandedQuickActionsItemId,
+    toggleItemSelection,
+    beginCardLongPress,
+    moveCardTouch,
+    endCardTouch,
+    cancelCardTouch,
+    handleCardClickCapture,
+  } = useItemsSelection(isMobile);
   const [searchParams] = useSearchParams();
   const [savedView] = useState(() => readItemsViewSettings(user?.uid));
   const [search, setSearch] = useState(() => searchParams.get("q") || savedView.search);
@@ -69,12 +84,6 @@ export const Items: React.FC = () => {
   const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
   const [quickActionItemId, setQuickActionItemId] = useState("");
   const [quickQuantities, setQuickQuantities] = useState<Record<string, number>>({});
-  const [expandedQuickActionsItemId, setExpandedQuickActionsItemId] = useState("");
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const longPressTimer = useRef<number | null>(null);
-  const longPressActivatedItemId = useRef<string | null>(null);
-  const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -107,7 +116,16 @@ export const Items: React.FC = () => {
   useEffect(() => {
     setSelectedItemIds([]);
     setIsSelectionMode(false);
-  }, [pageCursor, debouncedSearch, selectedCategory, selectedLocation, selectedStatus, refreshKey]);
+  }, [
+    pageCursor,
+    debouncedSearch,
+    selectedCategory,
+    selectedLocation,
+    selectedStatus,
+    refreshKey,
+    setIsSelectionMode,
+    setSelectedItemIds,
+  ]);
 
   useEffect(() => {
     const status = searchParams.get("status") || "";
@@ -390,75 +408,6 @@ export const Items: React.FC = () => {
       );
     } finally {
       setQuickActionItemId("");
-    }
-  };
-
-  const toggleItemSelection = (itemId: string) => {
-    setIsSelectionMode(true);
-    setSelectedItemIds((current) =>
-      current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]
-    );
-  };
-
-  const clearLongPress = () => {
-    if (longPressTimer.current !== null) {
-      window.clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-  };
-
-  const beginCardLongPress = (event: React.TouchEvent<HTMLDivElement>, itemId: string) => {
-    clearLongPress();
-    const target = event.target as HTMLElement;
-    if (target.closest("a, button, input, textarea, select")) return;
-    const touch = event.touches[0];
-    touchStartPosition.current = { x: touch.clientX, y: touch.clientY };
-    longPressTimer.current = window.setTimeout(() => {
-      longPressActivatedItemId.current = itemId;
-      toggleItemSelection(itemId);
-    }, 550);
-  };
-
-  const moveCardTouch = (event: React.TouchEvent<HTMLDivElement>, itemId: string) => {
-    const start = touchStartPosition.current;
-    const touch = event.touches[0];
-    if (!start) return;
-    const deltaX = touch.clientX - start.x;
-    const deltaY = touch.clientY - start.y;
-    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
-      clearLongPress();
-    }
-    if (isMobile && Math.abs(deltaX) > 70 && Math.abs(deltaY) < 50) {
-      setExpandedQuickActionsItemId(deltaX < 0 ? itemId : "");
-      touchStartPosition.current = null;
-    }
-  };
-
-  const endCardTouch = (itemId: string) => {
-    clearLongPress();
-    touchStartPosition.current = null;
-    window.setTimeout(() => {
-      if (longPressActivatedItemId.current === itemId) longPressActivatedItemId.current = null;
-    }, 700);
-  };
-
-  const cancelCardTouch = () => {
-    clearLongPress();
-    touchStartPosition.current = null;
-  };
-
-  const handleCardClickCapture = (event: React.MouseEvent<HTMLDivElement>, itemId: string) => {
-    if (longPressActivatedItemId.current === itemId) {
-      event.preventDefault();
-      event.stopPropagation();
-      longPressActivatedItemId.current = null;
-      return;
-    }
-    const target = event.target as HTMLElement;
-    if (isSelectionMode && !target.closest("button, input, textarea, select")) {
-      event.preventDefault();
-      event.stopPropagation();
-      toggleItemSelection(itemId);
     }
   };
 
