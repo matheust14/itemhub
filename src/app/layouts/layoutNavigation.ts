@@ -1,4 +1,5 @@
 import {
+  BarChart2,
   Calculator,
   FileText,
   History,
@@ -21,6 +22,7 @@ export const dashboardNavItems: DashboardNavItem[] = [
   { label: "Movimentações", path: "/movements", icon: History },
   { label: "Calculadora", path: "/calculator", icon: Calculator },
   { label: "Relatórios", path: "/reports", icon: FileText },
+  { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2 },
 ];
 
 export const dashboardAdminNavItems: DashboardAdminNavItem[] = [
@@ -42,6 +44,7 @@ export function getDashboardBreadcrumb(pathname: string): string {
   if (pathname === "/movements") return "Movimentações / Livro de Registro";
   if (pathname === "/calculator") return "Calculadora / Auxiliar";
   if (pathname === "/reports") return "Relatórios / Inventário & PDF";
+  if (pathname === "/inventory-analysis") return "Estoque / Análise Inteligente";
   if (pathname === "/admin/logs") return "Administração / Trilha de Auditoria";
   if (pathname === "/admin/users") return "Administração / Usuários e Permissões";
   if (pathname === "/admin/approvals") return "Administração / Aprovação de Acessos";

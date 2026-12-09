@@ -1,0 +1,236 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import test from "node:test";
+
+import handler from "../api/estoque/analise-ia.js";
+import { parseStockAnalysisResponse } from "../api/_lib/stock-analysis-validation.js";
+import { calculateStockIndicators } from "../api/_lib/stock-indicators.js";
+
+const PROJECT_ID = "inventory-analysis-test";
+
+function itemDocument(id, name, quantity, minimum, category = "Acervo") {
+  return {
+    name: `projects/${PROJECT_ID}/databases/(default)/documents/items/${id}`,
+    fields: {
+      nome: { stringValue: name },
+      code: { stringValue: id },
+      quantidade: { integerValue: String(quantity) },
+      quantidadeMinima: { integerValue: String(minimum) },
+      unidade: { stringValue: "un" },
+      status: { stringValue: "DISPONIVEL" },
+      categoria: { stringValue: category },
+      categoriaId: { stringValue: category.toLowerCase() },
+      criadoEm: { timestampValue: "2025-01-01T00:00:00.000Z" },
+    },
+  };
+}
+
+function createResponse() {
+  const headers = {};
+  return {
+    headers,
+    statusCode: 200,
+    setHeader(name, value) {
+      headers[name] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+}
+
+function createFixture() {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const kid = randomUUID();
+  const uid = `user-${randomUUID()}`;
+  const certificate = publicKey.export({ type: "spki", format: "pem" });
+  const now = Math.floor(Date.now() / 1_000);
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid })).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      iss: `https://securetoken.google.com/${PROJECT_ID}`,
+      aud: PROJECT_ID,
+      sub: uid,
+      iat: now,
+      exp: now + 3_600,
+      email_verified: true,
+      approved: true,
+      blocked: false,
+    })
+  ).toString("base64url");
+  const signedData = `${header}.${payload}`;
+  const signature = sign("RSA-SHA256", Buffer.from(signedData), privateKey).toString("base64url");
+  return { uid, token: `${signedData}.${signature}`, kid, certificate };
+}
+
+function makeRequest(method, token, body, ip = "198.51.100.91") {
+  return {
+    method,
+    headers: {
+      authorization: token ? `Bearer ${token}` : undefined,
+      "x-real-ip": ip,
+    },
+    body,
+  };
+}
+
+function aiResult(summary = "Há publicações que precisam de atenção.") {
+  return {
+    resumoGeral: summary,
+    nivelRisco: "alto",
+    alertasPrioritarios: [],
+    sugestoesReposicao: [],
+    padroesIdentificados: [],
+    riscos: [],
+    recomendacoes: ["Revisar as publicações esgotadas."],
+  };
+}
+
+test("calcula totais, situações, percentuais, criticidade e distribuição por categoria", () => {
+  const documents = [
+    itemDocument("out", "Esgotada", 0, 4, "História"),
+    itemDocument("alert", "Em alerta", 2, 5, "História"),
+    itemDocument("normal", "Normal", 8, 2, "Ciência"),
+  ];
+  const result = calculateStockIndicators(documents, new Map(), Date.parse("2026-01-01T00:00:00Z"));
+
+  assert.equal(result.indicadores.totalPublicacoes, 3);
+  assert.equal(result.indicadores.totalExemplares, 10);
+  assert.equal(result.indicadores.exemplaresDisponiveis, 10);
+  assert.deepEqual(
+    [result.indicadores.esgotadas, result.indicadores.emAlerta, result.indicadores.normal],
+    [1, 1, 1]
+  );
+  assert.deepEqual(
+    [result.indicadores.percentuais.esgotadas, result.indicadores.percentuais.emAlerta],
+    [33.3, 33.3]
+  );
+  assert.equal(result.top10Criticas[0].publicacao, "Esgotada");
+  assert.deepEqual(
+    result.indicadores.distribuicaoCategorias.find((entry) => entry.categoria === "História"),
+    {
+      categoria: "História",
+      publicacoes: 2,
+      exemplares: 2,
+    }
+  );
+  assert.equal(result.publicacoesCriticas.length, 2);
+});
+
+test("parses fenced JSON and rejects malformed model output", () => {
+  const parsed = parseStockAnalysisResponse(`\`\`\`json\n${JSON.stringify(aiResult())}\n\`\`\``);
+  assert.equal(parsed.nivelRisco, "alto");
+  assert.throws(() => parseStockAnalysisResponse("not json"), /invalid_ai_response/);
+  assert.throws(
+    () => parseStockAnalysisResponse(JSON.stringify({ ...aiResult(), unexpected: true })),
+    /invalid_ai_response/
+  );
+});
+
+test("authorizes the live profile, calculates the stock, retries invalid Gemini JSON and caches the result", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousProjectId = process.env.FIREBASE_PROJECT_ID;
+  const previousApiKey = process.env.GEMINI_API_KEY;
+  const previousModel = process.env.GEMINI_MODEL;
+  process.env.FIREBASE_PROJECT_ID = PROJECT_ID;
+  process.env.GEMINI_API_KEY = "test-key";
+  process.env.GEMINI_MODEL = "gemini-2.5-flash";
+  const fixture = createFixture();
+  const geminiBodies = [];
+  let geminiRequests = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    const urlString = String(url);
+    if (urlString.includes("securetoken@system.gserviceaccount.com")) {
+      return new Response(JSON.stringify({ [fixture.kid]: fixture.certificate }), {
+        status: 200,
+        headers: { "cache-control": "public, max-age=3600" },
+      });
+    }
+    if (urlString.includes(`/documents/users/${fixture.uid}`)) {
+      assert.equal(init.headers.Authorization, `Bearer ${fixture.token}`);
+      return Response.json({
+        fields: {
+          role: { stringValue: "VIEWER" },
+          status: { stringValue: "APPROVED" },
+          active: { booleanValue: true },
+          removido: { booleanValue: false },
+        },
+      });
+    }
+    if (urlString.includes("/documents/items")) {
+      return Response.json({
+        documents: [
+          itemDocument("out", "Publicação esgotada", 0, 4),
+          itemDocument("normal", "Publicação normal", 8, 2),
+        ],
+      });
+    }
+    if (urlString.includes("/documents/stockMovements")) return Response.json({ documents: [] });
+    if (urlString.includes("generativelanguage.googleapis.com")) {
+      geminiRequests += 1;
+      geminiBodies.push(JSON.parse(init.body));
+      const text = geminiRequests === 1 ? "resposta inválida" : JSON.stringify(aiResult());
+      return Response.json({
+        candidates: [{ content: { parts: [{ text }] } }],
+      });
+    }
+    throw new Error(`Unexpected request: ${urlString}`);
+  };
+
+  try {
+    const getResponse = createResponse();
+    await handler(makeRequest("GET", fixture.token), getResponse);
+    assert.equal(getResponse.statusCode, 200);
+    assert.equal(getResponse.body.indicadores.totalPublicacoes, 2);
+    assert.equal(getResponse.body.analiseIA, null);
+    assert.equal(geminiRequests, 0);
+
+    const postResponse = createResponse();
+    await handler(makeRequest("POST", fixture.token, {}), postResponse);
+    assert.equal(postResponse.statusCode, 200);
+    assert.equal(postResponse.body.analiseIA.resumoGeral, "Há publicações que precisam de atenção.");
+    assert.equal(geminiRequests, 2);
+    assert.match(geminiBodies[0].contents[0].parts[0].text, /Publicação esgotada/);
+    assert.doesNotMatch(geminiBodies[0].contents[0].parts[0].text, /projects\/|user-/);
+
+    const cachedResponse = createResponse();
+    await handler(makeRequest("POST", fixture.token, {}), cachedResponse);
+    assert.equal(cachedResponse.statusCode, 200);
+    assert.equal(cachedResponse.body.cache, true);
+    assert.equal(geminiRequests, 2);
+
+    for (let requestNumber = 0; requestNumber < 7; requestNumber += 1) {
+      const allowedResponse = createResponse();
+      await handler(makeRequest("GET", fixture.token), allowedResponse);
+      assert.equal(allowedResponse.statusCode, 200);
+    }
+    const limitedResponse = createResponse();
+    await handler(makeRequest("GET", fixture.token), limitedResponse);
+    assert.equal(limitedResponse.statusCode, 429);
+    assert.equal(limitedResponse.body.code, "rate_limited");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = previousProjectId;
+    if (previousApiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousApiKey;
+    if (previousModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = previousModel;
+  }
+});
+
+test("returns safe errors for missing authentication and unsupported methods", async () => {
+  const unauthenticated = createResponse();
+  await handler(makeRequest("GET", ""), unauthenticated);
+  assert.equal(unauthenticated.statusCode, 401);
+
+  const unsupported = createResponse();
+  await handler(makeRequest("PUT", ""), unsupported);
+  assert.equal(unsupported.statusCode, 405);
+  assert.equal(unsupported.headers?.Allow, "GET, POST");
+});

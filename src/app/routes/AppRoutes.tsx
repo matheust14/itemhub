@@ -42,6 +42,9 @@ const MovementsHistory = lazy(() =>
   import("@/features/items").then((module) => ({ default: module.MovementsHistory }))
 );
 const Reports = lazy(() => import("@/features/reports").then((module) => ({ default: module.Reports })));
+const InventoryAnalysis = lazy(() =>
+  import("@/features/inventory-analysis").then((module) => ({ default: module.InventoryAnalysisPage }))
+);
 const AdminLogs = lazy(() => import("@/features/audit").then((module) => ({ default: module.AdminLogs })));
 const Calculator = lazy(() =>
   import("@/features/calculator").then((module) => ({ default: module.Calculator }))
@@ -178,6 +181,14 @@ export const AppRoutes: React.FC = () => {
                 <ProtectedRoute>
                   <Reports />
                 </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/inventory-analysis"
+              element={
+                <PermissionRoute action="view" label="visualizar a análise de estoque">
+                  <InventoryAnalysis />
+                </PermissionRoute>
               }
             />
 
