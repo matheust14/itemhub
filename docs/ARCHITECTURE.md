@@ -131,7 +131,9 @@ quick-access, and recent-activity presentation now live in `DashboardPanels`;
 period/category controls and summary metrics for dashboard details are isolated
 in `DashboardDetailControls`. Access-request result layouts/actions are separate
 components, and approval decision requests are isolated in `accessDecisions`;
-the approvals page is now 296 lines.
+the approvals page is now 296 lines. User role/block/removal confirmations and
+undo actions are in `useAdminUserActions`; responsive user result rendering is
+isolated in `AdminUsersResults`.
 Item details now delegate stock action controls, movement history, and the
 movement modal to `ItemStockPanels`. PDF generation uses separate shared
 branding and layout helpers in `src/lib/pdf/`, with the existing
@@ -171,7 +173,6 @@ the current extraction):
 |   616 | `src/services/api.ts`                                    |
 |   489 | `src/features/items/services/items.ts`                   |
 |   362 | `src/features/audit/pages/AdminLogs.tsx`                 |
-|   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   382 | `src/app/routes/AppRoutes.tsx`                           |
