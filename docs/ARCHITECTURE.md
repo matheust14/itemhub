@@ -112,6 +112,8 @@ coordinated by `useItemsSelection`. Dashboard chart rendering is isolated in
 `DashboardDetailCharts`, separate from dashboard data loading and aggregation.
 Chart aggregation, date-range calculation, and detail-label selection are
 isolated in dashboard hooks and utilities; the detail dialog is now 251 lines.
+Calculator keypad/scientific controls and history presentation are split into
+dedicated components, leaving calculator orchestration in its page.
 Dashboard detail queries, loading, and error state are coordinated in
 `useDashboardDetailData`. The audit page also delegates filter controls to
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
@@ -144,10 +146,11 @@ Remaining coupling to address in follow-up slices:
   approved-session inactivity timer is isolated in `src/hooks/useSessionInactivity.ts`.
 - Firebase SDK imports remain in legacy service modules and the auth context;
   move each domain's reads/listeners behind its feature service incrementally.
-- Large modules remain, including item administration, audit, dashboard detail,
-  and the legacy API facade. Split these by cohesive UI/service
-  responsibilities when touching the corresponding domain. The dashboard
-  layout itself is now 232 lines after extracting its shell components.
+- Large modules remain, including item administration, user administration,
+  approvals, taxonomy, authentication state, and the legacy API facade. Split
+  these by cohesive UI/service responsibilities when touching the corresponding
+  domain. Dashboard detail and calculator pages are now below 300 lines; the
+  dashboard layout itself is 232 lines after extracting its shell components.
 - The new import rule protects feature-alias subpaths; relative cross-feature
   imports should still be reviewed during code review and must be replaced by
   public-barrel imports.
@@ -165,7 +168,6 @@ the current extraction):
 |   420 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
-|   384 | `src/features/calculator/pages/Calculator.tsx`           |
 |   382 | `src/app/routes/AppRoutes.tsx`                           |
 |   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   336 | `src/features/reports/pages/Reports.tsx`                 |

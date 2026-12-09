@@ -1,8 +1,9 @@
-import { Calculator as CalcIcon, Clipboard, Delete, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { Button, Card, EmptyState, useToast } from "@/shared/components";
+import { Card, useToast } from "@/shared/components";
 
+import { CalculatorHistoryPanel } from "../components/CalculatorHistoryPanel.js";
+import { CalculatorKeypad } from "../components/CalculatorKeypad.js";
 import {
   appendCalculatorInput,
   backspaceCalculatorInput,
@@ -15,12 +16,10 @@ import {
   clearCalcHistory,
   subscribeCalcHistory,
 } from "../services/calculatorHistory.js";
-
-type TabType = "BASICA" | "CIENTIFICA" | "HISTORICO";
-type ScientificOperation = "sqrt" | "sin" | "cos" | "tan" | "log" | "ln" | "exp" | "sqr";
+import type { CalculatorTab, ScientificOperation } from "../types.js";
 
 export const Calculator: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>("BASICA");
+  const [activeTab, setActiveTab] = useState<CalculatorTab>("BASICA");
   const [display, setDisplay] = useState("0");
   const [equation, setEquation] = useState("");
   const [hasCalculated, setHasCalculated] = useState(false);
@@ -145,7 +144,17 @@ export const Calculator: React.FC = () => {
     }
   };
 
-  const tabs: { id: TabType; label: string }[] = [
+  const handleClearHistory = async () => {
+    try {
+      await clearCalcHistory();
+      showToast("Histórico limpo.", "info");
+    } catch (error) {
+      console.error("Não foi possível limpar o histórico da calculadora:", error);
+      showToast("Não foi possível limpar o histórico.", "error");
+    }
+  };
+
+  const tabs: { id: CalculatorTab; label: string }[] = [
     { id: "BASICA", label: "Aritmética Básica" },
     { id: "CIENTIFICA", label: "Fórmulas Científicas" },
     { id: "HISTORICO", label: "Histórico Local" },
@@ -174,209 +183,22 @@ export const Calculator: React.FC = () => {
       </Card>
 
       <Card className="lg:col-span-3 space-y-5">
-        {(activeTab === "BASICA" || activeTab === "CIENTIFICA") && (
-          <div className="space-y-4">
-            <div className="bg-surface-muted border border-line rounded-2xl p-5 text-right font-mono relative overflow-hidden">
-              <span className="text-xs text-ink-muted block h-5 truncate">{equation}</span>
-              <span className="text-3xl sm:text-4xl font-bold text-ink block mt-1 tracking-tight tabular-nums break-all">
-                {display}
-              </span>
-            </div>
-
-            {activeTab === "CIENTIFICA" && (
-              <div className="grid grid-cols-4 gap-2 bg-surface-muted/50 p-3 rounded-2xl border border-line">
-                <Button variant="accent" size="sm" onClick={() => runScientific("sqrt")}>
-                  &radic;
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("sin")}>
-                  sin
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("cos")}>
-                  cos
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("tan")}>
-                  tan
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("log")}>
-                  log10
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("ln")}>
-                  ln
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("exp")}>
-                  e<sup>x</sup>
-                </Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("sqr")}>
-                  x&sup2;
-                </Button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-4 gap-2.5">
-              <Button variant="danger" size="lg" onClick={handleClear}>
-                AC
-              </Button>
-              <Button variant="secondary" size="lg" onClick={handleBackspace} aria-label="Apagar">
-                <Delete className="w-4 h-4" />
-              </Button>
-              <Button variant="secondary" size="lg" onClick={() => appendChar("%")}>
-                %
-              </Button>
-              <Button
-                variant="secondary"
-                size="lg"
-                className="text-primary-text font-bold text-base"
-                onClick={() => appendChar("÷")}
-              >
-                &divide;
-              </Button>
-
-              {["7", "8", "9"].map((n) => (
-                <Button
-                  key={n}
-                  variant="outline"
-                  size="lg"
-                  className="font-semibold text-base tabular-nums"
-                  onClick={() => appendChar(n)}
-                >
-                  {n}
-                </Button>
-              ))}
-              <Button
-                variant="secondary"
-                size="lg"
-                className="text-primary-text font-bold text-base"
-                onClick={() => appendChar("×")}
-              >
-                &times;
-              </Button>
-
-              {["4", "5", "6"].map((n) => (
-                <Button
-                  key={n}
-                  variant="outline"
-                  size="lg"
-                  className="font-semibold text-base tabular-nums"
-                  onClick={() => appendChar(n)}
-                >
-                  {n}
-                </Button>
-              ))}
-              <Button
-                variant="secondary"
-                size="lg"
-                className="text-primary-text font-bold text-base"
-                onClick={() => appendChar("-")}
-              >
-                −
-              </Button>
-
-              {["1", "2", "3"].map((n) => (
-                <Button
-                  key={n}
-                  variant="outline"
-                  size="lg"
-                  className="font-semibold text-base tabular-nums"
-                  onClick={() => appendChar(n)}
-                >
-                  {n}
-                </Button>
-              ))}
-              <Button
-                variant="secondary"
-                size="lg"
-                className="text-primary-text font-bold text-base"
-                onClick={() => appendChar("+")}
-              >
-                +
-              </Button>
-
-              <Button
-                variant="outline"
-                size="lg"
-                className="col-span-2 font-semibold text-base tabular-nums"
-                onClick={() => appendChar("0")}
-              >
-                0
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="font-semibold text-base"
-                onClick={() => appendChar(".")}
-              >
-                .
-              </Button>
-              <Button variant="primary" size="lg" className="text-base font-bold" onClick={calculateStandard}>
-                =
-              </Button>
-            </div>
-          </div>
-        )}
-
+        <CalculatorKeypad
+          activeTab={activeTab}
+          display={display}
+          equation={equation}
+          onAppend={appendChar}
+          onClear={handleClear}
+          onBackspace={handleBackspace}
+          onCalculate={calculateStandard}
+          onScientific={runScientific}
+        />
         {activeTab === "HISTORICO" && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="font-display font-semibold text-sm text-ink">Histórico de cálculos recentes</h3>
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await clearCalcHistory();
-                      showToast("Histórico limpo.", "info");
-                    } catch (error) {
-                      console.error("Não foi possível limpar o histórico da calculadora:", error);
-                      showToast("Não foi possível limpar o histórico.", "error");
-                    }
-                  }}
-                  className="text-xs text-danger hover:underline inline-flex items-center gap-1.5 font-medium"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Limpar tudo
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {history.length === 0 ? (
-                <EmptyState
-                  icon={<CalcIcon className="w-5 h-5" />}
-                  title="Nenhum cálculo registrado"
-                  description="Os resultados calculados aparecerão aqui para cópia rápida."
-                />
-              ) : (
-                history.map((h) => (
-                  <div
-                    key={h.id}
-                    className="p-3.5 bg-surface-muted/50 rounded-xl border border-line flex justify-between items-center gap-3"
-                  >
-                    <div className="min-w-0">
-                      <span className="text-[11px] text-ink-muted block uppercase tracking-wide">
-                        {h.operation}
-                      </span>
-                      <span className="text-ink-secondary font-medium text-xs block mt-0.5 truncate">
-                        {h.inputs}
-                      </span>
-                    </div>
-                    <div className="text-right flex items-center gap-2.5 shrink-0">
-                      <span className="font-mono text-primary-text font-bold text-sm tabular-nums">
-                        {h.result}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(h.result)}
-                        aria-label={`Copiar ${h.result}`}
-                        title="Copiar"
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
-                      >
-                        <Clipboard className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          <CalculatorHistoryPanel
+            history={history}
+            onClear={() => void handleClearHistory()}
+            onCopy={copyToClipboard}
+          />
         )}
       </Card>
     </div>
