@@ -41,12 +41,8 @@ const AdminLogs = lazy(() => import("@/features/audit").then((module) => ({ defa
 const Calculator = lazy(() =>
   import("@/features/calculator").then((module) => ({ default: module.Calculator }))
 );
-const Profile = lazy(() =>
-  import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Profile }))
-);
-const Settings = lazy(() =>
-  import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings }))
-);
+const Profile = lazy(() => import("@/features/users").then((module) => ({ default: module.Profile })));
+const Settings = lazy(() => import("@/features/users").then((module) => ({ default: module.Settings })));
 const AdminUsers = lazy(() => import("@/features/users").then((module) => ({ default: module.AdminUsers })));
 const AdminMfa = lazy(() => import("@/features/auth").then((module) => ({ default: module.AdminMfa })));
 

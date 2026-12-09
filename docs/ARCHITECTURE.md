@@ -26,18 +26,18 @@ callers must use the feature barrels.
 
 ## Migration map
 
-| Before                                                                                       | After                      |
-| -------------------------------------------------------------------------------------------- | -------------------------- |
-| Login, registration, recovery, access-status, and MFA pages in `src/pages/`                  | `src/features/auth/pages/` |
-| `src/pages/Calculator.tsx` and calculator helpers                                            | `src/features/calculator/` |
-| `src/pages/Dashboard.tsx` and dashboard detail                                               | `src/features/dashboard/`  |
-| `src/pages/Items.tsx`, item details, and movement screen                                     | `src/features/items/`      |
-| `src/pages/AdminUsers.tsx`, `src/pages/AdminApprovals.tsx`, and `src/services/adminUsers.ts` | `src/features/users/`      |
-| Category/location screen in `src/pages/OperationalPages.tsx`                                 | `src/features/taxonomy/`   |
-| Inventory report screen in `src/pages/OperationalPages.tsx`                                  | `src/features/reports/`    |
-| Audit-log screen in `src/pages/OperationalPages.tsx`                                         | `src/features/audit/`      |
-| Firebase config in the old Firebase module                                                   | `src/core/firebase/`       |
-| Scattered role policy                                                                        | `src/core/security/`       |
+| Before                                                                           | After                      |
+| -------------------------------------------------------------------------------- | -------------------------- |
+| Login, registration, recovery, access-status, and MFA pages in `src/pages/`      | `src/features/auth/pages/` |
+| `src/pages/Calculator.tsx` and calculator helpers                                | `src/features/calculator/` |
+| `src/pages/Dashboard.tsx` and dashboard detail                                   | `src/features/dashboard/`  |
+| `src/pages/Items.tsx`, item details, and movement screen                         | `src/features/items/`      |
+| Admin users, approvals, profile/settings pages, and `src/services/adminUsers.ts` | `src/features/users/`      |
+| Category/location screen in `src/pages/OperationalPages.tsx`                     | `src/features/taxonomy/`   |
+| Inventory report screen in `src/pages/OperationalPages.tsx`                      | `src/features/reports/`    |
+| Audit-log screen in `src/pages/OperationalPages.tsx`                             | `src/features/audit/`      |
+| Firebase config in the old Firebase module                                       | `src/core/firebase/`       |
+| Scattered role policy                                                            | `src/core/security/`       |
 
 ## Dependency direction
 
