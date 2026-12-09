@@ -98,7 +98,9 @@ reports, and audit route modules; centralized permission policy; shared UI and
 entity types; feature entry points; and separate item form, card, and table
 components, plus the shared UI kit split into form, card, modal, navigation,
 metadata, skeleton, and toast modules, and a dedicated notification panel in
-the app shell.
+the app shell. The dashboard shell is further split into header, sidebar,
+mobile bottom navigation, route-navigation metadata, and pending-approval
+notification hook/service modules.
 
 Remaining coupling to address in follow-up slices:
 
@@ -112,9 +114,10 @@ Remaining coupling to address in follow-up slices:
   moved into their feature folders, but auth state/services have not.
 - Firebase SDK imports remain in legacy service modules and the auth context;
   move each domain's reads/listeners behind its feature service incrementally.
-- Large modules remain, including item administration, audit, shared UI,
-  dashboard detail, PDF generation, and layout composition. Split these by
-  cohesive UI/service responsibilities when touching the corresponding domain.
+- Large modules remain, including item administration, audit, dashboard detail,
+  PDF generation, and the legacy API facade. Split these by cohesive UI/service
+  responsibilities when touching the corresponding domain. The dashboard
+  layout itself is now 232 lines after extracting its shell components.
 - The new import rule protects feature-alias subpaths; relative cross-feature
   imports should still be reviewed during code review and must be replaced by
   public-barrel imports.
@@ -124,24 +127,23 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   979 | `src/features/items/pages/Items.tsx`                     |
-|   617 | `src/app/layouts/DashboardLayout.tsx`                    |
-|   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
-|   707 | `src/features/audit/pages/AdminLogs.tsx`                 |
-|   639 | `src/features/users/pages/AdminUsers.tsx`                |
-|   616 | `src/services/api.ts`                                    |
-|   611 | `src/lib/pdfReport.ts`                                   |
-|   547 | `src/features/users/pages/AdminApprovals.tsx`            |
-|   540 | `src/features/dashboard/pages/Dashboard.tsx`             |
-|   489 | `src/features/items/services/items.ts`                   |
-|   483 | `src/features/items/pages/ItemDetails.tsx`               |
-|   417 | `src/contexts/AuthContext.tsx`                           |
-|   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
-|   402 | `src/features/auth/pages/AuthPages.tsx`                  |
-|   384 | `src/features/calculator/pages/Calculator.tsx`           |
-|   382 | `src/app/routes/AppRoutes.tsx`                           |
-|   340 | `src/features/users/pages/ProfileAndSettings.tsx`        |
-|   336 | `src/features/reports/pages/Reports.tsx`                 |
+|   924 | `src/features/items/pages/Items.tsx`                     |
+|   687 | `src/features/dashboard/components/DashboardDetail.tsx`  |
+|   678 | `src/features/audit/pages/AdminLogs.tsx`                 |
+|   613 | `src/features/users/pages/AdminUsers.tsx`                |
+|   566 | `src/services/api.ts`                                    |
+|   535 | `src/lib/pdfReport.ts`                                   |
+|   521 | `src/features/users/pages/AdminApprovals.tsx`            |
+|   511 | `src/features/dashboard/pages/Dashboard.tsx`             |
+|   459 | `src/features/items/pages/ItemDetails.tsx`               |
+|   454 | `src/features/items/services/items.ts`                   |
+|   396 | `src/contexts/AuthContext.tsx`                           |
+|   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
+|   383 | `src/features/auth/pages/AuthPages.tsx`                  |
+|   368 | `src/app/routes/AppRoutes.tsx`                           |
+|   359 | `src/features/calculator/pages/Calculator.tsx`           |
+|   321 | `src/features/users/pages/ProfileAndSettings.tsx`        |
+|   318 | `src/features/reports/pages/Reports.tsx`                 |
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,

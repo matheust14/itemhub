@@ -42,6 +42,16 @@ export interface AdminUsersPage {
   hasMore: boolean;
 }
 
+export interface PendingAccessRequest {
+  id: string;
+  displayName: string;
+}
+
+export interface PendingAccessRequestsUpdate {
+  count: number;
+  added: PendingAccessRequest[];
+}
+
 function toAdminUser(uid: string, data: DocumentData): AdminUser {
   const rawStatus = String(data.status || "").toUpperCase();
   const status =
@@ -101,6 +111,36 @@ export function subscribeAdminUsers(
         lastVisible: visibleDocs.length ? visibleDocs[visibleDocs.length - 1] : null,
         hasMore: snapshot.docs.length > pageSize,
       });
+    },
+    onError
+  );
+}
+
+export function subscribePendingAccessRequests(
+  onUpdate: (update: PendingAccessRequestsUpdate) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  let hasInitialSnapshot = false;
+  const requestsQuery = query(
+    collection(db, "accessRequests"),
+    where("status", "==", "PENDING"),
+    orderBy("requestedAt", "desc"),
+    limit(50)
+  );
+  return onSnapshot(
+    requestsQuery,
+    (snapshot) => {
+      const added = hasInitialSnapshot
+        ? snapshot
+            .docChanges()
+            .filter((change) => change.type === "added")
+            .map((change) => ({
+              id: change.doc.id,
+              displayName: String(change.doc.data().displayName || "Uma pessoa"),
+            }))
+        : [];
+      hasInitialSnapshot = true;
+      onUpdate({ count: snapshot.size, added });
     },
     onError
   );
