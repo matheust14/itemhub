@@ -155,7 +155,7 @@ function requestError(error) {
       status: 503,
       code: "gemini_model_unavailable",
       message:
-        "O modelo Gemini configurado não foi encontrado ou não está disponível. Confira GEMINI_MODEL; sem ela, o sistema usa gemini-2.5-flash.",
+        "O modelo Gemini configurado e o modelo reserva não estão disponíveis para esta chave. Confira se a Gemini API está habilitada e se a chave tem acesso ao modelo gemini-3.5-flash-lite.",
     };
   }
   if (error.status === 400) {

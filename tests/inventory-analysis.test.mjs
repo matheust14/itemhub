@@ -139,10 +139,12 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
   const previousModel = process.env.GEMINI_MODEL;
   process.env.FIREBASE_PROJECT_ID = PROJECT_ID;
   process.env.GEMINI_API_KEY = "test-key";
-  process.env.GEMINI_MODEL = "gemini-2.5-flash";
+  process.env.GEMINI_MODEL = "retired-gemini-model";
   const fixture = createFixture();
   const geminiBodies = [];
+  const requestedModels = [];
   let geminiRequests = 0;
+  let validModelRequests = 0;
   let geminiFailureStatus = 0;
   globalThis.fetch = async (url, init = {}) => {
     const urlString = String(url);
@@ -175,6 +177,14 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     if (urlString.includes("generativelanguage.googleapis.com")) {
       geminiRequests += 1;
       geminiBodies.push(JSON.parse(init.body));
+      const modelName = /models\/([^:]+):/.exec(urlString)?.[1];
+      requestedModels.push(modelName);
+      if (modelName === "retired-gemini-model") {
+        return Response.json(
+          { error: { code: 404, message: "Model not found", status: "NOT_FOUND" } },
+          { status: 404 }
+        );
+      }
       if (geminiFailureStatus) {
         return Response.json(
           {
@@ -187,7 +197,8 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
           { status: geminiFailureStatus }
         );
       }
-      const text = geminiRequests === 1 ? "resposta inválida" : JSON.stringify(aiResult());
+      validModelRequests += 1;
+      const text = validModelRequests === 1 ? "resposta inválida" : JSON.stringify(aiResult());
       return Response.json({
         candidates: [{ content: { parts: [{ text }] } }],
       });
@@ -207,7 +218,12 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     await handler(makeRequest("POST", fixture.token, {}), postResponse);
     assert.equal(postResponse.statusCode, 200);
     assert.equal(postResponse.body.analiseIA.resumoGeral, "Há publicações que precisam de atenção.");
-    assert.equal(geminiRequests, 2);
+    assert.equal(geminiRequests, 3);
+    assert.deepEqual(requestedModels.slice(0, 3), [
+      "retired-gemini-model",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
+    ]);
     assert.match(geminiBodies[0].contents[0].parts[0].text, /Publicação esgotada/);
     assert.doesNotMatch(geminiBodies[0].contents[0].parts[0].text, /projects\/|user-/);
 
@@ -215,7 +231,7 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     await handler(makeRequest("POST", fixture.token, {}), cachedResponse);
     assert.equal(cachedResponse.statusCode, 200);
     assert.equal(cachedResponse.body.cache, true);
-    assert.equal(geminiRequests, 2);
+    assert.equal(geminiRequests, 3);
 
     geminiFailureStatus = 403;
     const deniedGeminiResponse = createResponse();
