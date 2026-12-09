@@ -151,8 +151,11 @@ Remaining coupling to address in follow-up slices:
 
 - `src/services/api.ts` is still a large legacy facade for item, taxonomy,
   movement, audit, and backup operations.
-- Item Firestore operations now live in `src/features/items/services/items.ts`;
-  `src/services/items.ts` remains a temporary bridge for the legacy store until
+- Item Firestore queries and writes now live in
+  `src/features/items/services/items.ts`; stock-movement access is isolated in
+  `stockMovements.ts`, shared data conversion in `itemMappers.ts`, and error/session
+  helpers in `itemServiceUtils.ts`. The item service remains under 300 lines,
+  while `src/services/items.ts` is a temporary bridge for the legacy store until
   item mutations are removed from `src/services/api.ts`.
 - Authentication state remains in `src/contexts/AuthContext.tsx` and
   `src/hooks/useAuth.ts`; authentication and profile/settings screens have
@@ -176,7 +179,6 @@ the current extraction):
 | ----: | -------------------------------------------------------- |
 |   320 | `src/features/items/pages/Items.tsx`                     |
 |   616 | `src/services/api.ts`                                    |
-|   489 | `src/features/items/services/items.ts`                   |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   382 | `src/app/routes/AppRoutes.tsx`                           |
