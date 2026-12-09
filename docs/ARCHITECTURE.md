@@ -96,7 +96,8 @@ Completed slices: source aliases and Firebase configuration foundation;
 authentication screens, calculator, dashboard, items, users, taxonomy,
 reports, and audit route modules; centralized permission policy; shared UI and
 entity types; feature entry points; and separate item form, card, and table
-components.
+components, plus the shared UI kit split into form, card, modal, navigation,
+metadata, skeleton, and toast modules.
 
 Remaining coupling to address in follow-up slices:
 
@@ -123,7 +124,6 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   979 | `src/features/items/pages/Items.tsx`                     |
-|  1007 | `src/shared/components/UI.tsx`                           |
 |   797 | `src/app/layouts/DashboardLayout.tsx`                    |
 |   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   707 | `src/features/audit/pages/AdminLogs.tsx`                 |
@@ -131,9 +131,9 @@ the current extraction):
 |   616 | `src/services/api.ts`                                    |
 |   611 | `src/lib/pdfReport.ts`                                   |
 |   547 | `src/features/users/pages/AdminApprovals.tsx`            |
-|   544 | `src/features/dashboard/pages/Dashboard.tsx`             |
-|   490 | `src/features/items/services/items.ts`                   |
-|   482 | `src/features/items/pages/ItemDetails.tsx`               |
+|   540 | `src/features/dashboard/pages/Dashboard.tsx`             |
+|   489 | `src/features/items/services/items.ts`                   |
+|   483 | `src/features/items/pages/ItemDetails.tsx`               |
 |   417 | `src/contexts/AuthContext.tsx`                           |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   402 | `src/features/auth/pages/AuthPages.tsx`                  |
