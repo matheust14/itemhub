@@ -1,7 +1,7 @@
 # ItemHub Web
 
 Versão web do ItemHub: site estático (React + Vite + TypeScript) hospedado na **Vercel**,
-com **Firebase** (Authentication, Firestore e Storage) e uma API de segurança Spring Boot 3 / Java 21
+com **Firebase** (Authentication, Firestore e Storage) e uma API de segurança Spring Boot 3 / Java 25
 executada separadamente (Cloud Run recomendado). Leituras em tempo real continuam no Firestore;
 escritas sensíveis passam pela API.
 
@@ -363,4 +363,4 @@ API; as regras negam qualquer criação/alteração/exclusão de auditoria pelo 
 - As regras permitem que administradores apaguem `stockMovements` para suportar redefinição; remova
   `allow delete: if isAdmin()` dessa coleção se o histórico precisar ser imutável.
 - Execute `npm run test:security:rules` para testar regras de itens, taxonomias, movimentações,
-  perfis, auditoria, MFA e Storage com os emuladores Firebase. Requer JDK 21 ou superior.
+  perfis, auditoria, MFA e Storage com os emuladores Firebase. Requer JDK 25 ou superior.

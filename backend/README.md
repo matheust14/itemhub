@@ -1,12 +1,12 @@
 # ItemHub Security API
 
-Java 21 / Spring Boot 3 API that verifies Firebase ID tokens, checks the current
+Java 25 / Spring Boot 3 API that verifies Firebase ID tokens, checks the current
 Firestore user profile on every request, authorizes the ItemHub roles, and owns
 sensitive writes and their audit records. The React app remains on Vercel.
 
 ## Run locally
 
-1. Install JDK 21 and Maven 3.9+.
+1. Install JDK 25 and Maven 3.9+.
 2. Set `FIREBASE_PROJECT_ID` and `FIREBASE_STORAGE_BUCKET`.
 3. Use Application Default Credentials (`gcloud auth application-default login`)
    or set `FIREBASE_SERVICE_ACCOUNT_JSON` to a secret-managed service-account JSON
