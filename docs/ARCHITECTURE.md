@@ -126,6 +126,8 @@ movement modal to `ItemStockPanels`. PDF generation uses separate shared
 branding and layout helpers in `src/lib/pdf/`, with the existing
 `src/lib/pdfReport.ts` API kept as a compatibility facade. Audit summary cards,
 log result lists, and the mobile filter sheet are also isolated components.
+CSV/PDF audit exports and their audit-event recording are coordinated by
+`useAuditExports`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -156,7 +158,7 @@ the current extraction):
 |   550 | `src/features/items/pages/Items.tsx`                     |
 |   616 | `src/services/api.ts`                                    |
 |   489 | `src/features/items/services/items.ts`                   |
-|   473 | `src/features/audit/pages/AdminLogs.tsx`                 |
+|   362 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   420 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   413 | `src/features/dashboard/components/DashboardDetail.tsx`  |

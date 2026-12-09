@@ -1,15 +1,13 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Download, Filter, Printer, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { generateAuditPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
 import { coreStore } from "@/services/api.js";
 import {
   type AuditLogFilters,
-  getAllAuditLogs,
   getAuditLogsPage,
   getAuditSummary,
   getExistingAuditTargets,
@@ -22,6 +20,7 @@ import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
 import { AuditLogFiltersPanel, type AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
 import { AuditLogResults } from "../components/AuditLogResults.js";
 import { AuditSummaryCards } from "../components/AuditSummaryCards.js";
+import { useAuditExports } from "../hooks/useAuditExports.js";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {
@@ -47,7 +46,6 @@ export const AdminLogs: React.FC = () => {
     deletions: number;
   } | null>(null);
   const [summaryRefresh, setSummaryRefresh] = useState(0);
-  const [exporting, setExporting] = useState<"CSV" | "PDF" | null>(null);
   const [existingTargets, setExistingTargets] = useState<Set<string>>(new Set());
   const filterScope = useRef(0);
   const device = useDevice();
@@ -83,6 +81,19 @@ export const AdminLogs: React.FC = () => {
       to,
     };
   }, [actionFilter, customEnd, customStart, entityFilter, periodFilter, userFilter]);
+
+  const refreshSummary = useCallback(() => setSummaryRefresh((value) => value + 1), []);
+  const { exporting, handleExportCSV, handleExportPDF } = useAuditExports({
+    filters,
+    search,
+    periodFilter,
+    actionFilter,
+    entityFilter,
+    generatedBy: user?.displayName || user?.email || "Administrador",
+    isCompact: device.isCompact,
+    showToast,
+    onExported: refreshSummary,
+  });
 
   const resetFilteredPage = () => {
     filterScope.current += 1;
@@ -159,128 +170,6 @@ export const AdminLogs: React.FC = () => {
     if (userFilter && !options.has(userFilter)) options.set(userFilter, "Usuário selecionado");
     return [...options.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   }, [logs, userFilter]);
-
-  const exportLogs = async () => {
-    const allLogs = await getAllAuditLogs(filters);
-    const term = search.trim().toLocaleLowerCase("pt-BR");
-    return term
-      ? allLogs.filter((log) =>
-          [
-            log.action,
-            log.entity,
-            log.details,
-            log.userName,
-            log.userRole,
-            ...(log.changes || []).flatMap((change) => [change.field, change.before, change.after]),
-          ].some((value) =>
-            String(value || "")
-              .toLocaleLowerCase("pt-BR")
-              .includes(term)
-          )
-        )
-      : allLogs;
-  };
-
-  const handleExportCSV = async () => {
-    setExporting("CSV");
-    try {
-      const exportData = await exportLogs();
-      if (exportData.length === 0) {
-        showToast("Nenhum registro corresponde aos filtros atuais.", "warning");
-        return;
-      }
-      const csvCell = (value: unknown) => {
-        const text = String(value ?? "").replace(/^[\u0000-\u0020]*[=+\-@]/, (prefix) => `'${prefix}`);
-        return `"${text.replace(/"/g, '""')}"`;
-      };
-      const rows = [
-        ["Data", "Usuário", "Papel", "Ação", "Entidade", "ID da entidade", "Detalhes", "Alterações"]
-          .map(csvCell)
-          .join(","),
-        ...exportData.map((log) =>
-          [
-            new Date(log.createdAt).toLocaleString("pt-BR"),
-            log.userName,
-            log.userRole,
-            log.action,
-            log.entity,
-            log.entityId,
-            log.details,
-            JSON.stringify(log.changes || []),
-          ]
-            .map(csvCell)
-            .join(",")
-        ),
-      ];
-      const blob = new Blob(["\uFEFF", rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `itemhub_auditoria_${new Date().toISOString().slice(0, 10)}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      await coreStore.recordAuditEvent(
-        "EXPORT",
-        "AuditLog",
-        `Exportou ${exportData.length} registros em CSV.`
-      );
-      setSummaryRefresh((value) => value + 1);
-      showToast("Logs exportados em CSV!", "success");
-    } catch (error) {
-      console.error("Falha ao exportar os logs em CSV:", error);
-      showToast(
-        error instanceof Error ? error.message : "Não foi possível exportar os logs em CSV.",
-        "error"
-      );
-    } finally {
-      setExporting(null);
-    }
-  };
-
-  const handleExportPDF = async () => {
-    setExporting("PDF");
-    try {
-      const exportData = await exportLogs();
-      if (exportData.length === 0) {
-        showToast("Nenhum registro corresponde aos filtros atuais.", "warning");
-        return;
-      }
-
-      const activeFilters: string[] = [];
-      if (periodFilter !== "ALL") activeFilters.push(`Período: ${periodFilter}`);
-      if (actionFilter) activeFilters.push(`Ação: ${actionFilter}`);
-      if (entityFilter) activeFilters.push(`Entidade: ${entityFilter}`);
-      if (search.trim()) activeFilters.push(`Busca: "${search.trim()}"`);
-
-      const { fileName, doc } = await generateAuditPdf({
-        logs: exportData,
-        generatedBy: user?.displayName || user?.email || "Administrador",
-        filterSummary: activeFilters.length ? activeFilters.join(" · ") : undefined,
-      });
-
-      await saveOrSharePdf({
-        doc,
-        fileName,
-        shareTitle: "Trilha de Auditoria",
-        isCompact: device.isCompact,
-      });
-      await coreStore.recordAuditEvent(
-        "EXPORT",
-        "AuditLog",
-        `Exportou ${exportData.length} registros em PDF.`
-      );
-      setSummaryRefresh((value) => value + 1);
-      showToast("Logs exportados em PDF!", "success");
-    } catch (error) {
-      console.error("Falha ao exportar os logs em PDF:", error);
-      showToast(
-        error instanceof Error ? error.message : "Não foi possível exportar os logs em PDF.",
-        "error"
-      );
-    } finally {
-      setExporting(null);
-    }
-  };
 
   const handleClearLogs = async () => {
     await confirm({
