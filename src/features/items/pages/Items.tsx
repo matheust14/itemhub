@@ -15,58 +15,15 @@ import type { Item } from "@/shared/types";
 
 import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
-import type { ItemsSort, ItemsStatus } from "../components/ItemsFilters.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
 import { subscribeItemsPage } from "../services/items.js";
-
-interface ItemsViewSettings {
-  search: string;
-  category: string;
-  location: string;
-  status: ItemsStatus;
-  sortBy: ItemsSort;
-  viewMode: "GRID" | "TABLE";
-}
-
-function readItemsViewSettings(uid?: string): ItemsViewSettings {
-  const defaults: ItemsViewSettings = {
-    search: "",
-    category: "",
-    location: "",
-    status: "",
-    sortBy: "NEWEST",
-    viewMode: "GRID",
-  };
-  if (!uid) return defaults;
-  try {
-    const stored = JSON.parse(
-      localStorage.getItem(`itemhub-items-view:${uid}`) || "{}"
-    ) as Partial<ItemsViewSettings>;
-    return {
-      ...defaults,
-      ...stored,
-      status: ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(stored.status || "")
-        ? stored.status!
-        : "",
-      sortBy: ["NEWEST", "NAME", "QTY_DESC", "QTY_ASC"].includes(stored.sortBy || "")
-        ? stored.sortBy!
-        : "NEWEST",
-      viewMode: stored.viewMode === "TABLE" ? "TABLE" : "GRID",
-    };
-  } catch (error) {
-    console.warn("Não foi possível carregar as preferências de publicações:", error);
-    return defaults;
-  }
-}
-
-function generateNewItemCode() {
-  return `PUB-${Math.floor(1000 + Math.random() * 9000)}`;
-}
-
-function generateDuplicateItemCode(code: string) {
-  return `${code}_CP_${Math.floor(Math.random() * 1000)}`;
-}
+import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
+import {
+  generateDuplicateItemCode,
+  generateNewItemCode,
+  readItemsViewSettings,
+} from "../utils/itemsPageSettings.js";
 
 export const Items: React.FC = () => {
   const { user } = useAuth();

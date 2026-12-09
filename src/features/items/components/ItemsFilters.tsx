@@ -4,8 +4,7 @@ import React from "react";
 import { Button, Card, Input, Select } from "@/shared/components";
 import type { Category, Location } from "@/shared/types";
 
-export type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
-export type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
+import type { ItemsSort, ItemsStatus } from "../utils/itemsPageSettings.js";
 
 interface ItemsFiltersProps {
   taxonomyError?: string | null;
