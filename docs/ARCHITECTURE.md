@@ -128,7 +128,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   812 | `src/features/items/pages/Items.tsx`                     |
+|   755 | `src/features/items/pages/Items.tsx`                     |
 |   687 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   678 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   613 | `src/features/users/pages/AdminUsers.tsx`                |

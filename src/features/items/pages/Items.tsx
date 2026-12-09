@@ -1,6 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { AnimatePresence, motion } from "framer-motion";
-import { Package, Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -11,22 +10,13 @@ import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import { coreStore } from "@/services/api.js";
 import { validateItemImage } from "@/services/storage.js";
-import {
-  Button,
-  Card,
-  CardGridSkeleton,
-  EmptyState,
-  TableSkeleton,
-  useConfirm,
-  useToast,
-} from "@/shared/components";
+import { Button, useConfirm, useToast } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
-import { ItemCard } from "../components/ItemCard.js";
 import { ItemFormModal } from "../components/ItemFormModal.js";
 import type { ItemsSort, ItemsStatus } from "../components/ItemsFilters.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
-import { ItemsTable } from "../components/ItemsTable.js";
+import { ItemsListingResults } from "../components/ItemsListingResults.js";
 import { subscribeItemsPage } from "../services/items.js";
 
 interface ItemsViewSettings {
@@ -524,6 +514,26 @@ export const Items: React.FC = () => {
     }, 700);
   };
 
+  const cancelCardTouch = () => {
+    clearLongPress();
+    touchStartPosition.current = null;
+  };
+
+  const handleCardClickCapture = (event: React.MouseEvent<HTMLDivElement>, itemId: string) => {
+    if (longPressActivatedItemId.current === itemId) {
+      event.preventDefault();
+      event.stopPropagation();
+      longPressActivatedItemId.current = null;
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (isSelectionMode && !target.closest("button, input, textarea, select")) {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleItemSelection(itemId);
+    }
+  };
+
   const filteredItems = items
     .filter((item) => {
       const matchesLocation = selectedLocation ? item.locationId === selectedLocation : true;
@@ -712,105 +722,40 @@ export const Items: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        viewMode === "TABLE" && !isMobile ? (
-          <TableSkeleton rows={6} columns={7} />
-        ) : (
-          <CardGridSkeleton count={6} />
-        )
-      ) : loadError ? (
-        <Card className="p-8 text-center">
-          <p className="text-sm font-medium text-danger">{loadError}</p>
-          <Button variant="outline" className="mt-4" onClick={() => void refreshData()}>
-            Tentar novamente
-          </Button>
-        </Card>
-      ) : filteredItems.length === 0 ? (
-        <EmptyState
-          icon={<Package className="w-5 h-5" />}
-          title="Nenhuma publicação encontrada"
-          description="Ajuste os termos de pesquisa ou remova os filtros aplicados."
-          action={
-            canEditItems ? (
-              <Button variant="primary" size="sm" onClick={handleOpenCreate}>
-                <Plus className="w-4 h-4" /> Nova publicação
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : viewMode === "GRID" || isMobile ? (
-        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <AnimatePresence mode="popLayout">
-            {filteredItems.map((item) => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                categoryName={
-                  categories.find((category) => category.id === item.categoryId)?.name ||
-                  item.category?.name ||
-                  "Geral"
-                }
-                locationName={
-                  locations.find((location) => location.id === item.locationId)?.name ||
-                  item.location?.name ||
-                  "Estante"
-                }
-                canEditItems={canEditItems}
-                canDeleteItems={canDeleteItems}
-                isMobile={isMobile}
-                isSelectionMode={isSelectionMode}
-                isSelected={selectedItemIds.includes(item.id)}
-                isQuickActionsExpanded={expandedQuickActionsItemId === item.id}
-                quickQuantity={quickQuantities[item.id] ?? 1}
-                quickActionDisabled={Boolean(quickActionItemId)}
-                onToggleSelection={() => toggleItemSelection(item.id)}
-                onTouchStart={(event) => beginCardLongPress(event, item.id)}
-                onTouchMove={(event) => moveCardTouch(event, item.id)}
-                onTouchEnd={() => endCardTouch(item.id)}
-                onTouchCancel={() => {
-                  clearLongPress();
-                  touchStartPosition.current = null;
-                }}
-                onClickCapture={(event) => {
-                  if (longPressActivatedItemId.current === item.id) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    longPressActivatedItemId.current = null;
-                    return;
-                  }
-                  const target = event.target as HTMLElement;
-                  if (isSelectionMode && !target.closest("button, input, textarea, select")) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    toggleItemSelection(item.id);
-                  }
-                }}
-                onToggleQuickActions={() =>
-                  setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))
-                }
-                onQuickQuantityChange={(quantity) =>
-                  setQuickQuantities((current) => ({ ...current, [item.id]: quantity }))
-                }
-                onQuickMovement={(type) => void handleQuickMovement(item, type)}
-                onOpenEdit={() => handleOpenEdit(item)}
-                onDuplicate={() => void handleDuplicate(item)}
-                onDelete={() => void requestDeleteItem(item)}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      ) : (
-        <ItemsTable
-          items={filteredItems}
-          categories={categories}
-          locations={locations}
-          canEditItems={canEditItems}
-          canDeleteItems={canDeleteItems}
-          onOpenEdit={handleOpenEdit}
-          onDuplicate={(item) => void handleDuplicate(item)}
-          onDelete={(item) => void requestDeleteItem(item)}
-        />
-      )}
+      <ItemsListingResults
+        items={filteredItems}
+        categories={categories}
+        locations={locations}
+        loading={loading}
+        loadError={loadError}
+        viewMode={viewMode}
+        isMobile={isMobile}
+        canEditItems={canEditItems}
+        canDeleteItems={canDeleteItems}
+        isSelectionMode={isSelectionMode}
+        selectedItemIds={selectedItemIds}
+        expandedQuickActionsItemId={expandedQuickActionsItemId}
+        quickQuantities={quickQuantities}
+        quickActionDisabled={Boolean(quickActionItemId)}
+        onRetry={() => void refreshData()}
+        onCreate={handleOpenCreate}
+        onToggleSelection={toggleItemSelection}
+        onTouchStart={beginCardLongPress}
+        onTouchMove={moveCardTouch}
+        onTouchEnd={endCardTouch}
+        onTouchCancel={cancelCardTouch}
+        onClickCapture={handleCardClickCapture}
+        onToggleQuickActions={(itemId) =>
+          setExpandedQuickActionsItemId((current) => (current === itemId ? "" : itemId))
+        }
+        onQuickQuantityChange={(itemId, quantity) =>
+          setQuickQuantities((current) => ({ ...current, [itemId]: quantity }))
+        }
+        onQuickMovement={(item, type) => void handleQuickMovement(item, type)}
+        onOpenEdit={handleOpenEdit}
+        onDuplicate={(item) => void handleDuplicate(item)}
+        onDelete={(item) => void requestDeleteItem(item)}
+      />
 
       <div className="flex items-center justify-between text-xs text-ink-secondary">
         <Button
