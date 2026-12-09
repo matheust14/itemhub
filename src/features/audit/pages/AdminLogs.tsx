@@ -1,6 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, Download, Filter, Printer, Search, Trash2, Users, X } from "lucide-react";
+import { Download, Filter, Printer, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
@@ -19,8 +18,10 @@ import {
 import { Button, Card, EmptyState, Input, Skeleton, useConfirm, useToast } from "@/shared/components";
 import type { AuditLog } from "@/shared/types";
 
-import { AuditLogCard } from "../components/AuditLogCard.js";
+import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
 import { AuditLogFiltersPanel, type AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
+import { AuditLogResults } from "../components/AuditLogResults.js";
+import { AuditSummaryCards } from "../components/AuditSummaryCards.js";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {
@@ -411,41 +412,7 @@ export const AdminLogs: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[
-          {
-            label: "Ações hoje",
-            value: summary?.actionsToday ?? "—",
-            icon: CalendarDays,
-            color: "text-primary-text bg-primary/10",
-          },
-          {
-            label: "Usuários ativos",
-            value: summary?.activeUsers ?? "—",
-            icon: Users,
-            color: "text-success bg-success/10",
-          },
-          {
-            label: "Exclusões",
-            value: summary?.deletions ?? "—",
-            icon: Trash2,
-            color: "text-danger bg-danger/10",
-          },
-        ].map((metric) => (
-          <div
-            key={metric.label}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface-muted/50 p-3.5"
-          >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${metric.color}`}>
-              <metric.icon className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-xs text-ink-muted">{metric.label}</p>
-              <p className="font-display text-base font-bold text-ink tabular-nums">{metric.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <AuditSummaryCards summary={summary} />
 
       {loading ? (
         <div className="space-y-3">
@@ -469,34 +436,22 @@ export const AdminLogs: React.FC = () => {
       ) : (
         <DeviceSwitch
           mobile={
-            <div className="max-h-[55vh] space-y-2.5 overflow-y-auto pr-1">
-              {searchFilteredLogs.map((log) => (
-                <AuditLogCard
-                  key={log.id}
-                  log={log}
-                  compact
-                  isExpanded={expandedLogId === log.id}
-                  itemTargetExists={existingTargets.has(`Item:${log.entityId}`)}
-                  userTargetExists={existingTargets.has(`User:${log.entityId}`)}
-                  onToggleExpanded={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
-                />
-              ))}
-            </div>
+            <AuditLogResults
+              logs={searchFilteredLogs}
+              compact
+              expandedLogId={expandedLogId}
+              existingTargets={existingTargets}
+              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+            />
           }
           desktop={
-            <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
-              {searchFilteredLogs.map((log) => (
-                <AuditLogCard
-                  key={log.id}
-                  log={log}
-                  compact={false}
-                  isExpanded={expandedLogId === log.id}
-                  itemTargetExists={existingTargets.has(`Item:${log.entityId}`)}
-                  userTargetExists={existingTargets.has(`User:${log.entityId}`)}
-                  onToggleExpanded={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
-                />
-              ))}
-            </div>
+            <AuditLogResults
+              logs={searchFilteredLogs}
+              compact={false}
+              expandedLogId={expandedLogId}
+              existingTargets={existingTargets}
+              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+            />
           }
         />
       )}
@@ -509,45 +464,9 @@ export const AdminLogs: React.FC = () => {
         </div>
       )}
 
-      <AnimatePresence>
-        {isFilterSheetOpen && (
-          <motion.div
-            className="fixed inset-0 z-[60] flex items-end bg-slate-950/60 backdrop-blur-[2px]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsFilterSheetOpen(false)}
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Filtros da auditoria"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-ih-lg"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-display text-sm font-bold text-ink">Filtrar auditoria</h3>
-                <button
-                  type="button"
-                  aria-label="Fechar filtros"
-                  onClick={() => setIsFilterSheetOpen(false)}
-                  className="rounded-xl p-2 text-ink-muted hover:bg-surface-muted hover:text-ink"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {filterControls}
-              <Button className="mt-4 w-full" onClick={() => setIsFilterSheetOpen(false)}>
-                Aplicar filtros
-              </Button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AuditFilterSheet isOpen={isFilterSheetOpen} onClose={() => setIsFilterSheetOpen(false)}>
+        {filterControls}
+      </AuditFilterSheet>
       {dialog}
     </Card>
   );

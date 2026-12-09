@@ -120,7 +120,8 @@ quick-access, and recent-activity presentation now live in `DashboardPanels`.
 Item details now delegate stock action controls, movement history, and the
 movement modal to `ItemStockPanels`. PDF generation uses separate shared
 branding and layout helpers in `src/lib/pdf/`, with the existing
-`src/lib/pdfReport.ts` API kept as a compatibility facade.
+`src/lib/pdfReport.ts` API kept as a compatibility facade. Audit summary cards,
+log result lists, and the mobile filter sheet are also isolated components.
 
 Remaining coupling to address in follow-up slices:
 
@@ -150,7 +151,7 @@ the current extraction):
 |   649 | `src/features/items/pages/Items.tsx`                     |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
-|   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
+|   477 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   412 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   455 | `src/features/dashboard/components/DashboardDetail.tsx`  |
