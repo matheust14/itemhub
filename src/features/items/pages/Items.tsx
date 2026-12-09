@@ -17,6 +17,7 @@ import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
 import { useItemsListing } from "../hooks/useItemsListing.js";
+import { useItemsMovementActions } from "../hooks/useItemsMovementActions.js";
 import { useItemsSelection } from "../hooks/useItemsSelection.js";
 import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
 import {
@@ -82,8 +83,23 @@ export const Items: React.FC = () => {
   );
   const [sortBy, setSortBy] = useState<ItemsSort>(savedView.sortBy);
   const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
-  const [quickActionItemId, setQuickActionItemId] = useState("");
-  const [quickQuantities, setQuickQuantities] = useState<Record<string, number>>({});
+  const {
+    quickActionItemId,
+    quickQuantities,
+    setQuickQuantities,
+    selectedItems,
+    handleQuickMovement,
+    handleBulkMovement,
+  } = useItemsMovementActions({
+    items,
+    selectedItemIds,
+    confirm,
+    showToast,
+    setItems,
+    setSelectedItemIds,
+    setIsSelectionMode,
+    reload,
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -360,57 +376,6 @@ export const Items: React.FC = () => {
     });
   };
 
-  const handleQuickMovement = async (item: Item, type: "ENTRADA" | "SAIDA") => {
-    const quantity = Math.max(1, Math.floor(quickQuantities[item.id] || 1));
-    if (type === "SAIDA") {
-      if (quantity > item.quantity) {
-        showToast("A saída não pode ser maior que o saldo disponível.", "error");
-        return;
-      }
-      const accepted = await confirm({
-        title: `Confirmar saída de ${quantity}`,
-        description: (
-          <>
-            Será registrada uma saída de{" "}
-            <strong className="text-ink">
-              {quantity} {item.unit}
-            </strong>{" "}
-            para <strong className="text-ink">{item.name}</strong>.
-          </>
-        ),
-        confirmText: "Registrar saída",
-        variant: "danger",
-      });
-      if (!accepted) return;
-    }
-
-    const optimisticQuantity = type === "ENTRADA" ? item.quantity + quantity : item.quantity - quantity;
-    const nextStatus: Item["status"] =
-      optimisticQuantity <= 0
-        ? "INDISPONIVEL"
-        : optimisticQuantity <= item.minQuantity
-          ? "ESTOQUE_BAIXO"
-          : "DISPONIVEL";
-    setItems((current) =>
-      current.map((entry) =>
-        entry.id === item.id ? { ...entry, quantity: optimisticQuantity, status: nextStatus } : entry
-      )
-    );
-    setQuickActionItemId(item.id);
-    try {
-      await coreStore.registerStockMovement(item.id, quantity, type, "Ação rápida no cartão");
-      showToast(type === "ENTRADA" ? "Entrada registrada." : "Saída registrada.", "success");
-    } catch (error) {
-      reload();
-      showToast(
-        error instanceof Error ? error.message : "Não foi possível registrar a movimentação.",
-        "error"
-      );
-    } finally {
-      setQuickActionItemId("");
-    }
-  };
-
   const filteredItems = items
     .filter((item) => {
       const matchesLocation = selectedLocation ? item.locationId === selectedLocation : true;
@@ -423,60 +388,6 @@ export const Items: React.FC = () => {
       if (sortBy === "QTY_ASC") return a.quantity - b.quantity;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  const selectedItems = items.filter((item) => selectedItemIds.includes(item.id));
-
-  const handleBulkMovement = async (type: "ENTRADA" | "SAIDA") => {
-    if (!selectedItems.length) return;
-    if (type === "SAIDA") {
-      const accepted = await confirm({
-        title: `Confirmar saída para ${selectedItems.length} itens`,
-        description: (
-          <>
-            Será registrada uma saída de <strong className="text-ink">1 unidade</strong> para cada item
-            selecionado:{" "}
-            <strong className="text-ink">
-              {selectedItems
-                .slice(0, 3)
-                .map((item) => item.name)
-                .join(", ")}
-              {selectedItems.length > 3 ? ` e mais ${selectedItems.length - 3}` : ""}
-            </strong>
-            .
-          </>
-        ),
-        confirmText: "Registrar saída em lote",
-        variant: "danger",
-      });
-      if (!accepted) return;
-    }
-
-    setQuickActionItemId("bulk");
-    const results = await Promise.allSettled(
-      selectedItems.map((item) =>
-        Promise.resolve().then(() => coreStore.registerStockMovement(item.id, 1, type, "Ação em lote"))
-      )
-    );
-    const failedIds = results.flatMap((result, index) =>
-      result.status === "rejected" ? [selectedItems[index].id] : []
-    );
-    const succeededCount = results.length - failedIds.length;
-    if (failedIds.length) {
-      console.error(
-        "Algumas movimentações em lote falharam.",
-        results.filter((result) => result.status === "rejected")
-      );
-      setSelectedItemIds(failedIds);
-      showToast(
-        `Registradas ${succeededCount}; falharam ${failedIds.length}. Os itens com falha continuam selecionados.`,
-        "warning"
-      );
-    } else {
-      setSelectedItemIds([]);
-      setIsSelectionMode(false);
-      showToast(`Movimentação registrada para ${succeededCount} itens.`, "success");
-    }
-    setQuickActionItemId("");
-  };
 
   return (
     <div className="space-y-6" {...pullHandlers}>

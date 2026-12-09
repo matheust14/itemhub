@@ -153,7 +153,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   639 | `src/features/items/pages/Items.tsx`                     |
+|   550 | `src/features/items/pages/Items.tsx`                     |
 |   616 | `src/services/api.ts`                                    |
 |   489 | `src/features/items/services/items.ts`                   |
 |   473 | `src/features/audit/pages/AdminLogs.tsx`                 |
