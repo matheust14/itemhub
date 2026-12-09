@@ -135,7 +135,8 @@ Remaining coupling to address in follow-up slices:
   item mutations are removed from `src/services/api.ts`.
 - Authentication state remains in `src/contexts/AuthContext.tsx` and
   `src/hooks/useAuth.ts`; authentication and profile/settings screens have
-  moved into their feature folders, but auth state/services have not.
+  moved into their feature folders, but auth state/services have not. The
+  approved-session inactivity timer is isolated in `src/hooks/useSessionInactivity.ts`.
 - Firebase SDK imports remain in legacy service modules and the auth context;
   move each domain's reads/listeners behind its feature service incrementally.
 - Large modules remain, including item administration, audit, dashboard detail,
@@ -159,7 +160,7 @@ the current extraction):
 |   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   416 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   454 | `src/features/items/services/items.ts`                   |
-|   396 | `src/contexts/AuthContext.tsx`                           |
+|   395 | `src/contexts/AuthContext.tsx`                           |
 |   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   383 | `src/features/auth/pages/AuthPages.tsx`                  |
 |   368 | `src/app/routes/AppRoutes.tsx`                           |

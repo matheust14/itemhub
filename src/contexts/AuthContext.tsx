@@ -1,9 +1,10 @@
-import { getRedirectResult, onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { getRedirectResult, onAuthStateChanged, type User } from "firebase/auth";
 import { doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
 
 import { auth, db } from "@/core/firebase";
 import { isAppRole, normalizeRole } from "@/core/security";
+import { useSessionInactivity } from "@/hooks/useSessionInactivity.js";
 import { useToast } from "@/shared/components";
 
 import { requestAccess } from "../services/access.js";
@@ -374,30 +375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [sessionVersion, showToast]);
 
-  useEffect(() => {
-    if (!user || status !== "APPROVED") return;
-    let timer: number;
-    const expireSession = () => {
-      void signOut(auth)
-        .then(() => {
-          showToast("Sua sessão foi encerrada após um período de inatividade.", "info");
-        })
-        .catch((error) => {
-          console.error("Não foi possível encerrar a sessão inativa:", error);
-        });
-    };
-    const resetTimer = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(expireSession, 30 * 60 * 1000);
-    };
-    const activityEvents: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart"];
-    activityEvents.forEach((event) => window.addEventListener(event, resetTimer, { passive: true }));
-    resetTimer();
-    return () => {
-      window.clearTimeout(timer);
-      activityEvents.forEach((event) => window.removeEventListener(event, resetTimer));
-    };
-  }, [user, status, showToast]);
+  useSessionInactivity(user, status === "APPROVED");
 
   const approved = status === "APPROVED";
   const value = useMemo(
