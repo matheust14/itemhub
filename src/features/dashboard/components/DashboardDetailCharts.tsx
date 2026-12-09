@@ -17,18 +17,9 @@ import {
 
 import { designTokens } from "@/theme/tokens.js";
 
-export interface DashboardChartRow {
-  name: string;
-  count: number;
-  quantity: number;
-}
+import type { DashboardChartRow, DashboardMovementChartRow } from "../types.js";
 
-export interface DashboardMovementChartRow {
-  key: string;
-  label: string;
-  movementCount: number;
-  netQuantity: number;
-}
+export type { DashboardChartRow, DashboardMovementChartRow } from "../types.js";
 
 interface DashboardDetailChartsProps {
   isMovementView: boolean;

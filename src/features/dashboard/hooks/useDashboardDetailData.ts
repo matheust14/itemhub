@@ -3,11 +3,9 @@ import { useEffect, useState } from "react";
 import { listItems, listStockMovementsInRange } from "@/features/items";
 import type { Item, StockMovement } from "@/shared/types";
 
-export interface DashboardDetailRange {
-  start: Date;
-  endExclusive: Date;
-  previousStart: Date;
-}
+import type { DashboardDetailRange } from "../types.js";
+
+export type { DashboardDetailRange } from "../types.js";
 
 export function useDashboardDetailData(
   canView: boolean,

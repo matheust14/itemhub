@@ -110,6 +110,8 @@ while paginated subscriptions and loading/error state are coordinated by
 `useItemsListing`; touch/long-press selection and swipe quick actions are
 coordinated by `useItemsSelection`. Dashboard chart rendering is isolated in
 `DashboardDetailCharts`, separate from dashboard data loading and aggregation.
+Chart aggregation, date-range calculation, and detail-label selection are
+isolated in dashboard hooks and utilities; the detail dialog is now 251 lines.
 Dashboard detail queries, loading, and error state are coordinated in
 `useDashboardDetailData`. The audit page also delegates filter controls to
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
@@ -161,7 +163,6 @@ the current extraction):
 |   362 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   420 | `src/features/users/pages/AdminApprovals.tsx`            |
-|   413 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   384 | `src/features/calculator/pages/Calculator.tsx`           |

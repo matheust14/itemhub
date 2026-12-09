@@ -5,79 +5,26 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { Button, Skeleton } from "@/shared/components";
-import type { Category, Item, Location } from "@/shared/types";
+import type { Category, Location } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
-import type { DashboardDetailRange } from "../hooks/useDashboardDetailData.js";
+import { useDashboardDetailChartData } from "../hooks/useDashboardDetailChartData.js";
 import { useDashboardDetailData } from "../hooks/useDashboardDetailData.js";
-import {
-  type DashboardChartRow,
-  DashboardDetailCharts,
-  type DashboardMovementChartRow,
-} from "./DashboardDetailCharts.js";
-import { DashboardDetailControls, type DashboardDetailPeriod } from "./DashboardDetailControls.js";
+import type { DashboardDetailKind, DashboardDetailPeriod, DashboardItemStatus } from "../types.js";
+import { getDashboardDetailPresentation } from "../utils/dashboardDetailPresentation.js";
+import { dateInputValue, getDashboardDetailRange } from "../utils/dashboardDetailRange.js";
+import { DashboardDetailCharts } from "./DashboardDetailCharts.js";
+import { DashboardDetailControls } from "./DashboardDetailControls.js";
 
-export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements";
+export type { DashboardDetailKind } from "../types.js";
 
 interface DashboardDetailProps {
   kind: DashboardDetailKind;
-  itemStatus?: Item["status"];
+  itemStatus?: DashboardItemStatus;
   categories: Category[];
   locations: Location[];
   onClose: () => void;
   onNavigate: (path: string) => void;
-}
-
-const STATUS_LABELS: Record<Item["status"], string> = {
-  DISPONIVEL: "Disponíveis",
-  ESTOQUE_BAIXO: "Estoque baixo",
-  INDISPONIVEL: "Esgotados",
-  INATIVO: "Inativos",
-};
-
-function dateInputValue(date: Date): string {
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 10);
-}
-
-function parseDateInput(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function getRange(
-  period: DashboardDetailPeriod,
-  customStart: string,
-  customEnd: string
-): DashboardDetailRange | null {
-  const now = new Date();
-  let start: Date;
-  let endExclusive: Date;
-  if (period === "custom") {
-    const parsedStart = parseDateInput(customStart);
-    const parsedEnd = parseDateInput(customEnd);
-    if (!parsedStart || !parsedEnd || parsedEnd < parsedStart) return null;
-    start = parsedStart;
-    endExclusive = new Date(parsedEnd);
-    endExclusive.setDate(endExclusive.getDate() + 1);
-  } else {
-    start = new Date(now);
-    if (period === "7d") start.setDate(start.getDate() - 7);
-    else if (period === "30d") start.setDate(start.getDate() - 30);
-    else start.setFullYear(start.getFullYear() - 1);
-    endExclusive = new Date(now.getTime() + 1);
-  }
-  const duration = endExclusive.getTime() - start.getTime();
-  return { start, endExclusive, previousStart: new Date(start.getTime() - duration) };
-}
-
-function movementChange(current: number, previous: number): { label: string; positive: boolean } {
-  if (previous === 0) {
-    return { label: current === 0 ? "0%" : "Novo período", positive: current > 0 };
-  }
-  const percentage = Math.round(((current - previous) / previous) * 100);
-  return { label: `${percentage > 0 ? "+" : ""}${percentage}%`, positive: percentage >= 0 };
 }
 
 export const DashboardDetail: React.FC<DashboardDetailProps> = ({
@@ -101,9 +48,31 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
   const [retryKey, setRetryKey] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const range = useMemo(() => getRange(period, customStart, customEnd), [customEnd, customStart, period]);
+  const range = useMemo(
+    () => getDashboardDetailRange(period, customStart, customEnd),
+    [customEnd, customStart, period]
+  );
   const { items, itemsLoading, itemsError, movements, previousMovements, movementsLoading, movementsError } =
     useDashboardDetailData(canView, range, retryKey);
+  const {
+    filteredItems,
+    filteredMovements,
+    groupedItems,
+    statusData,
+    movementTypeData,
+    movementTimeline,
+    change,
+  } = useDashboardDetailChartData({
+    kind,
+    itemStatus,
+    categoryId,
+    items,
+    movements,
+    previousMovements,
+    categories,
+    locations,
+    range,
+  });
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -139,149 +108,18 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
     };
   }, [onClose]);
 
-  const filteredItems = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (!categoryId || item.categoryId === categoryId) && (!itemStatus || item.status === itemStatus)
-      ),
-    [categoryId, itemStatus, items]
-  );
-  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const filteredMovements = useMemo(
-    () =>
-      movements.filter((movement) => {
-        if (!categoryId) return true;
-        return itemById.get(movement.itemId)?.categoryId === categoryId;
-      }),
-    [categoryId, itemById, movements]
-  );
-  const filteredPreviousMovements = useMemo(
-    () =>
-      previousMovements.filter((movement) => {
-        if (!categoryId) return true;
-        return itemById.get(movement.itemId)?.categoryId === categoryId;
-      }),
-    [categoryId, itemById, previousMovements]
-  );
-  const categoryNameById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category.name])),
-    [categories]
-  );
-  const locationNameById = useMemo(
-    () => new Map(locations.map((location) => [location.id, location.name])),
-    [locations]
-  );
-
-  const groupedItems = useMemo(() => {
-    const grouped = new Map<string, DashboardChartRow>();
-    for (const item of filteredItems) {
-      const id = kind === "locations" ? item.locationId : item.categoryId;
-      const label =
-        kind === "locations"
-          ? item.location?.name || locationNameById.get(id) || "Sem estante"
-          : item.category?.name || categoryNameById.get(id) || "Sem categoria";
-      const row = grouped.get(id || label) || { name: label, count: 0, quantity: 0 };
-      row.count += 1;
-      row.quantity += item.quantity;
-      grouped.set(id || label, row);
-    }
-    return [...grouped.values()].sort((first, second) => second.quantity - first.quantity).slice(0, 12);
-  }, [categoryNameById, filteredItems, kind, locationNameById]);
-
-  const statusData = useMemo(() => {
-    const counts = new Map<Item["status"], number>();
-    for (const item of filteredItems) counts.set(item.status, (counts.get(item.status) || 0) + 1);
-    return [...counts.entries()].map(([status, count]) => ({ name: STATUS_LABELS[status], count }));
-  }, [filteredItems]);
-  const movementTypeData = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const movement of filteredMovements) {
-      counts.set(movement.type, (counts.get(movement.type) || 0) + 1);
-    }
-    return [...counts.entries()].map(([name, count]) => ({ name, count }));
-  }, [filteredMovements]);
-  const movementTimeline = useMemo(() => {
-    const useMonth = range && range.endExclusive.getTime() - range.start.getTime() > 90 * 24 * 60 * 60 * 1000;
-    const grouped = new Map<string, DashboardMovementChartRow>();
-    for (const movement of filteredMovements) {
-      const date = new Date(movement.createdAt);
-      if (!Number.isFinite(date.getTime())) continue;
-      const key = useMonth ? date.toISOString().slice(0, 7) : date.toISOString().slice(0, 10);
-      const label = useMonth
-        ? date.toLocaleDateString("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" })
-        : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-      const row = grouped.get(key) || { key, label, movementCount: 0, netQuantity: 0 };
-      row.movementCount += 1;
-      row.netQuantity += (movement.nextQuantity || 0) - (movement.prevQuantity || 0);
-      grouped.set(key, row);
-    }
-    return [...grouped.values()].sort((first, second) => first.key.localeCompare(second.key));
-  }, [filteredMovements, range]);
-
-  const change = movementChange(filteredMovements.length, filteredPreviousMovements.length);
-  const title =
-    kind === "items"
-      ? itemStatus
-        ? STATUS_LABELS[itemStatus]
-        : "Publicações"
-      : kind === "stock"
-        ? "Exemplares"
-        : kind === "categories"
-          ? "Categorias"
-          : kind === "locations"
-            ? "Estantes"
-            : "Movimentações";
-  const totalLabel =
-    kind === "items"
-      ? "Publicações no acervo"
-      : kind === "stock"
-        ? "Exemplares cadastrados"
-        : kind === "categories"
-          ? "Categorias cadastradas"
-          : kind === "locations"
-            ? "Estantes cadastradas"
-            : "Movimentações no período";
-  const total =
-    kind === "items"
-      ? filteredItems.length
-      : kind === "stock"
-        ? filteredItems.reduce((sum, item) => sum + item.quantity, 0)
-        : kind === "categories"
-          ? categories.filter((category) => !categoryId || category.id === categoryId).length
-          : kind === "locations"
-            ? locations.filter(
-                (location) =>
-                  !categoryId ||
-                  items.some((item) => item.locationId === location.id && item.categoryId === categoryId)
-              ).length
-            : filteredMovements.length;
+  const { title, totalLabel, total, chartTitle, routePath, navLabel } = getDashboardDetailPresentation({
+    kind,
+    itemStatus,
+    categoryId,
+    filteredItems,
+    filteredMovementCount: filteredMovements.length,
+    items,
+    categories,
+    locations,
+  });
   const isLoading = itemsLoading || movementsLoading;
   const error = itemsError || movementsError;
-  const chartTitle =
-    kind === "movements"
-      ? "Movimentações ao longo do tempo"
-      : kind === "locations"
-        ? "Exemplares por estante"
-        : "Exemplares por categoria";
-  const routePath =
-    kind === "categories"
-      ? "/categories"
-      : kind === "locations"
-        ? "/locations"
-        : kind === "movements"
-          ? "/movements"
-          : kind === "items" && itemStatus
-            ? `/items?status=${encodeURIComponent(itemStatus)}`
-            : "/items";
-  const navLabel =
-    kind === "categories"
-      ? "Abrir categorias"
-      : kind === "locations"
-        ? "Abrir estantes"
-        : kind === "movements"
-          ? "Abrir movimentações"
-          : "Abrir acervo";
 
   const tooltipContentStyle = {
     backgroundColor: chartTheme.tooltipBg,

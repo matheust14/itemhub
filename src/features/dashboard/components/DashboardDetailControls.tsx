@@ -1,6 +1,8 @@
 import type { Category } from "@/shared/types";
 
-export type DashboardDetailPeriod = "7d" | "30d" | "12m" | "custom";
+import type { DashboardDetailPeriod } from "../types.js";
+
+export type { DashboardDetailPeriod } from "../types.js";
 
 export function DashboardDetailControls({
   period,
