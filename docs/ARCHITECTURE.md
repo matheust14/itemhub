@@ -93,7 +93,8 @@ details private. Do not import from another feature's `pages`, `services`,
 ## Gradual migration status
 
 Completed slices: source aliases and Firebase configuration foundation;
-authentication screens, calculator, dashboard, items, users, taxonomy,
+authentication screens (login, registration, and password recovery are now
+separate page modules with a shared shell), calculator, dashboard, items, users, taxonomy,
 reports, and audit route modules; centralized permission policy; shared UI and
 entity types; feature entry points; and separate item form, card, and table
 components, plus the shared UI kit split into form, card, modal, navigation,
@@ -162,7 +163,6 @@ the current extraction):
 |   454 | `src/features/items/services/items.ts`                   |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
-|   383 | `src/features/auth/pages/AuthPages.tsx`                  |
 |   368 | `src/app/routes/AppRoutes.tsx`                           |
 |   359 | `src/features/calculator/pages/Calculator.tsx`           |
 |   321 | `src/features/users/pages/ProfileAndSettings.tsx`        |
