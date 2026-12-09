@@ -16,10 +16,11 @@ import {
   getExistingAuditTargets,
   subscribeAuditLogsPage,
 } from "@/services/audit.js";
-import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/shared/components";
+import { Button, Card, EmptyState, Input, Skeleton, useConfirm, useToast } from "@/shared/components";
 import type { AuditLog } from "@/shared/types";
 
 import { AuditLogCard } from "../components/AuditLogCard.js";
+import { AuditLogFiltersPanel, type AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {
@@ -28,7 +29,7 @@ export const AdminLogs: React.FC = () => {
   const [actionFilter, setActionFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
   const [userFilter, setUserFilter] = useState("");
-  const [periodFilter, setPeriodFilter] = useState<"ALL" | "TODAY" | "7" | "30" | "CUSTOM">("ALL");
+  const [periodFilter, setPeriodFilter] = useState<AuditPeriodFilter>("ALL");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -330,104 +331,39 @@ export const AdminLogs: React.FC = () => {
   };
 
   const filterControls = (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-      <Select
-        aria-label="Filtrar por período"
-        value={periodFilter}
-        onChange={(event) => {
-          resetFilteredPage();
-          setPeriodFilter(event.target.value as typeof periodFilter);
-        }}
-      >
-        <option value="ALL">Todo período</option>
-        <option value="TODAY">Hoje</option>
-        <option value="7">Últimos 7 dias</option>
-        <option value="30">Últimos 30 dias</option>
-        <option value="CUSTOM">Período personalizado</option>
-      </Select>
-      <Select
-        aria-label="Filtrar por usuário"
-        value={userFilter}
-        onChange={(event) => {
-          resetFilteredPage();
-          setUserFilter(event.target.value);
-        }}
-      >
-        <option value="">Todos os usuários</option>
-        {userOptions.map(([uid, name]) => (
-          <option key={uid} value={uid}>
-            {name}
-          </option>
-        ))}
-      </Select>
-      <Select
-        aria-label="Filtrar por ação"
-        value={actionFilter}
-        onChange={(event) => {
-          resetFilteredPage();
-          setActionFilter(event.target.value);
-        }}
-      >
-        <option value="">Todas as ações</option>
-        {[
-          "CREATE",
-          "UPDATE",
-          "DELETE",
-          "STOCK_MOVEMENT",
-          "ROLE_CHANGE",
-          "BLOCK",
-          "UNBLOCK",
-          "USER_REMOVAL",
-          "LOGIN",
-          "LOGIN_REQUEST",
-          "ACCESS_APPROVED",
-          "ACCESS_REJECTED",
-          "EXPORT",
-          "RESET",
-        ].map((action) => (
-          <option key={action} value={action}>
-            {action.replace(/_/g, " ")}
-          </option>
-        ))}
-      </Select>
-      <Select
-        aria-label="Filtrar por entidade"
-        value={entityFilter}
-        onChange={(event) => {
-          resetFilteredPage();
-          setEntityFilter(event.target.value);
-        }}
-      >
-        <option value="">Todas as entidades</option>
-        {["Item", "Categoria", "Estante", "User", "AccessRequest", "Sistema", "AuditLog"].map((entity) => (
-          <option key={entity} value={entity}>
-            {entity}
-          </option>
-        ))}
-      </Select>
-      {periodFilter === "CUSTOM" && (
-        <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 lg:col-span-4">
-          <Input
-            type="date"
-            aria-label="Data inicial"
-            value={customStart}
-            onChange={(event) => {
-              resetFilteredPage();
-              setCustomStart(event.target.value);
-            }}
-          />
-          <Input
-            type="date"
-            aria-label="Data final"
-            value={customEnd}
-            onChange={(event) => {
-              resetFilteredPage();
-              setCustomEnd(event.target.value);
-            }}
-          />
-        </div>
-      )}
-    </div>
+    <AuditLogFiltersPanel
+      periodFilter={periodFilter}
+      userFilter={userFilter}
+      actionFilter={actionFilter}
+      entityFilter={entityFilter}
+      customStart={customStart}
+      customEnd={customEnd}
+      userOptions={userOptions}
+      onPeriodChange={(value) => {
+        resetFilteredPage();
+        setPeriodFilter(value);
+      }}
+      onUserChange={(value) => {
+        resetFilteredPage();
+        setUserFilter(value);
+      }}
+      onActionChange={(value) => {
+        resetFilteredPage();
+        setActionFilter(value);
+      }}
+      onEntityChange={(value) => {
+        resetFilteredPage();
+        setEntityFilter(value);
+      }}
+      onCustomStartChange={(value) => {
+        resetFilteredPage();
+        setCustomStart(value);
+      }}
+      onCustomEndChange={(value) => {
+        resetFilteredPage();
+        setCustomEnd(value);
+      }}
+    />
   );
 
   return (

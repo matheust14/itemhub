@@ -107,8 +107,8 @@ selection controls to `ItemsBulkActions`. Item-list preferences and code
 generation are in the feature utility module. Dashboard chart rendering is
 isolated in `DashboardDetailCharts`, separate from dashboard data loading and
 aggregation.
-The audit page also delegates log-card rendering, change expansion, and target
-links to `AuditLogCard`.
+The audit page also delegates filter controls to `AuditLogFiltersPanel` and
+log-card rendering, change expansion, and target links to `AuditLogCard`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -137,9 +137,9 @@ the current extraction):
 | ----: | -------------------------------------------------------- |
 |   679 | `src/features/items/pages/Items.tsx`                     |
 |   613 | `src/features/users/pages/AdminUsers.tsx`                |
-|   594 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   566 | `src/services/api.ts`                                    |
 |   535 | `src/lib/pdfReport.ts`                                   |
+|   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   525 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   521 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   511 | `src/features/dashboard/pages/Dashboard.tsx`             |
