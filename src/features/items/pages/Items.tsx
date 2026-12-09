@@ -1,6 +1,6 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutGrid, List, Package, Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Package, Plus, RefreshCw } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -16,8 +16,6 @@ import {
   Card,
   CardGridSkeleton,
   EmptyState,
-  Input,
-  Select,
   TableSkeleton,
   useConfirm,
   useToast,
@@ -26,11 +24,10 @@ import type { Item } from "@/shared/types";
 
 import { ItemCard } from "../components/ItemCard.js";
 import { ItemFormModal } from "../components/ItemFormModal.js";
+import type { ItemsSort, ItemsStatus } from "../components/ItemsFilters.js";
+import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsTable } from "../components/ItemsTable.js";
 import { subscribeItemsPage } from "../services/items.js";
-
-type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
-type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
 
 interface ItemsViewSettings {
   search: string;
@@ -622,160 +619,43 @@ export const Items: React.FC = () => {
         </div>
       </div>
 
-      <Card className="p-4 sm:p-5 space-y-4">
-        {taxonomyError && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger"
-          >
-            <span>{taxonomyError}</span>
-            <Button size="sm" variant="secondary" onClick={retryTaxonomy}>
-              Tentar carregar categorias e estantes novamente
-            </Button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="lg:col-span-2">
-            <Input
-              type="text"
-              placeholder="Pesquisar pelo início do título..."
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              aria-label="Pesquisar publicações"
-              icon={<Search className="w-4 h-4" />}
-              rightElement={
-                search ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearch("")}
-                    aria-label="Limpar busca"
-                    className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                ) : undefined
-              }
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPageCursor(null);
-                setPageCursors([]);
-              }}
-            />
-          </div>
-
-          <Select
-            aria-label="Filtrar por categoria"
-            value={selectedCategory}
-            onChange={(e) => {
-              setSelectedCategory(e.target.value);
-              setPageCursor(null);
-              setPageCursors([]);
-            }}
-          >
-            <option value="">Todas as categorias</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label="Filtrar por estante"
-            value={selectedLocation}
-            onChange={(e) => {
-              setSelectedLocation(e.target.value);
-              setPageCursor(null);
-              setPageCursors([]);
-            }}
-          >
-            <option value="">Todas as estantes</option>
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label="Filtrar por situação"
-            value={selectedStatus}
-            onChange={(e) => {
-              setSelectedStatus(e.target.value as ItemsStatus);
-              setPageCursor(null);
-              setPageCursors([]);
-            }}
-          >
-            <option value="">Todos os status</option>
-            <option value="DISPONIVEL">Disponível</option>
-            <option value="ESTOQUE_BAIXO">Estoque baixo</option>
-            <option value="INDISPONIVEL">Indisponível</option>
-          </Select>
-        </div>
-
-        <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-line text-xs">
-          <div className="flex items-center gap-2 text-ink-secondary">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-primary-text" />
-            <span>
-              Exibindo <strong className="text-ink tabular-nums">{filteredItems.length}</strong> publicações
-              nesta página
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-ink-muted text-xs hidden sm:inline">Ordenar:</span>
-              <Select
-                aria-label="Ordenar publicações"
-                className="min-h-[36px] py-1 text-xs w-auto"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as ItemsSort)}
-              >
-                <option value="NEWEST">Mais recentes</option>
-                <option value="NAME">Nome (A-Z)</option>
-                <option value="QTY_DESC">Maior quantidade</option>
-                <option value="QTY_ASC">Menor quantidade</option>
-              </Select>
-            </div>
-
-            {!isMobile && (
-              <div className="flex bg-surface-muted border border-line rounded-xl p-1 gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("GRID")}
-                  className={`p-1.5 rounded-lg motion-fast ${
-                    viewMode === "GRID"
-                      ? "bg-surface text-primary-text shadow-ih-xs"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                  title="Visualização em grade"
-                  aria-label="Visualização em grade"
-                  aria-pressed={viewMode === "GRID"}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("TABLE")}
-                  className={`p-1.5 rounded-lg motion-fast ${
-                    viewMode === "TABLE"
-                      ? "bg-surface text-primary-text shadow-ih-xs"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                  title="Visualização em tabela"
-                  aria-label="Visualização em tabela"
-                  aria-pressed={viewMode === "TABLE"}
-                >
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
+      <ItemsFilters
+        taxonomyError={taxonomyError}
+        onRetryTaxonomy={retryTaxonomy}
+        categories={categories}
+        locations={locations}
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPageCursor(null);
+          setPageCursors([]);
+        }}
+        onClearSearch={() => setSearch("")}
+        selectedCategory={selectedCategory}
+        onCategoryChange={(value) => {
+          setSelectedCategory(value);
+          setPageCursor(null);
+          setPageCursors([]);
+        }}
+        selectedLocation={selectedLocation}
+        onLocationChange={(value) => {
+          setSelectedLocation(value);
+          setPageCursor(null);
+          setPageCursors([]);
+        }}
+        selectedStatus={selectedStatus}
+        onStatusChange={(value) => {
+          setSelectedStatus(value);
+          setPageCursor(null);
+          setPageCursors([]);
+        }}
+        visibleCount={filteredItems.length}
+        sortBy={sortBy}
+        onSortByChange={setSortBy}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        isMobile={isMobile}
+      />
 
       {canEditItems && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-ih-xs">

@@ -1,4 +1,4 @@
-import { Calculator, History, LayoutDashboard, Menu, Package, type LucideIcon } from "lucide-react";
+import { Calculator, History, LayoutDashboard, type LucideIcon, Menu, Package } from "lucide-react";
 import React from "react";
 import { Link } from "react-router-dom";
 

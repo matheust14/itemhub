@@ -100,7 +100,8 @@ components, plus the shared UI kit split into form, card, modal, navigation,
 metadata, skeleton, and toast modules, and a dedicated notification panel in
 the app shell. The dashboard shell is further split into header, sidebar,
 mobile bottom navigation, route-navigation metadata, and pending-approval
-notification hook/service modules.
+notification hook/service modules. The items page now delegates its search,
+taxonomy filters, sort, and view-mode controls to `ItemsFilters`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -127,7 +128,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   924 | `src/features/items/pages/Items.tsx`                     |
+|   812 | `src/features/items/pages/Items.tsx`                     |
 |   687 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   678 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   613 | `src/features/users/pages/AdminUsers.tsx`                |
