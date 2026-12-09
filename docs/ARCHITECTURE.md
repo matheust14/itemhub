@@ -103,7 +103,8 @@ mobile bottom navigation, route-navigation metadata, and pending-approval
 notification hook/service modules. The items page now delegates its search,
 taxonomy filters, sort, and view-mode controls to `ItemsFilters`; loading,
 error, empty, card/table result states to `ItemsListingResults`; and batch
-selection controls to `ItemsBulkActions`.
+selection controls to `ItemsBulkActions`. Dashboard chart rendering is isolated
+in `DashboardDetailCharts`, separate from dashboard data loading and aggregation.
 
 Remaining coupling to address in follow-up slices:
 
@@ -131,11 +132,11 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   718 | `src/features/items/pages/Items.tsx`                     |
-|   687 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   678 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   613 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
 |   535 | `src/lib/pdfReport.ts`                                   |
+|   525 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   521 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   511 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   459 | `src/features/items/pages/ItemDetails.tsx`               |
