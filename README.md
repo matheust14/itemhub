@@ -30,6 +30,21 @@ Na Vercel, configure `VITE_API_BASE_URL` com a origem HTTPS do serviço Cloud Ru
 grave credenciais de service account no front-end. O template de Cloud Run e o Dockerfile
 estão em `backend/`; a CI executa `mvn verify` e a checagem de dependências.
 
+### Análise Gemini sem Cloud Run
+
+A análise de IA não depende do backend Java nem de uma implantação no Cloud Run. A função
+server-side `api/ai/stock-analysis.js`, publicada junto com o frontend pela Vercel, valida o
+ID token do Firebase, confirma o estado atual do perfil no Firestore e encaminha somente
+métricas agregadas ao Gemini. As leituras são feitas pelo usuário autenticado e continuam
+sujeitas às Firebase Security Rules.
+
+Na Vercel, configure `GEMINI_API_KEY` como variável secreta e `FIREBASE_PROJECT_ID` com o ID
+público do projeto Firebase; não use `VITE_` para a chave Gemini. O modelo é opcional. Depois
+faça um novo deployment. Esse fluxo elimina Cloud Run para a análise, mas não substitui o
+backend Java necessário às gravações sensíveis (itens, movimentações e administração). A
+disponibilidade de cotas gratuitas do Gemini depende da conta, região e modelo; não ative
+nenhum plano pago se não quiser incorrer em cobranças.
+
 ## Detecção de PC × mobile
 
 `src/device/DeviceContext.tsx` expõe:
@@ -221,6 +236,9 @@ npm run dev                  # http://localhost:3000
    *Production* e *Preview*. `VITE_API_BASE_URL` deve conter a origem HTTPS do Cloud Run, sem
    `/api`. Segredos de service account pertencem ao Secret Manager/identidade do Cloud Run e nunca
    devem ser definidos como variáveis da Vercel.
+   Para habilitar somente a análise Gemini sem Cloud Run, também cadastre `GEMINI_API_KEY` e
+   `FIREBASE_PROJECT_ID` para o ambiente desejado; a chave Gemini deve permanecer sem o prefixo
+   `VITE_`.
 4. Faça o deploy. Domínios de *preview* (`*-git-*.vercel.app`) também precisam estar em
    *Authorized domains* para o login funcionar neles.
 

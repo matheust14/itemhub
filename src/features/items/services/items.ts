@@ -150,8 +150,18 @@ export async function listItems(filters: ItemFilters = {}): Promise<Item[]> {
 }
 
 export async function getDashboardItemStats(): Promise<DashboardItemStats> {
-  const response = await backendRequest<DashboardItemStats>("/api/dashboard?days=30", { method: "GET" });
-  return response;
+  const items = await listItems();
+  return items.reduce<DashboardItemStats>(
+    (stats, item) => {
+      stats.totalItems += 1;
+      stats.totalQuantity += item.quantity;
+      if (item.status === "DISPONIVEL") stats.available += 1;
+      if (item.status === "ESTOQUE_BAIXO") stats.lowStock += 1;
+      if (item.status === "INDISPONIVEL") stats.unavailable += 1;
+      return stats;
+    },
+    { totalItems: 0, available: 0, lowStock: 0, unavailable: 0, totalQuantity: 0 }
+  );
 }
 
 export function subscribeRecentItems(

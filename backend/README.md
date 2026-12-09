@@ -87,53 +87,44 @@ JSON request bodies are limited to 1 MiB and multipart uploads to 6 MiB total
 
 ## AI stock analysis
 
-The dashboard offers an on-demand analysis through `POST /api/ai/stock-analysis`.
-It accepts `{"periodDays":7}`, `{"periodDays":30}`, or `{"periodDays":365}` and
-requires the same server-side `VIEW` permission as the dashboard. The endpoint is
-limited to five requests per minute per user and IP. It reuses the server's
-dashboard aggregates and validates the model's structured response before returning
-it; it cannot execute inventory changes.
+The production dashboard analysis uses the Vercel function in
+`../api/ai/stock-analysis.js`; it does not call this Java API or require Cloud
+Run. The browser reads data allowed by Firestore Rules, computes and sends
+aggregate counts only, and the function validates the Firebase ID token and
+current user profile before calling Gemini. The Gemini key remains server-side.
 
-In production, the frontend calls the Vercel serverless function at
-`POST /api/ai/stock-analysis`. That function forwards the Firebase ID token and
-App Check token to this API's protected `GET /api/dashboard` endpoint, then sends
-only the returned aggregate metrics to Gemini. The Java API remains the authority
-for authentication, current profile status, and `VIEW` permission; no Firebase
-service-account credential is needed in Vercel for this integration.
+Configure these Vercel environment variables for Production (and Preview if
+desired), then redeploy:
 
-Configure these Vercel project environment variables for Production (and Preview
-if desired):
+| Variable              | Value |
+| --------------------- | ----- |
+| `GEMINI_API_KEY`      | API key from Google AI Studio; never prefix with `VITE_` |
+| `FIREBASE_PROJECT_ID` | The Firebase project ID used by `VITE_FIREBASE_PROJECT_ID` |
+| `GEMINI_MODEL`        | Optional; defaults to `gemini-3.8-flash` |
 
-| Variable            | Value                                                                  |
-| ------------------- | ---------------------------------------------------------------------- |
-| `GEMINI_API_KEY`    | Secret key created in Google AI Studio; do not prefix with `VITE_`     |
-| `GEMINI_MODEL`      | `gemini-3.8-flash` (optional; this is the default)                     |
-| `JAVA_API_BASE_URL` | The Java API origin, e.g. `https://YOUR_CLOUD_RUN_URL`, without `/api` |
+No `JAVA_API_BASE_URL` is needed for the Gemini analysis. `FIREBASE_PROJECT_ID`
+is not a secret; it is used to validate Firebase token issuer/audience and read
+the caller's own profile through Firestore Security Rules. The function uses no
+service-account credential and performs no privileged Firestore access.
 
-`JAVA_API_BASE_URL` should match the existing `VITE_API_BASE_URL` value. Vercel
-keeps `GEMINI_API_KEY` server-side; it is not embedded in the frontend bundle.
-This setup does not require Secret Manager or a new Google Cloud billing setup.
-Gemini Free Tier availability and quotas are account/model-dependent, and the
-existing Java API still needs to be deployed and reachable for dashboard data.
+The function accepts periods of 7, 30, or 365 days and limits each user/IP to
+five analyses per minute per Vercel function instance. It sends total counts,
+status counts, category labels/counts, and movement counts to Google. It does not
+send item records or IDs, user details, audit events, credentials, or images.
+Category labels are user-managed text. Review your privacy notice and Google's
+API data-use terms. AI output is advisory, never an automatic inventory action.
 
-For local development, the dashboard calls the Java AI endpoint directly. Set
-`GEMINI_API_KEY` in the local backend process environment and optionally
-`GEMINI_MODEL`; `.env.example` lists the variable names but contains no
-credentials. Never commit the key.
+Google AI Studio/Gemini free-tier eligibility and quotas depend on account,
+region, and model, and may change. Do not switch to a paid plan or add billing
+if you do not want charges; if Google requires billing for this key/model, this
+integration cannot bypass that requirement. This AI path does not require
+Secret Manager or Cloud Run, but the main app's sensitive write operations still
+depend on the separately deployed Java API.
 
-Only aggregate totals, status counts, category labels/counts and daily movement
-counts are sent to Google's Gemini API. Item records/IDs, user details, audit
-events, credentials and images are not included. Category labels are user-managed
-text, so review your privacy notice and Google's API data-use terms before
-production use. AI output is advisory and displayed as text; users should verify
-the underlying dashboard figures before acting. Provider quotas and free-tier
-availability are controlled by Google and can change.
-
-To enable in production: create a Gemini API key in Google AI Studio, add
-`GEMINI_API_KEY`, `GEMINI_MODEL`, and `JAVA_API_BASE_URL` to the Vercel project
-environment, then redeploy the frontend so the serverless function is published.
-Verify the Java API's `/actuator/health` and invoke the analysis from the
-dashboard. Do not expose the Gemini key through a `VITE_` variable.
+For local development, the frontend's existing development path calls the Java
+AI endpoint; use the local backend setup above and set `GEMINI_API_KEY` in the
+backend process environment. The production Vercel path does not need the Java
+AI endpoint.
 
 ## Firebase and real-time reads
 
