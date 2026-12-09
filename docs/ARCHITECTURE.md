@@ -117,6 +117,8 @@ labels and display formatting are held in `features/users/utils`. Access
 approval data mapping, Firestore subscriptions, and pagination are separated
 into the access-request service and `useAccessRequests` hook. Dashboard chart,
 quick-access, and recent-activity presentation now live in `DashboardPanels`.
+Item details now delegate stock action controls, movement history, and the
+movement modal to `ItemStockPanels`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -149,8 +151,7 @@ the current extraction):
 |   535 | `src/lib/pdfReport.ts`                                   |
 |   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   412 | `src/features/users/pages/AdminApprovals.tsx`            |
-|   363 | `src/features/dashboard/pages/Dashboard.tsx`            |
-|   459 | `src/features/items/pages/ItemDetails.tsx`               |
+|   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   455 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   454 | `src/features/items/services/items.ts`                   |
 |   396 | `src/contexts/AuthContext.tsx`                           |

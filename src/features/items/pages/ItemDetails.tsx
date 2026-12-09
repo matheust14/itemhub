@@ -1,24 +1,18 @@
-import { ArrowLeft, ArrowRight, Calculator, History, Layers, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
-import {
-  Attribution,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  Modal,
-  Skeleton,
-  UserByline,
-  useToast,
-} from "@/shared/components";
+import { Attribution, Badge, Button, Card, Skeleton, useToast } from "@/shared/components";
 import type { Item, StockMovement } from "@/shared/types";
 
+import {
+  ItemStockActions,
+  ItemStockMovementHistory,
+  ItemStockMovementModal,
+} from "../components/ItemStockPanels.js";
 import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
 
 export const ItemDetails: React.FC = () => {
@@ -236,248 +230,43 @@ export const ItemDetails: React.FC = () => {
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between space-y-6">
-          <div>
-            <h3 className="font-display font-semibold text-base text-ink mb-1.5 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary-text" />
-              Lançamento rápido
-            </h3>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Registre a retirada de publicações para carrinhos, balcões ou chegada de remessa.
-            </p>
-          </div>
-
-          {canEditItems ? (
-            <div className="space-y-2.5">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full"
-                onClick={() => {
-                  setMoveType("ENTRADA");
-                  setIsMoveModalOpen(true);
-                }}
-              >
-                <TrendingUp className="w-4 h-4" />
-                Lançar entrada (+)
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full hover:border-danger/40 hover:text-danger"
-                onClick={() => {
-                  setMoveType("SAIDA");
-                  setMoveQty(1);
-                  setIsMoveModalOpen(true);
-                }}
-              >
-                <TrendingDown className="w-4 h-4 text-danger" />
-                Lançar saída (−)
-              </Button>
-              <Button
-                variant="secondary"
-                size="lg"
-                className="w-full"
-                onClick={() => {
-                  setMoveType("AJUSTE");
-                  setMoveQty(currentQty);
-                  setIsMoveModalOpen(true);
-                }}
-              >
-                <Layers className="w-4 h-4 text-warning" />
-                Ajustar saldo
-              </Button>
-              <Link to="/calculator" className="block pt-2 border-t border-line">
-                <Button variant="ghost" size="md" className="w-full">
-                  <Calculator className="w-4 h-4 text-accent" />
-                  Abrir calculadora auxiliar
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            <p className="text-xs text-ink-muted">Seu papel permite apenas consultar esta publicação.</p>
-          )}
-        </Card>
+        <ItemStockActions
+          canEdit={canEditItems}
+          currentQty={currentQty}
+          onOpenMovement={(type, quantity) => {
+            setMoveType(type);
+            if (quantity !== undefined) setMoveQty(quantity);
+            setIsMoveModalOpen(true);
+          }}
+        />
       </div>
 
-      <Card>
-        <h3 className="font-display text-base font-semibold text-ink mb-4 flex items-center gap-2">
-          <History className="w-4 h-4 text-primary-text" />
-          Histórico de movimentações
-        </h3>
-        <div className="max-h-80 overflow-y-auto divide-y divide-line">
-          {movementError ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-center text-xs text-danger"
-            >
-              <p>{movementError}</p>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="mt-3"
-                onClick={() => setRetryVersion((value) => value + 1)}
-              >
-                Tentar novamente
-              </Button>
-            </div>
-          ) : movements.length === 0 ? (
-            <EmptyState
-              icon={<History className="w-5 h-5" />}
-              title="Nenhuma movimentação registrada"
-              description="As entradas, saídas e ajustes desta publicação aparecerão aqui."
-            />
-          ) : (
-            movements.map((m) => (
-              <div key={m.id} className="py-3.5 px-1 flex justify-between items-center gap-4 text-xs">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span
-                      className={`font-semibold px-2 py-0.5 rounded-full border text-[11px] ${
-                        m.type === "ENTRADA"
-                          ? "bg-success/10 text-success border-success/20"
-                          : m.type === "SAIDA"
-                            ? "bg-danger/10 text-danger border-danger/20"
-                            : "bg-warning/10 text-warning border-warning/20"
-                      }`}
-                    >
-                      {m.type}
-                    </span>
-                    <span className="text-ink font-medium truncate">{m.reason}</span>
-                  </div>
-                  <div className="text-ink-muted text-[11px]">
-                    <UserByline userName={m.userName} createdAt={m.createdAt} />
-                  </div>
-                </div>
-                <div className="text-right shrink-0 tabular-nums">
-                  <span
-                    className={`font-bold text-sm block ${
-                      m.type === "ENTRADA"
-                        ? "text-success"
-                        : m.type === "SAIDA"
-                          ? "text-danger"
-                          : "text-warning"
-                    }`}
-                  >
-                    {m.type === "ENTRADA" ? "+" : m.type === "SAIDA" ? "−" : "→"}
-                    {m.quantity.toLocaleString("pt-BR")}
-                  </span>
-                  <span className="text-[11px] text-ink-muted">
-                    Saldo: {m.nextQuantity !== undefined ? m.nextQuantity.toLocaleString("pt-BR") : "—"}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </Card>
+      <ItemStockMovementHistory
+        movements={movements}
+        error={movementError}
+        onRetry={() => setRetryVersion((value) => value + 1)}
+      />
 
-      <Modal
+      <ItemStockMovementModal
         isOpen={isMoveModalOpen}
+        isSaving={isSavingMove}
+        type={moveType}
+        quantity={moveQty}
+        reason={moveReason}
+        currentQty={currentQty}
+        projectQty={projectQty}
         onClose={() => {
           if (!isSavingMove) setIsMoveModalOpen(false);
         }}
-        title={
-          moveType === "ENTRADA"
-            ? "Registrar entrada (+)"
-            : moveType === "SAIDA"
-              ? "Registrar saída (−)"
-              : "Ajustar saldo"
-        }
         onConfirm={handleRegisterMovement}
-        confirmText={
-          moveType === "ENTRADA"
-            ? "Confirmar lançamento"
-            : moveType === "SAIDA"
-              ? "Registrar saída"
-              : "Confirmar ajuste"
-        }
-        confirmVariant={moveType === "ENTRADA" ? "success" : moveType === "AJUSTE" ? "primary" : "danger"}
-        isLoading={isSavingMove}
-      >
-        <div className="space-y-4">
-          <div className="flex gap-1.5 p-1 bg-surface-muted rounded-xl border border-line">
-            <button
-              type="button"
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "ENTRADA"
-                  ? "bg-success-solid text-white shadow-ih-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-              onClick={() => {
-                setMoveType("ENTRADA");
-                if (moveType === "AJUSTE") setMoveQty(1);
-              }}
-            >
-              Entrada (+)
-            </button>
-            <button
-              type="button"
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "SAIDA"
-                  ? "bg-danger-solid text-white shadow-ih-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-              onClick={() => {
-                setMoveType("SAIDA");
-                if (moveType === "AJUSTE") setMoveQty(1);
-              }}
-            >
-              Saída (−)
-            </button>
-            <button
-              type="button"
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "AJUSTE"
-                  ? "bg-warning-solid text-white shadow-ih-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-              onClick={() => {
-                setMoveType("AJUSTE");
-                setMoveQty(currentQty);
-              }}
-            >
-              Ajuste
-            </button>
-          </div>
-
-          <Input
-            label={moveType === "AJUSTE" ? "Saldo após o ajuste" : "Quantidade de exemplares"}
-            type="number"
-            min={moveType === "AJUSTE" ? 0 : 1}
-            value={moveQty}
-            max={1_000_000_000}
-            onChange={(e) => {
-              const value = Number.parseInt(e.target.value, 10);
-              setMoveQty(Math.max(moveType === "AJUSTE" ? 0 : 1, Number.isNaN(value) ? 0 : value));
-            }}
-          />
-
-          <div className="p-3.5 bg-surface-muted/60 rounded-xl border border-line flex items-center justify-between text-xs">
-            <div className="text-center">
-              <span className="text-ink-muted text-[11px] block">Estoque atual</span>
-              <span className="font-semibold text-ink-secondary tabular-nums">
-                {currentQty.toLocaleString("pt-BR")} un
-              </span>
-            </div>
-            <ArrowRight className="w-4 h-4 text-primary-text shrink-0" />
-            <div className="text-center">
-              <span className="text-ink-muted text-[11px] block">Estoque resultante</span>
-              <span className={`font-bold tabular-nums ${projectQty <= 0 ? "text-danger" : "text-success"}`}>
-                {projectQty.toLocaleString("pt-BR")} un
-              </span>
-            </div>
-          </div>
-
-          <Input
-            label="Motivo / Justificativa"
-            type="text"
-            placeholder="Ex: Chegada de remessa ou carrinho de testemunho"
-            value={moveReason}
-            onChange={(e) => setMoveReason(e.target.value)}
-          />
-        </div>
-      </Modal>
+        onTypeChange={(type) => {
+          setMoveType(type);
+          if (type === "AJUSTE") setMoveQty(currentQty);
+          else if (moveType === "AJUSTE") setMoveQty(1);
+        }}
+        onQuantityChange={setMoveQty}
+        onReasonChange={setMoveReason}
+      />
     </div>
   );
 };
