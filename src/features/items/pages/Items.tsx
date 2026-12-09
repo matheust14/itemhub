@@ -8,7 +8,6 @@ import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import { coreStore } from "@/services/api.js";
-import { validateItemImage } from "@/services/storage.js";
 import { Button, useConfirm, useToast } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
@@ -16,15 +15,12 @@ import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
+import { useItemForm } from "../hooks/useItemForm.js";
 import { useItemsListing } from "../hooks/useItemsListing.js";
 import { useItemsMovementActions } from "../hooks/useItemsMovementActions.js";
 import { useItemsSelection } from "../hooks/useItemsSelection.js";
 import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
-import {
-  generateDuplicateItemCode,
-  generateNewItemCode,
-  readItemsViewSettings,
-} from "../utils/itemsPageSettings.js";
+import { generateDuplicateItemCode, readItemsViewSettings } from "../utils/itemsPageSettings.js";
 
 export const Items: React.FC = () => {
   const { user } = useAuth();
@@ -101,28 +97,20 @@ export const Items: React.FC = () => {
     reload,
   });
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [modalTitle, setModalTitle] = useState("Registrar Nova Publicação");
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({
-    id: "",
-    name: "",
-    code: "",
-    description: "",
-    categoryId: "",
-    locationId: "",
-    quantity: 0,
-    minQuantity: 0,
-    unit: "exemplares",
-    supplier: "Betel",
-    price: "",
-    imageUrl: "",
-  });
-  const [formBaseline, setFormBaseline] = useState(form);
-  const [editRevision, setEditRevision] = useState<string | undefined>();
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState("");
+  const {
+    form,
+    formErrors,
+    handleImageChange,
+    handleOpenCreate,
+    handleOpenEdit,
+    handleRequestClose,
+    handleSave,
+    imagePreview,
+    isModalOpen,
+    isSaving,
+    modalTitle,
+    onChange,
+  } = useItemForm({ categories, locations, confirm, showToast });
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -178,16 +166,6 @@ export const Items: React.FC = () => {
     }
   }, [user?.uid, search, selectedCategory, selectedLocation, selectedStatus, sortBy, viewMode]);
 
-  useEffect(() => {
-    if (!imageFile) {
-      setImagePreview("");
-      return;
-    }
-    const preview = URL.createObjectURL(imageFile);
-    setImagePreview(preview);
-    return () => URL.revokeObjectURL(preview);
-  }, [imageFile]);
-
   const refreshData = () => {
     refresh();
     retryTaxonomy();
@@ -195,147 +173,6 @@ export const Items: React.FC = () => {
   const pullHandlers = usePullToRefresh(() => {
     void refreshData();
   });
-
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] || null;
-    if (!file) return;
-    try {
-      validateItemImage(file);
-      setImageFile(file);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Arquivo de imagem inválido.", "error");
-      event.target.value = "";
-    }
-  };
-
-  const handleOpenCreate = () => {
-    setModalTitle("Registrar nova publicação");
-    setEditRevision(undefined);
-    setFormErrors({});
-    const newForm = {
-      id: "",
-      name: "",
-      code: generateNewItemCode(),
-      description: "",
-      categoryId: categories[0]?.id || "",
-      locationId: locations[0]?.id || "",
-      quantity: 10,
-      minQuantity: 5,
-      unit: "exemplares",
-      supplier: "Betel",
-      price: "",
-      imageUrl: "",
-    };
-    setForm(newForm);
-    setFormBaseline(newForm);
-    setImageFile(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (item: Item) => {
-    setModalTitle("Editar publicação");
-    setEditRevision(item.revision);
-    setFormErrors({});
-    const editForm = {
-      id: item.id,
-      name: item.name,
-      code: item.code,
-      description: item.description || "",
-      categoryId: item.categoryId,
-      locationId: item.locationId,
-      quantity: item.quantity,
-      minQuantity: item.minQuantity,
-      unit: item.unit,
-      supplier: item.supplier || "Betel",
-      price: item.price?.toString() || "",
-      imageUrl: item.imageUrl || "",
-    };
-    setForm(editForm);
-    setFormBaseline(editForm);
-    setImageFile(null);
-    setIsModalOpen(true);
-  };
-
-  const handleRequestClose = async () => {
-    if (isSaving) return;
-    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline) || Boolean(imageFile);
-    if (!hasUnsavedChanges) {
-      setIsModalOpen(false);
-      return;
-    }
-
-    const accepted = await confirm({
-      title: "Descartar alterações?",
-      description: (
-        <>
-          As alterações não salvas de <strong className="text-ink">{form.name || "esta publicação"}</strong>{" "}
-          serão perdidas.
-        </>
-      ),
-      confirmText: "Descartar alterações",
-      variant: "danger",
-    });
-    if (accepted) setIsModalOpen(false);
-  };
-
-  const validateForm = () => {
-    const errors: Record<string, string> = {};
-    if (!form.name.trim()) errors.name = "O título é obrigatório.";
-    if (!form.code.trim()) errors.code = "O código/símbolo é obrigatório.";
-    if (!form.categoryId) {
-      errors.categoryId =
-        categories.length === 0
-          ? "Cadastre ao menos uma categoria antes de criar uma publicação."
-          : "Selecione uma categoria.";
-    }
-    if (!form.locationId) {
-      errors.locationId =
-        locations.length === 0
-          ? "Cadastre ao menos uma estante antes de criar uma publicação."
-          : "Selecione uma localização.";
-    }
-    if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
-    if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
-    if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) {
-      errors.price = "Informe um preço válido.";
-    }
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSave = async () => {
-    if (!validateForm()) return;
-
-    setIsSaving(true);
-    try {
-      if (form.id) {
-        await coreStore.updateItem(
-          form.id,
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined,
-          editRevision
-        );
-        showToast("Publicação atualizada com sucesso!", "success");
-      } else {
-        await coreStore.createItem(
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined
-        );
-        showToast("Nova publicação cadastrada no banco de dados!", "success");
-      }
-      setIsModalOpen(false);
-    } catch (err: any) {
-      showToast(err.message || "Erro ao salvar publicação.", "error");
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   const handleDuplicate = async (item: Item) => {
     try {
@@ -540,7 +377,7 @@ export const Items: React.FC = () => {
         categories={categories}
         locations={locations}
         imagePreview={imagePreview}
-        onChange={(updates) => setForm((current) => ({ ...current, ...updates }))}
+        onChange={onChange}
         onImageChange={handleImageChange}
       />
 
