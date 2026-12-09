@@ -20,14 +20,17 @@ The current domain entry points are:
 | Reports    | `src/features/reports/index.ts`    | Inventory report screen and export flow                           |
 | Audit      | `src/features/audit/index.ts`      | Audit-log screen and export flow                                  |
 
-`src/routes/AppRoutes.tsx` lazy-loads feature public entries. The old
-`src/pages/OperationalPages.tsx` is now a compatibility re-export only; new
-callers must use the feature barrels.
+`src/app/routes/AppRoutes.tsx` lazy-loads feature public entries. The former
+`src/routes/AppRoutes.tsx`, `src/layouts/DashboardLayout.tsx`, and
+`src/App.tsx` remain compatibility re-exports. The old
+`src/pages/OperationalPages.tsx` is also a compatibility re-export only; new
+callers must use the app entry and feature barrels.
 
 ## Migration map
 
 | Before                                                                           | After                      |
 | -------------------------------------------------------------------------------- | -------------------------- |
+| `src/App.tsx`, `src/routes/AppRoutes.tsx`, and `src/layouts/DashboardLayout.tsx` | `src/app/`                 |
 | Login, registration, recovery, access-status, and MFA pages in `src/pages/`      | `src/features/auth/pages/` |
 | Shared UI kit in `src/components/UI.tsx`                                         | `src/shared/components/`   |
 | Shared application entity types in `src/services/api.ts`                         | `src/shared/types/`        |
