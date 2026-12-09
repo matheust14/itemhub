@@ -101,7 +101,9 @@ metadata, skeleton, and toast modules, and a dedicated notification panel in
 the app shell. The dashboard shell is further split into header, sidebar,
 mobile bottom navigation, route-navigation metadata, and pending-approval
 notification hook/service modules. The items page now delegates its search,
-taxonomy filters, sort, and view-mode controls to `ItemsFilters`.
+taxonomy filters, sort, and view-mode controls to `ItemsFilters`; loading,
+error, empty, card/table result states to `ItemsListingResults`; and batch
+selection controls to `ItemsBulkActions`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -128,7 +130,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   755 | `src/features/items/pages/Items.tsx`                     |
+|   718 | `src/features/items/pages/Items.tsx`                     |
 |   687 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   678 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   613 | `src/features/users/pages/AdminUsers.tsx`                |

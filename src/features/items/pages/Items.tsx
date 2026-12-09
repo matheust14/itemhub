@@ -14,6 +14,7 @@ import { Button, useConfirm, useToast } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
 import { ItemFormModal } from "../components/ItemFormModal.js";
+import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import type { ItemsSort, ItemsStatus } from "../components/ItemsFilters.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
@@ -668,58 +669,20 @@ export const Items: React.FC = () => {
       />
 
       {canEditItems && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <div className="text-xs text-ink-secondary">
-            {selectedItemIds.length
-              ? `${selectedItemIds.length} item(ns) selecionado(s)`
-              : isSelectionMode
-                ? "Toque nos itens para selecionar"
-                : "Selecione itens para movimentação em lote"}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setIsSelectionMode((active) => !active);
-                setSelectedItemIds([]);
-              }}
-            >
-              {isSelectionMode ? "Cancelar seleção" : "Selecionar"}
-            </Button>
-            {isSelectionMode && filteredItems.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedItemIds(filteredItems.map((item) => item.id))}
-              >
-                Selecionar página
-              </Button>
-            )}
-            {selectedItems.length > 0 && (
-              <>
-                <Button
-                  variant="success"
-                  size="sm"
-                  disabled={Boolean(quickActionItemId)}
-                  isLoading={quickActionItemId === "bulk"}
-                  onClick={() => void handleBulkMovement("ENTRADA")}
-                >
-                  Entrada +1
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  disabled={Boolean(quickActionItemId)}
-                  isLoading={quickActionItemId === "bulk"}
-                  onClick={() => void handleBulkMovement("SAIDA")}
-                >
-                  Saída −1
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+        <ItemsBulkActions
+          selectedCount={selectedItemIds.length}
+          selectedItemCount={selectedItems.length}
+          isSelectionMode={isSelectionMode}
+          hasPageItems={filteredItems.length > 0}
+          isBusy={Boolean(quickActionItemId)}
+          isLoading={quickActionItemId === "bulk"}
+          onToggleSelection={() => {
+            setIsSelectionMode((active) => !active);
+            setSelectedItemIds([]);
+          }}
+          onSelectPage={() => setSelectedItemIds(filteredItems.map((item) => item.id))}
+          onMovement={(type) => void handleBulkMovement(type)}
+        />
       )}
 
       <ItemsListingResults
