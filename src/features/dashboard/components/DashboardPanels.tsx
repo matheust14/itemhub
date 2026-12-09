@@ -5,22 +5,9 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { Card, EmptyState } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
-import type { DashboardDetailKind } from "./DashboardDetail.js";
+import type { DashboardActivity, DashboardChartPoint, DashboardDetailKind } from "../types.js";
 
-export interface DashboardChartPoint {
-  name: string;
-  fullName: string;
-  quantidade: number;
-}
-
-export interface DashboardActivity {
-  id: string;
-  itemId: string;
-  itemName: string;
-  userName: string;
-  action: string;
-  createdAt: string;
-}
+export type { DashboardActivity, DashboardChartPoint } from "../types.js";
 
 type DashboardChartTheme = (typeof designTokens.charts)[keyof typeof designTokens.charts];
 

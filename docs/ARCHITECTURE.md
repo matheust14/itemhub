@@ -116,6 +116,9 @@ Calculator keypad/scientific controls and history presentation are split into
 dedicated components, leaving calculator orchestration in its page.
 Inventory report PDF/CSV generation and export state are coordinated by
 `useReportExports`, separate from the report listing UI.
+Dashboard subscriptions, loading/error state, metrics, and recent-activity
+aggregation are coordinated by `useDashboardData`; the dashboard page is now
+248 lines.
 Dashboard detail queries, loading, and error state are coordinated in
 `useDashboardDetailData`. The audit page also delegates filter controls to
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
@@ -171,7 +174,6 @@ the current extraction):
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   382 | `src/app/routes/AppRoutes.tsx`                           |
-|   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,

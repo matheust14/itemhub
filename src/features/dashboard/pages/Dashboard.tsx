@@ -1,24 +1,22 @@
 import { AnimatePresence } from "framer-motion";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Layers, Package, RefreshCw, XCircle } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { Button, Card, MetricSquareCard, Skeleton } from "@/shared/components";
-import type { Item, StockMovement } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
-import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";
+import { DashboardDetail } from "../components/DashboardDetail.js";
 import {
-  type DashboardActivity,
-  type DashboardChartPoint,
   DashboardInventoryChart,
   DashboardQuickAccess,
   DashboardRecentActivity,
 } from "../components/DashboardPanels.js";
+import { useDashboardData } from "../hooks/useDashboardData.js";
+import type { DashboardDetailKind } from "../types.js";
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
@@ -32,90 +30,8 @@ export const Dashboard: React.FC = () => {
   } = useTaxonomy();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [metrics, setMetrics] = useState({
-    totalItems: 0,
-    disponivel: 0,
-    estoqueBaixo: 0,
-    indisponivel: 0,
-    totalStockQuantity: 0,
-  });
-  const [recentItems, setRecentItems] = useState<Item[]>([]);
-  const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
-  const [chartData, setChartData] = useState<DashboardChartPoint[]>([]);
-
-  useEffect(() => {
-    setLoading(true);
-    setLoadError("");
-    const pending = new Set(["stats", "movements", "items"]);
-    const markReady = (key: string) => {
-      pending.delete(key);
-      if (pending.size === 0) setLoading(false);
-    };
-    const handleError = (key: string, label: string, error: Error) => {
-      console.error(`Falha ao sincronizar ${label} no painel:`, error);
-      setLoadError("Não foi possível sincronizar os dados do painel. Verifique a conexão e tente novamente.");
-      markReady(key);
-    };
-
-    const updateStats = () => {
-      getDashboardItemStats()
-        .then((stats) => {
-          setMetrics({
-            totalItems: stats.totalItems,
-            disponivel: stats.available,
-            estoqueBaixo: stats.lowStock,
-            indisponivel: stats.unavailable,
-            totalStockQuantity: stats.totalQuantity,
-          });
-          markReady("stats");
-        })
-        .catch((error: unknown) =>
-          handleError(
-            "stats",
-            "estoque",
-            error instanceof Error ? error : new Error("Falha ao carregar os totais.")
-          )
-        );
-    };
-    let statsTimer = 0;
-    const scheduleStatsRefresh = () => {
-      window.clearTimeout(statsTimer);
-      statsTimer = window.setTimeout(updateStats, 300);
-    };
-    const unsubscribeItems = subscribeRecentItems(
-      (items) => {
-        setRecentItems(items);
-        const data = items
-          .map((item) => ({
-            name: item.name.length > 14 ? `${item.name.substring(0, 12)}…` : item.name,
-            fullName: item.name,
-            quantidade: item.quantity,
-          }))
-          .sort((a, b) => b.quantidade - a.quantidade)
-          .slice(0, 7);
-
-        setChartData(data);
-        markReady("items");
-        scheduleStatsRefresh();
-      },
-      (error) => handleError("items", "publicações", error)
-    );
-    const unsubscribeMovements = subscribeRecentStockMovements(
-      (movements) => {
-        setRecentMovements(movements);
-        markReady("movements");
-      },
-      (error) => handleError("movements", "movimentações", error)
-    );
-    return () => {
-      window.clearTimeout(statsTimer);
-      unsubscribeItems();
-      unsubscribeMovements();
-    };
-  }, [refreshKey]);
+  const { loading, loadError, metrics, chartData, activity } = useDashboardData(refreshKey);
 
   const detailParam = searchParams.get("detail");
   const detailKind: DashboardDetailKind | null =
@@ -147,37 +63,6 @@ export const Dashboard: React.FC = () => {
     nextParams.delete("detailStatus");
     setSearchParams(nextParams, { replace: true, preventScrollReset: true });
   }, [searchParams, setSearchParams]);
-
-  const activity = useMemo<DashboardActivity[]>(
-    () =>
-      [
-        ...recentItems.map((item) => ({
-          id: `item-${item.id}`,
-          itemId: item.id,
-          itemName: item.name,
-          userName: item.updatedByName || item.createdByName || "Usuário desconhecido",
-          action:
-            item.updatedAt && item.updatedAt !== item.createdAt ? "atualizou o item" : "cadastrou o item",
-          createdAt: item.updatedAt || item.createdAt,
-        })),
-        ...recentMovements.map((movement) => ({
-          id: `movement-${movement.id}`,
-          itemId: movement.itemId,
-          itemName: movement.itemName || "item",
-          userName: movement.userName || "Usuário desconhecido",
-          action:
-            movement.type === "ENTRADA"
-              ? "registrou uma entrada"
-              : movement.type === "SAIDA"
-                ? "registrou uma saída"
-                : "ajustou o estoque",
-          createdAt: movement.createdAt,
-        })),
-      ]
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, 8),
-    [recentItems, recentMovements]
-  );
 
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
 

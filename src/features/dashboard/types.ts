@@ -31,3 +31,26 @@ export const DASHBOARD_STATUS_LABELS: Record<DashboardItemStatus, string> = {
   INDISPONIVEL: "Esgotados",
   INATIVO: "Inativos",
 };
+
+export interface DashboardChartPoint {
+  name: string;
+  fullName: string;
+  quantidade: number;
+}
+
+export interface DashboardActivity {
+  id: string;
+  itemId: string;
+  itemName: string;
+  userName: string;
+  action: string;
+  createdAt: string;
+}
+
+export interface DashboardMetrics {
+  totalItems: number;
+  disponivel: number;
+  estoqueBaixo: number;
+  indisponivel: number;
+  totalStockQuantity: number;
+}
