@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth.js";
 import { Button, Card, MetricSquareCard, Skeleton } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
+import { AiStockAnalysisCard } from "../components/AiStockAnalysisCard.js";
 import { DashboardDetail } from "../components/DashboardDetail.js";
 import {
   DashboardInventoryChart,
@@ -229,6 +230,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       <DashboardRecentActivity activity={activity} />
+      <AiStockAnalysisCard />
 
       <AnimatePresence>
         {detailKind && (

@@ -10,6 +10,7 @@ const JAVA_API_ONLY = [
   /^\/api\/categories(?:\/|$)/,
   /^\/api\/locations(?:\/|$)/,
   /^\/api\/dashboard(?:\?|$)/,
+  /^\/api\/ai\/stock-analysis(?:\?|$)/,
   /^\/api\/reports(?:\/|$)/,
   /^\/api\/login-event$/,
   /^\/api\/admin(?:\/|$)/,
@@ -17,16 +18,11 @@ const JAVA_API_ONLY = [
   /^\/api\/users(?:\/|$)/,
 ];
 
-export async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authenticatedHeaders(init: RequestInit): Promise<Headers> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("Sua sessão expirou. Entre novamente para continuar.");
   }
-  const javaOnly = JAVA_API_ONLY.some((pattern) => pattern.test(path));
-  if (!configuredOrigin && javaOnly && !import.meta.env.DEV) {
-    throw new Error("O serviço de segurança ainda não foi configurado. Tente novamente mais tarde.");
-  }
-
   const token = await user.getIdToken();
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
@@ -42,8 +38,10 @@ export async function backendRequest<T>(path: string, init: RequestInit = {}): P
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const origin = configuredOrigin || (import.meta.env.DEV ? "http://localhost:8080" : "");
-  const response = await fetch(`${origin}${path}`, { ...init, headers });
+  return headers;
+}
+
+async function parseResponse<T>(response: Response): Promise<T> {
   const responseText = await response.text();
   let payload: unknown = null;
   if (responseText) {
@@ -76,6 +74,21 @@ export async function backendRequest<T>(path: string, init: RequestInit = {}): P
     throw new Error(message || "Não foi possível concluir a operação. Tente novamente.");
   }
   return payload as T;
+}
+
+export async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const javaOnly = JAVA_API_ONLY.some((pattern) => pattern.test(path));
+  if (!configuredOrigin && javaOnly && !import.meta.env.DEV) {
+    throw new Error("O serviço de segurança ainda não foi configurado. Tente novamente mais tarde.");
+  }
+  const headers = await authenticatedHeaders(init);
+  const origin = configuredOrigin || (import.meta.env.DEV ? "http://localhost:8080" : "");
+  return parseResponse(await fetch(`${origin}${path}`, { ...init, headers }));
+}
+
+export async function vercelRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = await authenticatedHeaders(init);
+  return parseResponse(await fetch(path, { ...init, headers }));
 }
 
 export function jsonBody(value: unknown): string {
