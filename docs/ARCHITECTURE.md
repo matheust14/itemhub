@@ -20,7 +20,9 @@ The current domain entry points are:
 | Reports    | `src/features/reports/index.ts`    | Inventory report screen and export flow                           |
 | Audit      | `src/features/audit/index.ts`      | Audit-log screen and export flow                                  |
 
-`src/app/routes/AppRoutes.tsx` lazy-loads feature public entries. The former
+`src/app/routes/AppRoutes.tsx` lazy-loads feature public entries; authentication,
+permission, and status-screen guards are isolated in `RouteGuards.tsx`, leaving
+the route composition file at 241 lines. The former
 `src/routes/AppRoutes.tsx`, `src/layouts/DashboardLayout.tsx`, and
 `src/App.tsx` remain compatibility re-exports. The old
 `src/pages/OperationalPages.tsx` is also a compatibility re-export only; new
@@ -166,10 +168,11 @@ Remaining coupling to address in follow-up slices:
 - Firebase SDK imports remain in legacy service modules and the auth context;
   move each domain's reads/listeners behind its feature service incrementally.
 - Large modules remain, including item administration, user administration,
-  approvals, taxonomy, authentication state, and the legacy API facade. Split
+  approvals, authentication state, and the legacy API facade. Split
   these by cohesive UI/service responsibilities when touching the corresponding
-  domain. Dashboard detail and calculator pages are now below 300 lines; the
-  dashboard layout itself is 232 lines after extracting its shell components.
+  domain. Dashboard detail, calculator, and route-composition pages are now
+  below 300 lines; the dashboard layout itself is 232 lines after extracting
+  its shell components.
 - The new import rule protects feature-alias subpaths; relative cross-feature
   imports should still be reviewed during code review and must be replaced by
   public-barrel imports.
@@ -182,7 +185,6 @@ the current extraction):
 |   320 | `src/features/items/pages/Items.tsx` |
 |   616 | `src/services/api.ts`                |
 |   395 | `src/contexts/AuthContext.tsx`       |
-|   382 | `src/app/routes/AppRoutes.tsx`       |
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,

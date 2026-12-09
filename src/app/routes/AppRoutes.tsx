@@ -1,12 +1,17 @@
 import React, { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { TaxonomyProvider } from "@/contexts/TaxonomyContext.js";
-import { can, type PermissionAction } from "@/core/security";
-import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, Skeleton } from "@/shared/components";
 
-import { DashboardLayout } from "../layouts/DashboardLayout.js";
+import {
+  AdminMfaRoute,
+  AuthStatusRoute,
+  PermissionDeniedPage,
+  PermissionRoute,
+  ProtectedRoute,
+  PublicRoute,
+  RouteSkeleton,
+} from "./RouteGuards.js";
 
 const Login = lazy(() => import("@/features/auth").then((module) => ({ default: module.Login })));
 const Register = lazy(() => import("@/features/auth").then((module) => ({ default: module.Register })));
@@ -45,152 +50,6 @@ const Profile = lazy(() => import("@/features/users").then((module) => ({ defaul
 const Settings = lazy(() => import("@/features/users").then((module) => ({ default: module.Settings })));
 const AdminUsers = lazy(() => import("@/features/users").then((module) => ({ default: module.AdminUsers })));
 const AdminMfa = lazy(() => import("@/features/auth").then((module) => ({ default: module.AdminMfa })));
-
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, approved, status } = useAuth();
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas p-8">
-        <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
-      </div>
-    );
-  }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  if (status === "MFA_SETUP_REQUIRED" || status === "MFA_SIGN_IN_REQUIRED") {
-    return <Navigate to="/security/mfa" replace />;
-  }
-  if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
-  if (!approved) {
-    return (
-      <Navigate
-        to={
-          status === "REJECTED" || status === "BLOCKED" || status === "REMOVED"
-            ? "/access-denied"
-            : "/pending"
-        }
-        replace
-      />
-    );
-  }
-  return <DashboardLayout>{children}</DashboardLayout>;
-};
-
-const PermissionRoute: React.FC<{
-  action: PermissionAction;
-  label: string;
-  children: React.ReactNode;
-}> = ({ action, label, children }) => {
-  const { role } = useAuth();
-  return (
-    <ProtectedRoute>
-      {can(role, action) ? (
-        children
-      ) : (
-        <Navigate to="/forbidden" replace state={{ message: `Você não tem permissão para ${label}.` }} />
-      )}
-    </ProtectedRoute>
-  );
-};
-
-const PermissionDeniedPage: React.FC = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const state = location.state as { message?: string } | null;
-  return (
-    <Card className="mx-auto max-w-xl space-y-4 p-6 text-center">
-      <h1 className="font-display text-xl font-bold text-ink">Acesso restrito</h1>
-      <p className="text-sm text-ink-secondary">
-        {state?.message || "Seu papel atual não permite acessar este recurso."}
-      </p>
-      <Button className="mx-auto" onClick={() => navigate("/", { replace: true })}>
-        Voltar ao painel
-      </Button>
-    </Card>
-  );
-};
-
-const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, status } = useAuth();
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas p-8">
-        <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
-      </div>
-    );
-  }
-  if (user && (status === "MFA_SETUP_REQUIRED" || status === "MFA_SIGN_IN_REQUIRED")) {
-    return <Navigate to="/security/mfa" replace />;
-  }
-  return user ? <Navigate to="/" replace /> : <>{children}</>;
-};
-
-const AdminMfaRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, status } = useAuth();
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas p-8">
-        <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
-      </div>
-    );
-  }
-  if (!user) return <Navigate to="/login" replace />;
-  if (status !== "MFA_SETUP_REQUIRED" && status !== "MFA_SIGN_IN_REQUIRED") {
-    return <Navigate to="/" replace />;
-  }
-  return <>{children}</>;
-};
-
-const AuthStatusRoute: React.FC<{ children: React.ReactNode; screen: "pending" | "verify" | "denied" }> = ({
-  children,
-  screen,
-}) => {
-  const { user, loading, approved, status } = useAuth();
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas p-8">
-        <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
-      </div>
-    );
-  }
-  if (!user) return <Navigate to="/login" replace />;
-  if (approved) return <Navigate to="/" replace />;
-  const denied = status === "REJECTED" || status === "BLOCKED" || status === "REMOVED";
-  if (screen === "verify") {
-    if (status === "UNVERIFIED") return <>{children}</>;
-    return <Navigate to={denied ? "/access-denied" : "/pending"} replace />;
-  }
-  if (status === "UNVERIFIED") return <Navigate to="/verify-email" replace />;
-  if (screen === "denied") {
-    if (denied) return <>{children}</>;
-    return <Navigate to="/pending" replace />;
-  }
-  if (denied) return <Navigate to="/access-denied" replace />;
-  return <>{children}</>;
-};
-
-const RouteSkeleton: React.FC = () => (
-  <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8">
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-4 w-72 max-w-full" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {Array.from({ length: 5 }, (_, index) => (
-          <Skeleton key={index} className="h-36 rounded-2xl" />
-        ))}
-      </div>
-      <Skeleton className="h-16 w-full rounded-2xl" />
-      <div className="space-y-2.5">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-14 w-full rounded-xl" />
-        ))}
-      </div>
-    </div>
-  </div>
-);
 
 export const AppRoutes: React.FC = () => {
   return (
