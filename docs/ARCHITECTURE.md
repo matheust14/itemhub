@@ -118,7 +118,9 @@ approval data mapping, Firestore subscriptions, and pagination are separated
 into the access-request service and `useAccessRequests` hook. Dashboard chart,
 quick-access, and recent-activity presentation now live in `DashboardPanels`.
 Item details now delegate stock action controls, movement history, and the
-movement modal to `ItemStockPanels`.
+movement modal to `ItemStockPanels`. PDF generation uses separate shared
+branding and layout helpers in `src/lib/pdf/`, with the existing
+`src/lib/pdfReport.ts` API kept as a compatibility facade.
 
 Remaining coupling to address in follow-up slices:
 
@@ -133,7 +135,7 @@ Remaining coupling to address in follow-up slices:
 - Firebase SDK imports remain in legacy service modules and the auth context;
   move each domain's reads/listeners behind its feature service incrementally.
 - Large modules remain, including item administration, audit, dashboard detail,
-  PDF generation, and the legacy API facade. Split these by cohesive UI/service
+  and the legacy API facade. Split these by cohesive UI/service
   responsibilities when touching the corresponding domain. The dashboard
   layout itself is now 232 lines after extracting its shell components.
 - The new import rule protects feature-alias subpaths; relative cross-feature
@@ -148,7 +150,6 @@ the current extraction):
 |   649 | `src/features/items/pages/Items.tsx`                     |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
-|   535 | `src/lib/pdfReport.ts`                                   |
 |   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   412 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
