@@ -15,6 +15,7 @@ import {
   DashboardDetailCharts,
   type DashboardMovementChartRow,
 } from "./DashboardDetailCharts.js";
+import { DashboardDetailControls, type DashboardDetailPeriod } from "./DashboardDetailControls.js";
 
 export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements";
 
@@ -27,7 +28,6 @@ interface DashboardDetailProps {
   onNavigate: (path: string) => void;
 }
 
-type Period = "7d" | "30d" | "12m" | "custom";
 const STATUS_LABELS: Record<Item["status"], string> = {
   DISPONIVEL: "Disponíveis",
   ESTOQUE_BAIXO: "Estoque baixo",
@@ -46,7 +46,11 @@ function parseDateInput(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getRange(period: Period, customStart: string, customEnd: string): DashboardDetailRange | null {
+function getRange(
+  period: DashboardDetailPeriod,
+  customStart: string,
+  customEnd: string
+): DashboardDetailRange | null {
   const now = new Date();
   let start: Date;
   let endExclusive: Date;
@@ -87,7 +91,7 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
   const canView = usePermission("view");
   const { resolvedTheme } = useTheme();
   const chartTheme = designTokens.charts[resolvedTheme];
-  const [period, setPeriod] = useState<Period>("30d");
+  const [period, setPeriod] = useState<DashboardDetailPeriod>("30d");
   const initialToday = dateInputValue(new Date());
   const initialStartDate = new Date();
   initialStartDate.setDate(initialStartDate.getDate() - 30);
@@ -339,90 +343,22 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
             </div>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="space-y-1 text-xs font-medium text-ink-secondary">
-                    Período
-                    <select
-                      value={period}
-                      onChange={(event) => setPeriod(event.target.value as Period)}
-                      className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    >
-                      <option value="7d">Últimos 7 dias</option>
-                      <option value="30d">Últimos 30 dias</option>
-                      <option value="12m">Últimos 12 meses</option>
-                      <option value="custom">Personalizado</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1 text-xs font-medium text-ink-secondary">
-                    Categoria
-                    <select
-                      value={categoryId}
-                      onChange={(event) => setCategoryId(event.target.value)}
-                      className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    >
-                      <option value="">Todas as categorias</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {period === "custom" && (
-                    <>
-                      <label className="space-y-1 text-xs font-medium text-ink-secondary">
-                        De
-                        <input
-                          type="date"
-                          value={customStart}
-                          max={customEnd}
-                          onChange={(event) => setCustomStart(event.target.value)}
-                          className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-ink-secondary">
-                        Até
-                        <input
-                          type="date"
-                          value={customEnd}
-                          min={customStart}
-                          onChange={(event) => setCustomEnd(event.target.value)}
-                          className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        />
-                      </label>
-                    </>
-                  )}
-                </div>
-                <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3 sm:min-w-48">
-                  <p className="text-xs text-ink-muted">{totalLabel}</p>
-                  <p className="mt-1 text-2xl font-display font-bold tabular-nums text-ink">
-                    {total.toLocaleString("pt-BR")}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3 sm:min-w-48">
-                  <p className="text-xs text-ink-muted">Movimentações vs. período anterior</p>
-                  <p
-                    className={`mt-1 text-2xl font-display font-bold tabular-nums ${
-                      change.positive ? "text-success" : "text-danger"
-                    }`}
-                  >
-                    {change.label}
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {filteredMovements.length.toLocaleString("pt-BR")} neste período
-                  </p>
-                </div>
-              </div>
-
-              {!range && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-warning/30 bg-warning/5 p-4 text-sm text-ink-secondary"
-                >
-                  Escolha um intervalo de datas válido para carregar os gráficos.
-                </div>
-              )}
+              <DashboardDetailControls
+                period={period}
+                categoryId={categoryId}
+                categories={categories}
+                customStart={customStart}
+                customEnd={customEnd}
+                total={total}
+                totalLabel={totalLabel}
+                movementCount={filteredMovements.length}
+                movementChange={change}
+                hasValidRange={Boolean(range)}
+                onPeriodChange={setPeriod}
+                onCategoryChange={setCategoryId}
+                onCustomStartChange={setCustomStart}
+                onCustomEndChange={setCustomEnd}
+              />
 
               {error && (
                 <div

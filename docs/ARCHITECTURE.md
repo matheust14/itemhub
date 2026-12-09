@@ -116,7 +116,9 @@ identity, and action/card presentation to `AdminUserPresentation`; shared role
 labels and display formatting are held in `features/users/utils`. Access
 approval data mapping, Firestore subscriptions, and pagination are separated
 into the access-request service and `useAccessRequests` hook. Dashboard chart,
-quick-access, and recent-activity presentation now live in `DashboardPanels`.
+quick-access, and recent-activity presentation now live in `DashboardPanels`;
+period/category controls and summary metrics for dashboard details are isolated
+in `DashboardDetailControls`.
 Item details now delegate stock action controls, movement history, and the
 movement modal to `ItemStockPanels`. PDF generation uses separate shared
 branding and layout helpers in `src/lib/pdf/`, with the existing
@@ -154,7 +156,7 @@ the current extraction):
 |   477 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   412 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
-|   455 | `src/features/dashboard/components/DashboardDetail.tsx`  |
+|   416 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   454 | `src/features/items/services/items.ts`                   |
 |   396 | `src/contexts/AuthContext.tsx`                           |
 |   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
