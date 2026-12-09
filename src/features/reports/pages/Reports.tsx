@@ -4,19 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
-import { listItems, subscribeItemsPage } from "@/features/items";
+import { subscribeItemsPage } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
-import { generateInventoryPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import { Badge, Button, Card, EmptyState, Input, TableSkeleton, useToast } from "@/shared/components";
+import { Badge, Button, Card, EmptyState, Input, TableSkeleton } from "@/shared/components";
 import type { Item } from "@/shared/types";
+
+import { useReportExports } from "../hooks/useReportExports.js";
 
 // 3. Relatórios Estruturados com PDF & CSV
 export const Reports: React.FC = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-  const [isGeneratingCSV, setIsGeneratingCSV] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -24,10 +23,16 @@ export const Reports: React.FC = () => {
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
   const [hasMore, setHasMore] = useState(false);
-  const { showToast } = useToast();
   const device = useDevice();
   const { locations } = useTaxonomy();
   const { user } = useAuth();
+  const { isGeneratingPDF, isGeneratingCSV, handleGeneratePDF, handleExportCSV } = useReportExports({
+    searchTerm: debouncedSearch,
+    hasPageItems: items.length > 0,
+    locations,
+    generatedBy: user?.displayName || user?.email || "Usuário autenticado",
+    isCompact: device.isCompact,
+  });
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -75,84 +80,6 @@ export const Reports: React.FC = () => {
       setCursor(previous.length ? previous[previous.length - 1] : null);
     }
   };
-  const handleGeneratePDF = async () => {
-    if (items.length === 0 && !debouncedSearch) {
-      showToast("Não existem dados disponíveis para gerar o relatório.", "warning");
-      return;
-    }
-
-    setIsGeneratingPDF(true);
-    try {
-      const exportItems = await listItems({ namePrefix: debouncedSearch || undefined });
-      if (exportItems.length === 0) {
-        showToast("Nenhuma publicação corresponde aos filtros atuais.", "warning");
-        return;
-      }
-
-      const generatedBy = user?.displayName || user?.email || "Usuário autenticado";
-      const { fileName, doc } = await generateInventoryPdf({
-        items: exportItems,
-        resolveLocationName: (item) =>
-          locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Geral",
-        generatedBy,
-        searchFilter: debouncedSearch || undefined,
-      });
-
-      await saveOrSharePdf({
-        doc,
-        fileName,
-        shareTitle: "Relatório de Inventário",
-        isCompact: device.isCompact,
-      });
-      showToast("Relatório PDF gerado com sucesso!", "success");
-    } catch (error) {
-      console.error(error);
-      showToast("Erro ao gerar PDF.", "error");
-    } finally {
-      setIsGeneratingPDF(false);
-    }
-  };
-
-  const handleExportCSV = async () => {
-    setIsGeneratingCSV(true);
-    try {
-      const exportItems = await listItems({ namePrefix: debouncedSearch || undefined });
-      if (exportItems.length === 0) {
-        showToast("Nenhuma publicação corresponde aos filtros atuais.", "warning");
-        return;
-      }
-      const escapeCsv = (value: string | number) => {
-        const text = String(value).replace(/^[\u0000-\u0020]*[=+\-@]/, (prefix) => `'${prefix}`);
-        return `"${text.replace(/"/g, '""')}"`;
-      };
-      const rows = [
-        ["Código", "Nome", "Localização", "Quantidade", "Status"],
-        ...exportItems.map((item) => [
-          item.code,
-          item.name,
-          locations.find((location) => location.id === item.locationId)?.name ||
-            item.location?.name ||
-            "Geral",
-          item.quantity,
-          item.status,
-        ]),
-      ];
-      const csv = `\uFEFF${rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n")}`;
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `inventario_publicacoes_${Date.now()}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      showToast("Arquivo CSV exportado!", "success");
-    } catch (error) {
-      console.error("Falha ao exportar CSV:", error);
-      showToast("Não foi possível gerar o CSV.", "error");
-    } finally {
-      setIsGeneratingCSV(false);
-    }
-  };
-
   return (
     <Card className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
