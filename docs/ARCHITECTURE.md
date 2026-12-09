@@ -111,7 +111,9 @@ loading and aggregation.
 Dashboard detail queries, loading, and error state are coordinated in
 `useDashboardDetailData`. The audit page also delegates filter controls to
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
-links to `AuditLogCard`.
+links to `AuditLogCard`. User administration delegates role/status badges,
+identity, and action/card presentation to `AdminUserPresentation`; shared role
+labels and display formatting are held in `features/users/utils`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -139,7 +141,7 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   649 | `src/features/items/pages/Items.tsx`                     |
-|   613 | `src/features/users/pages/AdminUsers.tsx`                |
+|   472 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
 |   535 | `src/lib/pdfReport.ts`                                   |
 |   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
