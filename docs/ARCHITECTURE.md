@@ -142,6 +142,8 @@ movement modal to `ItemStockPanels`. PDF generation uses separate shared
 branding and layout helpers in `src/lib/pdf/`, with the existing
 `src/lib/pdfReport.ts` API kept as a compatibility facade. Audit summary cards,
 log result lists, and the mobile filter sheet are also isolated components.
+Category and location form state, confirmation flows, and CRUD actions are
+coordinated by `useTaxonomyActions`; the taxonomy page is now 292 lines.
 CSV/PDF audit exports and their audit-event recording are coordinated by
 `useAuditExports`. Audit subscriptions, pagination, summary indicators, and
 stale-filter protection are coordinated by `useAuditLogData`; the audit page
@@ -175,13 +177,12 @@ Remaining coupling to address in follow-up slices:
 The following source files still exceed 300 lines (line counts measured after
 the current extraction):
 
-| Lines | File                                                     |
-| ----: | -------------------------------------------------------- |
-|   320 | `src/features/items/pages/Items.tsx`                     |
-|   616 | `src/services/api.ts`                                    |
-|   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
-|   395 | `src/contexts/AuthContext.tsx`                           |
-|   382 | `src/app/routes/AppRoutes.tsx`                           |
+| Lines | File                                 |
+| ----: | ------------------------------------ |
+|   320 | `src/features/items/pages/Items.tsx` |
+|   616 | `src/services/api.ts`                |
+|   395 | `src/contexts/AuthContext.tsx`       |
+|   382 | `src/app/routes/AppRoutes.tsx`       |
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,
