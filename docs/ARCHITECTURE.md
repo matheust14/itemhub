@@ -95,7 +95,8 @@ details private. Do not import from another feature's `pages`, `services`,
 Completed slices: source aliases and Firebase configuration foundation;
 authentication screens (login, registration, and password recovery are now
 separate page modules with a shared shell), calculator, dashboard, items, users, taxonomy,
-reports, and audit route modules; centralized permission policy; shared UI and
+reports, and audit route modules; profile and settings are also separate pages.
+Centralized permission policy; shared UI and
 entity types; feature entry points; and separate item form, card, and table
 components, plus the shared UI kit split into form, card, modal, navigation,
 metadata, skeleton, and toast modules, and a dedicated notification panel in
@@ -154,19 +155,18 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   639 | `src/features/items/pages/Items.tsx`                     |
+|   616 | `src/services/api.ts`                                    |
+|   489 | `src/features/items/services/items.ts`                   |
+|   473 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   468 | `src/features/users/pages/AdminUsers.tsx`                |
-|   566 | `src/services/api.ts`                                    |
-|   477 | `src/features/audit/pages/AdminLogs.tsx`                 |
-|   412 | `src/features/users/pages/AdminApprovals.tsx`            |
-|   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
-|   416 | `src/features/dashboard/components/DashboardDetail.tsx`  |
-|   454 | `src/features/items/services/items.ts`                   |
+|   420 | `src/features/users/pages/AdminApprovals.tsx`            |
+|   413 | `src/features/dashboard/components/DashboardDetail.tsx`  |
+|   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
-|   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
-|   368 | `src/app/routes/AppRoutes.tsx`                           |
-|   359 | `src/features/calculator/pages/Calculator.tsx`           |
-|   321 | `src/features/users/pages/ProfileAndSettings.tsx`        |
-|   318 | `src/features/reports/pages/Reports.tsx`                 |
+|   384 | `src/features/calculator/pages/Calculator.tsx`           |
+|   382 | `src/app/routes/AppRoutes.tsx`                           |
+|   363 | `src/features/dashboard/pages/Dashboard.tsx`             |
+|   336 | `src/features/reports/pages/Reports.tsx`                 |
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,
