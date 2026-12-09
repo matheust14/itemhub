@@ -1,21 +1,8 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Copy,
-  Eye,
-  LayoutGrid,
-  List,
-  Package,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-  X,
-} from "lucide-react";
+import { LayoutGrid, List, Package, Plus, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
@@ -26,8 +13,6 @@ import { coreStore } from "@/services/api.js";
 import { subscribeItemsPage } from "@/services/items.js";
 import { validateItemImage } from "@/services/storage.js";
 import {
-  Attribution,
-  Badge,
   Button,
   Card,
   CardGridSkeleton,
@@ -40,7 +25,9 @@ import {
 } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
+import { ItemCard } from "../components/ItemCard.js";
 import { ItemFormModal } from "../components/ItemFormModal.js";
+import { ItemsTable } from "../components/ItemsTable.js";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
 type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
@@ -83,6 +70,14 @@ function readItemsViewSettings(uid?: string): ItemsViewSettings {
     console.warn("Não foi possível carregar as preferências de publicações:", error);
     return defaults;
   }
+}
+
+function generateNewItemCode() {
+  return `PUB-${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
+function generateDuplicateItemCode(code: string) {
+  return `${code}_CP_${Math.floor(Math.random() * 1000)}`;
 }
 
 export const Items: React.FC = () => {
@@ -271,7 +266,7 @@ export const Items: React.FC = () => {
     const newForm = {
       id: "",
       name: "",
-      code: `PUB-${Math.floor(1000 + Math.random() * 9000)}`,
+      code: generateNewItemCode(),
       description: "",
       categoryId: categories[0]?.id || "",
       locationId: locations[0]?.id || "",
@@ -397,7 +392,7 @@ export const Items: React.FC = () => {
     try {
       await coreStore.createItem({
         name: `${item.name} (Cópia)`,
-        code: `${item.code}_CP_${Math.floor(Math.random() * 1000)}`,
+        code: generateDuplicateItemCode(item.code),
         description: item.description,
         categoryId: item.categoryId,
         locationId: item.locationId,
@@ -866,326 +861,75 @@ export const Items: React.FC = () => {
       ) : viewMode === "GRID" || isMobile ? (
         <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
-            {filteredItems.map((item) => {
-              const catName =
-                categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-              const locName =
-                locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
-
-              return (
-                <motion.div
-                  layout
-                  key={item.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.18 }}
-                  onTouchStart={(event) => beginCardLongPress(event, item.id)}
-                  onTouchMove={(event) => moveCardTouch(event, item.id)}
-                  onTouchEnd={() => endCardTouch(item.id)}
-                  onTouchCancel={() => {
-                    clearLongPress();
-                    touchStartPosition.current = null;
-                  }}
-                  onClickCapture={(event) => {
-                    if (longPressActivatedItemId.current === item.id) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      longPressActivatedItemId.current = null;
-                      return;
-                    }
-                    const target = event.target as HTMLElement;
-                    if (isSelectionMode && !target.closest("button, input, textarea, select")) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      toggleItemSelection(item.id);
-                    }
-                  }}
-                  className="group bg-surface border border-line hover:border-line-strong rounded-2xl p-5 shadow-ih-sm hover:shadow-ih-md motion-base relative overflow-hidden flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    {isSelectionMode && (
-                      <button
-                        type="button"
-                        aria-label={`${selectedItemIds.includes(item.id) ? "Desmarcar" : "Selecionar"} ${item.name}`}
-                        aria-pressed={selectedItemIds.includes(item.id)}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleItemSelection(item.id);
-                        }}
-                        className={`mb-3 min-h-11 rounded-xl border px-3 text-xs font-semibold motion-fast ${
-                          selectedItemIds.includes(item.id)
-                            ? "border-primary bg-primary/10 text-primary-text"
-                            : "border-line bg-surface-muted text-ink-secondary"
-                        }`}
-                      >
-                        {selectedItemIds.includes(item.id) ? "Selecionado" : "Selecionar item"}
-                      </button>
-                    )}
-
-                    {item.imageUrl && (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        width={256}
-                        height={128}
-                        loading="lazy"
-                        decoding="async"
-                        className="mb-3.5 h-36 w-full rounded-xl object-cover border border-line"
-                      />
-                    )}
-
-                    <div className="flex justify-between items-start gap-3 mb-3.5">
-                      <div className="min-w-0">
-                        <Link
-                          to={`/items/${item.id}`}
-                          className="font-display font-semibold text-ink hover:text-primary-text motion-fast truncate block text-sm"
-                        >
-                          {item.name}
-                        </Link>
-                        <span className="text-xs text-ink-muted font-mono uppercase tracking-tight">
-                          {item.code}
-                        </span>
-                      </div>
-                      <Badge status={item.status} />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-                      <div className="bg-surface-muted/60 rounded-xl p-3 border border-line">
-                        <span className="text-[11px] text-ink-muted block mb-0.5">Saldo físico</span>
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-base font-bold text-ink tabular-nums">
-                            {item.quantity.toLocaleString("pt-BR")}
-                          </span>
-                          <span className="text-[11px] text-ink-muted">un</span>
-                        </div>
-                      </div>
-                      <div className="bg-surface-muted/60 rounded-xl p-3 border border-line">
-                        <span className="text-[11px] text-ink-muted block mb-0.5">Estante</span>
-                        <span className="text-xs font-medium text-ink truncate block mt-0.5">{locName}</span>
-                      </div>
-                    </div>
-
-                    {canEditItems && (
-                      <>
-                        {isMobile && (
-                          <button
-                            type="button"
-                            aria-expanded={expandedQuickActionsItemId === item.id}
-                            onClick={() =>
-                              setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))
-                            }
-                            className="mb-2.5 min-h-11 w-full rounded-xl border border-line bg-surface-muted px-3 text-xs font-medium text-ink-secondary hover:text-ink motion-fast"
-                          >
-                            {expandedQuickActionsItemId === item.id
-                              ? "Fechar ações de estoque"
-                              : "Movimentar estoque"}
-                          </button>
-                        )}
-                        {(!isMobile || expandedQuickActionsItemId === item.id) && (
-                          <div
-                            className="mb-3.5 flex items-center gap-2"
-                            aria-label={`Ações rápidas de estoque para ${item.name}`}
-                          >
-                            <input
-                              type="number"
-                              min={1}
-                              inputMode="numeric"
-                              enterKeyHint="done"
-                              autoComplete="off"
-                              aria-label={`Quantidade da movimentação para ${item.name}`}
-                              className="h-11 w-16 rounded-xl border border-line bg-surface-muted px-2 text-center text-sm font-medium text-ink tabular-nums focus:outline-none focus:border-primary"
-                              value={quickQuantities[item.id] ?? 1}
-                              onChange={(event) =>
-                                setQuickQuantities((current) => ({
-                                  ...current,
-                                  [item.id]: Math.max(1, Number.parseInt(event.target.value, 10) || 1),
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              disabled={Boolean(quickActionItemId)}
-                              onClick={() => void handleQuickMovement(item, "SAIDA")}
-                              className="min-h-11 flex-1 rounded-xl border border-danger/25 bg-danger/10 hover:bg-danger/15 px-2 text-xs font-semibold text-danger disabled:opacity-50 motion-fast tabular-nums"
-                              aria-label={`Registrar saída de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
-                            >
-                              −{quickQuantities[item.id] ?? 1}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={Boolean(quickActionItemId)}
-                              onClick={() => void handleQuickMovement(item, "ENTRADA")}
-                              className="min-h-11 flex-1 rounded-xl border border-success/25 bg-success/10 hover:bg-success/15 px-2 text-xs font-semibold text-success disabled:opacity-50 motion-fast tabular-nums"
-                              aria-label={`Registrar entrada de ${quickQuantities[item.id] ?? 1} para ${item.name}`}
-                            >
-                              +{quickQuantities[item.id] ?? 1}
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    <Attribution
-                      createdByName={item.createdByName}
-                      createdAt={item.createdAt}
-                      updatedByName={item.updatedByName}
-                      updatedAt={item.updatedAt}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-line pt-3">
-                    <span className="text-xs text-ink-muted font-medium truncate">{catName}</span>
-                    <div className="flex gap-1.5 shrink-0">
-                      <Link
-                        to={`/items/${item.id}`}
-                        title="Ver detalhes"
-                        aria-label={`Ver detalhes de ${item.name}`}
-                        className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </Link>
-                      {canEditItems && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(item)}
-                          title="Editar"
-                          aria-label={`Editar ${item.name}`}
-                          className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {canEditItems && (
-                        <button
-                          type="button"
-                          onClick={() => handleDuplicate(item)}
-                          title="Duplicar"
-                          aria-label={`Duplicar ${item.name}`}
-                          className="w-8 h-8 inline-flex items-center justify-center bg-primary/10 hover:bg-primary/15 rounded-lg text-primary-text motion-fast"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {canDeleteItems && (
-                        <button
-                          type="button"
-                          onClick={() => void requestDeleteItem(item)}
-                          title="Remover"
-                          aria-label={`Remover ${item.name}`}
-                          className="w-8 h-8 inline-flex items-center justify-center bg-danger/10 hover:bg-danger/15 rounded-lg text-danger motion-fast"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
+            {filteredItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                categoryName={
+                  categories.find((category) => category.id === item.categoryId)?.name ||
+                  item.category?.name ||
+                  "Geral"
+                }
+                locationName={
+                  locations.find((location) => location.id === item.locationId)?.name ||
+                  item.location?.name ||
+                  "Estante"
+                }
+                canEditItems={canEditItems}
+                canDeleteItems={canDeleteItems}
+                isMobile={isMobile}
+                isSelectionMode={isSelectionMode}
+                isSelected={selectedItemIds.includes(item.id)}
+                isQuickActionsExpanded={expandedQuickActionsItemId === item.id}
+                quickQuantity={quickQuantities[item.id] ?? 1}
+                quickActionDisabled={Boolean(quickActionItemId)}
+                onToggleSelection={() => toggleItemSelection(item.id)}
+                onTouchStart={(event) => beginCardLongPress(event, item.id)}
+                onTouchMove={(event) => moveCardTouch(event, item.id)}
+                onTouchEnd={() => endCardTouch(item.id)}
+                onTouchCancel={() => {
+                  clearLongPress();
+                  touchStartPosition.current = null;
+                }}
+                onClickCapture={(event) => {
+                  if (longPressActivatedItemId.current === item.id) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    longPressActivatedItemId.current = null;
+                    return;
+                  }
+                  const target = event.target as HTMLElement;
+                  if (isSelectionMode && !target.closest("button, input, textarea, select")) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    toggleItemSelection(item.id);
+                  }
+                }}
+                onToggleQuickActions={() =>
+                  setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))
+                }
+                onQuickQuantityChange={(quantity) =>
+                  setQuickQuantities((current) => ({ ...current, [item.id]: quantity }))
+                }
+                onQuickMovement={(type) => void handleQuickMovement(item, type)}
+                onOpenEdit={() => handleOpenEdit(item)}
+                onDuplicate={() => void handleDuplicate(item)}
+                onDelete={() => void requestDeleteItem(item)}
+              />
+            ))}
           </AnimatePresence>
         </motion.div>
       ) : (
-        <div className="rounded-2xl border border-line bg-surface shadow-ih-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
-                <tr>
-                  <th className="px-4 py-3">Símbolo</th>
-                  <th className="px-4 py-3">Título da publicação</th>
-                  <th className="px-4 py-3">Categoria</th>
-                  <th className="px-4 py-3">Estante</th>
-                  <th className="px-4 py-3 text-right">Quantidade</th>
-                  <th className="px-4 py-3">Situação</th>
-                  <th className="px-4 py-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-ink-secondary">
-                {filteredItems.map((item) => {
-                  const catName =
-                    categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-                  const locName =
-                    locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
-
-                  return (
-                    <tr key={item.id} className="hover:bg-surface-muted/40 motion-fast">
-                      <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">
-                        {item.code}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <Link
-                          to={`/items/${item.id}`}
-                          className="font-semibold text-sm text-ink hover:text-primary-text motion-fast block mb-1"
-                        >
-                          {item.name}
-                        </Link>
-                        <Attribution
-                          createdByName={item.createdByName}
-                          createdAt={item.createdAt}
-                          updatedByName={item.updatedByName}
-                          updatedAt={item.updatedAt}
-                        />
-                      </td>
-                      <td className="px-4 py-3.5">{catName}</td>
-                      <td className="px-4 py-3.5">{locName}</td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">
-                        {item.quantity.toLocaleString("pt-BR")}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <Badge status={item.status} />
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <Link
-                            to={`/items/${item.id}`}
-                            title="Detalhes"
-                            aria-label={`Detalhes de ${item.name}`}
-                            className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </Link>
-                          {canEditItems && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(item)}
-                              title="Editar"
-                              aria-label={`Editar ${item.name}`}
-                              className="w-8 h-8 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-lg text-ink-secondary hover:text-ink border border-line motion-fast"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canEditItems && (
-                            <button
-                              type="button"
-                              onClick={() => handleDuplicate(item)}
-                              title="Duplicar"
-                              aria-label={`Duplicar ${item.name}`}
-                              className="w-8 h-8 inline-flex items-center justify-center bg-primary/10 hover:bg-primary/15 rounded-lg text-primary-text motion-fast"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canDeleteItems && (
-                            <button
-                              type="button"
-                              onClick={() => void requestDeleteItem(item)}
-                              title="Excluir"
-                              aria-label={`Excluir ${item.name}`}
-                              className="w-8 h-8 inline-flex items-center justify-center bg-danger/10 hover:bg-danger/15 rounded-lg text-danger motion-fast"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ItemsTable
+          items={filteredItems}
+          categories={categories}
+          locations={locations}
+          canEditItems={canEditItems}
+          canDeleteItems={canDeleteItems}
+          onOpenEdit={handleOpenEdit}
+          onDuplicate={(item) => void handleDuplicate(item)}
+          onDelete={(item) => void requestDeleteItem(item)}
+        />
       )}
 
       <div className="flex items-center justify-between text-xs text-ink-secondary">

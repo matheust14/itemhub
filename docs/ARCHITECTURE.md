@@ -95,7 +95,8 @@ details private. Do not import from another feature's `pages`, `services`,
 Completed slices: source aliases and Firebase configuration foundation;
 authentication screens, calculator, dashboard, items, users, taxonomy,
 reports, and audit route modules; centralized permission policy; shared UI and
-entity types; and feature entry points for those domains.
+entity types; feature entry points; and separate item form, card, and table
+components.
 
 Remaining coupling to address in follow-up slices:
 
@@ -118,7 +119,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|  1235 | `src/features/items/pages/Items.tsx`                     |
+|   979 | `src/features/items/pages/Items.tsx`                     |
 |  1007 | `src/shared/components/UI.tsx`                           |
 |   797 | `src/app/layouts/DashboardLayout.tsx`                    |
 |   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
