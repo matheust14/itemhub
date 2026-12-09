@@ -33,14 +33,14 @@ import {
   CardGridSkeleton,
   EmptyState,
   Input,
-  Modal,
   Select,
   TableSkeleton,
-  Textarea,
   useConfirm,
   useToast,
 } from "@/shared/components";
 import type { Item } from "@/shared/types";
+
+import { ItemFormModal } from "../components/ItemFormModal.js";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
 type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
@@ -1214,137 +1214,20 @@ export const Items: React.FC = () => {
         </button>
       )}
 
-      <Modal
+      <ItemFormModal
         isOpen={isModalOpen}
         onClose={() => void handleRequestClose()}
+        isSaving={isSaving}
         title={modalTitle}
-        onConfirm={handleSave}
-        confirmText="Salvar publicação"
-        isLoading={isSaving}
-      >
-        <div className="space-y-4">
-          <Input
-            label="Título da publicação *"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Ex: O que a Bíblia ensina?"
-            error={formErrors.name}
-          />
-          <Input
-            label="Símbolo / Código *"
-            value={form.code}
-            onChange={(e) => setForm({ ...form, code: e.target.value })}
-            placeholder="Ex: bh"
-            error={formErrors.code}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Select
-              label="Categoria *"
-              value={form.categoryId}
-              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-              error={formErrors.categoryId}
-            >
-              {categories.length === 0 ? (
-                <option value="">Nenhuma categoria cadastrada</option>
-              ) : (
-                categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))
-              )}
-            </Select>
-
-            <Select
-              label="Estante / Localização *"
-              value={form.locationId}
-              onChange={(e) => setForm({ ...form, locationId: e.target.value })}
-              error={formErrors.locationId}
-            >
-              {locations.length === 0 ? (
-                <option value="">Nenhuma estante cadastrada</option>
-              ) : (
-                locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))
-              )}
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <Input
-              label="Quantidade *"
-              type="number"
-              inputMode="numeric"
-              enterKeyHint="next"
-              autoComplete="off"
-              value={form.quantity}
-              onChange={(e) => setForm({ ...form, quantity: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-              error={formErrors.quantity}
-            />
-            <Input
-              label="Alerta mínimo *"
-              type="number"
-              inputMode="numeric"
-              enterKeyHint="next"
-              autoComplete="off"
-              value={form.minQuantity}
-              onChange={(e) =>
-                setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) })
-              }
-              error={formErrors.minQuantity}
-            />
-            <Input
-              label="Unidade"
-              value={form.unit}
-              onChange={(e) => setForm({ ...form, unit: e.target.value })}
-              placeholder="exemplares"
-            />
-          </div>
-
-          <Input
-            label="Origem / Fornecedor"
-            value={form.supplier}
-            onChange={(e) => setForm({ ...form, supplier: e.target.value })}
-            placeholder="Ex: Betel"
-          />
-
-          <Input
-            label="Preço (opcional)"
-            type="number"
-            inputMode="decimal"
-            enterKeyHint="done"
-            autoComplete="off"
-            min="0"
-            step="0.01"
-            value={form.price}
-            onChange={(e) => setForm({ ...form, price: e.target.value })}
-            error={formErrors.price}
-          />
-
-          <div className="space-y-2">
-            <Input label="Imagem (até 5 MB)" type="file" accept="image/*" onChange={handleImageChange} />
-            {(imagePreview || form.imageUrl) && (
-              <img
-                src={imagePreview || form.imageUrl}
-                alt="Pré-visualização da publicação"
-                className="h-36 w-full rounded-xl object-cover border border-line"
-              />
-            )}
-          </div>
-
-          <Textarea
-            label="Observações / Idioma"
-            rows={2}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="Idiomas ou detalhes específicos..."
-          />
-        </div>
-      </Modal>
+        onSave={handleSave}
+        form={form}
+        errors={formErrors}
+        categories={categories}
+        locations={locations}
+        imagePreview={imagePreview}
+        onChange={(updates) => setForm((current) => ({ ...current, ...updates }))}
+        onImageChange={handleImageChange}
+      />
 
       {dialog}
     </div>

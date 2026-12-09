@@ -102,8 +102,8 @@ Remaining coupling to address in follow-up slices:
 - `src/services/api.ts` is still a large legacy facade for item, taxonomy,
   movement, audit, and backup operations.
 - Authentication state remains in `src/contexts/AuthContext.tsx` and
-  `src/hooks/useAuth.ts`; auth screens and profile/settings are still top-level
-  pages.
+  `src/hooks/useAuth.ts`; authentication and profile/settings screens have
+  moved into their feature folders, but auth state/services have not.
 - Firebase SDK imports remain in several domain screens/services and auth
   context; migrate these into typed domain repositories incrementally.
 - Large modules remain, including item administration, audit, shared UI,
@@ -118,7 +118,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|  1352 | `src/features/items/pages/Items.tsx`                     |
+|  1235 | `src/features/items/pages/Items.tsx`                     |
 |  1007 | `src/shared/components/UI.tsx`                           |
 |   797 | `src/app/layouts/DashboardLayout.tsx`                    |
 |   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
