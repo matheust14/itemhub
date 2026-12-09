@@ -113,6 +113,38 @@ Remaining coupling to address in follow-up slices:
   imports should still be reviewed during code review and must be replaced by
   public-barrel imports.
 
+The following source files still exceed 300 lines (line counts measured after
+the current extraction):
+
+| Lines | File                                                     |
+| ----: | -------------------------------------------------------- |
+|  1352 | `src/features/items/pages/Items.tsx`                     |
+|  1007 | `src/shared/components/UI.tsx`                           |
+|   797 | `src/app/layouts/DashboardLayout.tsx`                    |
+|   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
+|   707 | `src/features/audit/pages/AdminLogs.tsx`                 |
+|   639 | `src/features/users/pages/AdminUsers.tsx`                |
+|   616 | `src/services/api.ts`                                    |
+|   611 | `src/lib/pdfReport.ts`                                   |
+|   547 | `src/features/users/pages/AdminApprovals.tsx`            |
+|   544 | `src/features/dashboard/pages/Dashboard.tsx`             |
+|   490 | `src/services/items.ts`                                  |
+|   482 | `src/features/items/pages/ItemDetails.tsx`               |
+|   417 | `src/contexts/AuthContext.tsx`                           |
+|   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
+|   402 | `src/features/auth/pages/AuthPages.tsx`                  |
+|   384 | `src/features/calculator/pages/Calculator.tsx`           |
+|   382 | `src/app/routes/AppRoutes.tsx`                           |
+|   340 | `src/features/users/pages/ProfileAndSettings.tsx`        |
+|   336 | `src/features/reports/pages/Reports.tsx`                 |
+
+Firebase SDK imports still exist in the authentication context, app layout,
+core Firebase config, and legacy service modules (`access`, `api`, `audit`,
+`auth`, `backend`, `claims`, `items`, and `mfa`). The next safe step is to
+extract domain repositories and move each subscription/mutation behind its
+feature service, keeping the legacy facade only as a temporary compatibility
+adapter.
+
 ## Validation and contribution workflow
 
 Before opening a change, run:
