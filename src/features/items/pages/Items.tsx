@@ -1,4 +1,3 @@
-import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Plus, RefreshCw } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -17,7 +16,7 @@ import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
-import { subscribeItemsPage } from "../services/items.js";
+import { useItemsListing } from "../hooks/useItemsListing.js";
 import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
 import {
   generateDuplicateItemCode,
@@ -35,15 +34,6 @@ export const Items: React.FC = () => {
   const { isMobile } = useDevice();
   const [searchParams] = useSearchParams();
   const [savedView] = useState(() => readItemsViewSettings(user?.uid));
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-  const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-  const [pageCursors, setPageCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([]);
-
   const [search, setSearch] = useState(() => searchParams.get("q") || savedView.search);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(savedView.category);
@@ -52,6 +42,29 @@ export const Items: React.FC = () => {
     const status = searchParams.get("status") || savedView.status;
     return ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status) ? (status as ItemsStatus) : "";
   });
+  const {
+    items,
+    setItems,
+    loading,
+    loadError,
+    refreshKey,
+    hasMore,
+    pageCursor,
+    pageCursors,
+    refresh,
+    reload,
+    resetPagination,
+    goToNextPage,
+    goToPreviousPage,
+  } = useItemsListing(
+    {
+      categoryId: selectedCategory || undefined,
+      locationId: selectedLocation || undefined,
+      status: selectedStatus || undefined,
+      namePrefix: debouncedSearch || undefined,
+    },
+    12
+  );
   const [sortBy, setSortBy] = useState<ItemsSort>(savedView.sortBy);
   const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
   const [quickActionItemId, setQuickActionItemId] = useState("");
@@ -100,19 +113,17 @@ export const Items: React.FC = () => {
     const status = searchParams.get("status") || "";
     if (["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status)) {
       setSelectedStatus(status as ItemsStatus);
-      setPageCursor(null);
-      setPageCursors([]);
+      resetPagination();
     }
-  }, [searchParams]);
+  }, [resetPagination, searchParams]);
 
   useEffect(() => {
     const query = searchParams.get("q");
     if (query === null) return;
     setSearch(query);
     setDebouncedSearch(query);
-    setPageCursor(null);
-    setPageCursors([]);
-  }, [searchParams]);
+    resetPagination();
+  }, [resetPagination, searchParams]);
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -134,33 +145,6 @@ export const Items: React.FC = () => {
   }, [user?.uid, search, selectedCategory, selectedLocation, selectedStatus, sortBy, viewMode]);
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError("");
-    const unsubscribe = subscribeItemsPage(
-      {
-        categoryId: selectedCategory || undefined,
-        locationId: selectedLocation || undefined,
-        status: selectedStatus || undefined,
-        namePrefix: debouncedSearch || undefined,
-      },
-      12,
-      pageCursor,
-      (page) => {
-        setItems(page.items);
-        setLastVisible(page.lastVisible);
-        setHasMore(page.hasMore);
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Falha ao carregar itens do Firestore:", error);
-        setLoadError("Não foi possível carregar as publicações. Verifique a conexão e tente novamente.");
-        setLoading(false);
-      }
-    );
-    return unsubscribe;
-  }, [pageCursor, refreshKey, debouncedSearch, selectedCategory, selectedLocation, selectedStatus]);
-
-  useEffect(() => {
     if (!imageFile) {
       setImagePreview("");
       return;
@@ -170,27 +154,13 @@ export const Items: React.FC = () => {
     return () => URL.revokeObjectURL(preview);
   }, [imageFile]);
 
-  const refreshData = async () => {
-    setLoading(true);
-    setLoadError("");
-    setRefreshKey((current) => current + 1);
+  const refreshData = () => {
+    refresh();
     retryTaxonomy();
   };
   const pullHandlers = usePullToRefresh(() => {
     void refreshData();
   });
-
-  const goToNextPage = () => {
-    if (!lastVisible || !hasMore) return;
-    setPageCursors((cursors) => [...cursors, lastVisible]);
-    setPageCursor(lastVisible);
-  };
-
-  const goToPreviousPage = () => {
-    const previousCursors = pageCursors.slice(0, -1);
-    setPageCursors(previousCursors);
-    setPageCursor(previousCursors.length ? previousCursors[previousCursors.length - 1] : null);
-  };
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null;
@@ -413,7 +383,7 @@ export const Items: React.FC = () => {
       await coreStore.registerStockMovement(item.id, quantity, type, "Ação rápida no cartão");
       showToast(type === "ENTRADA" ? "Entrada registrada." : "Saída registrada.", "success");
     } catch (error) {
-      setRefreshKey((current) => current + 1);
+      reload();
       showToast(
         error instanceof Error ? error.message : "Não foi possível registrar a movimentação.",
         "error"
@@ -595,27 +565,23 @@ export const Items: React.FC = () => {
         search={search}
         onSearchChange={(value) => {
           setSearch(value);
-          setPageCursor(null);
-          setPageCursors([]);
+          resetPagination();
         }}
         onClearSearch={() => setSearch("")}
         selectedCategory={selectedCategory}
         onCategoryChange={(value) => {
           setSelectedCategory(value);
-          setPageCursor(null);
-          setPageCursors([]);
+          resetPagination();
         }}
         selectedLocation={selectedLocation}
         onLocationChange={(value) => {
           setSelectedLocation(value);
-          setPageCursor(null);
-          setPageCursors([]);
+          resetPagination();
         }}
         selectedStatus={selectedStatus}
         onStatusChange={(value) => {
           setSelectedStatus(value);
-          setPageCursor(null);
-          setPageCursors([]);
+          resetPagination();
         }}
         visibleCount={filteredItems.length}
         sortBy={sortBy}
