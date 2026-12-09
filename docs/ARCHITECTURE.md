@@ -28,6 +28,7 @@ callers must use the feature barrels.
 
 | Before                                                                                       | After                      |
 | -------------------------------------------------------------------------------------------- | -------------------------- |
+| Login, registration, recovery, access-status, and MFA pages in `src/pages/`                  | `src/features/auth/pages/` |
 | `src/pages/Calculator.tsx` and calculator helpers                                            | `src/features/calculator/` |
 | `src/pages/Dashboard.tsx` and dashboard detail                                               | `src/features/dashboard/`  |
 | `src/pages/Items.tsx`, item details, and movement screen                                     | `src/features/items/`      |
@@ -85,8 +86,9 @@ details private. Do not import from another feature's `pages`, `services`,
 ## Gradual migration status
 
 Completed slices: source aliases and Firebase configuration foundation;
-calculator, dashboard, items, users, taxonomy, reports, and audit route modules;
-centralized permission policy; and feature entry points for those domains.
+authentication screens, calculator, dashboard, items, users, taxonomy,
+reports, and audit route modules; centralized permission policy; and feature
+entry points for those domains.
 
 Remaining coupling to address in follow-up slices:
 

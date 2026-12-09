@@ -2,10 +2,9 @@ import { signOut } from "firebase/auth";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { Button, Card, Input, useToast } from "@/components/UI.js";
 import { auth } from "@/core/firebase";
-
-import { Button, Card, Input, useToast } from "../components/UI.js";
-import { beginTotpEnrollment, finishTotpEnrollment, type TotpEnrollment } from "../services/mfa.js";
+import { beginTotpEnrollment, finishTotpEnrollment, type TotpEnrollment } from "@/services/mfa.js";
 
 export const AdminMfa: React.FC = () => {
   const [enrollment, setEnrollment] = useState<TotpEnrollment | null>(null);

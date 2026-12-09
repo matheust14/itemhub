@@ -8,20 +8,18 @@ import { TaxonomyProvider } from "../contexts/TaxonomyContext.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { DashboardLayout } from "../layouts/DashboardLayout.js";
 
-const Login = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Login })));
-const Register = lazy(() => import("../pages/AuthPages.js").then((module) => ({ default: module.Register })));
+const Login = lazy(() => import("@/features/auth").then((module) => ({ default: module.Login })));
+const Register = lazy(() => import("@/features/auth").then((module) => ({ default: module.Register })));
 const ForgotPassword = lazy(() =>
-  import("../pages/AuthPages.js").then((module) => ({ default: module.ForgotPassword }))
+  import("@/features/auth").then((module) => ({ default: module.ForgotPassword }))
 );
 const PendingAccess = lazy(() =>
-  import("../pages/AccessPages.js").then((module) => ({ default: module.PendingAccess }))
+  import("@/features/auth").then((module) => ({ default: module.PendingAccess }))
 );
 const AccessDenied = lazy(() =>
-  import("../pages/AccessPages.js").then((module) => ({ default: module.AccessDenied }))
+  import("@/features/auth").then((module) => ({ default: module.AccessDenied }))
 );
-const VerifyEmail = lazy(() =>
-  import("../pages/AccessPages.js").then((module) => ({ default: module.VerifyEmail }))
-);
+const VerifyEmail = lazy(() => import("@/features/auth").then((module) => ({ default: module.VerifyEmail })));
 const AdminApprovals = lazy(() =>
   import("@/features/users").then((module) => ({ default: module.AdminApprovals }))
 );
@@ -50,7 +48,7 @@ const Settings = lazy(() =>
   import("../pages/ProfileAndSettings.js").then((module) => ({ default: module.Settings }))
 );
 const AdminUsers = lazy(() => import("@/features/users").then((module) => ({ default: module.AdminUsers })));
-const AdminMfa = lazy(() => import("../pages/AdminMfa.js").then((module) => ({ default: module.AdminMfa })));
+const AdminMfa = lazy(() => import("@/features/auth").then((module) => ({ default: module.AdminMfa })));
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, approved, status } = useAuth();
