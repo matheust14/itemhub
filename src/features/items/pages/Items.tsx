@@ -13,6 +13,7 @@ import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
+import { ItemsPagination } from "../components/ItemsPagination.js";
 import { useItemForm } from "../hooks/useItemForm.js";
 import { useItemsListing } from "../hooks/useItemsListing.js";
 import { useItemsManagementActions } from "../hooks/useItemsManagementActions.js";
@@ -273,20 +274,14 @@ export const Items: React.FC = () => {
         onDelete={(item) => void requestDeleteItem(item)}
       />
 
-      <div className="flex items-center justify-between text-xs text-ink-secondary">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={pageCursors.length === 0 || loading}
-          onClick={goToPreviousPage}
-        >
-          Página anterior
-        </Button>
-        <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
-        <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={goToNextPage}>
-          Próxima página
-        </Button>
-      </div>
+      <ItemsPagination
+        page={pageCursors.length + 1}
+        hasPrevious={pageCursors.length > 0}
+        hasNext={hasMore}
+        loading={loading}
+        onPrevious={goToPreviousPage}
+        onNext={goToNextPage}
+      />
 
       {canEditItems && (
         <button

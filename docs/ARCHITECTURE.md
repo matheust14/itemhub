@@ -113,7 +113,8 @@ while paginated subscriptions and loading/error state are coordinated by
 coordinated by `useItemsSelection`. Form draft state, validation, image preview,
 and save handling are coordinated by `useItemForm`; persisted filters and
 duplicate/delete actions are coordinated by `useItemsPageFilters` and
-`useItemsManagementActions`. The items page is now 320 lines. Dashboard chart rendering is isolated in
+`useItemsManagementActions`; paging controls are isolated in `ItemsPagination`.
+The items page is now 315 lines. Dashboard chart rendering is isolated in
 `DashboardDetailCharts`, separate from dashboard data loading and aggregation.
 Chart aggregation, date-range calculation, and detail-label selection are
 isolated in dashboard hooks and utilities; the detail dialog is now 251 lines.
@@ -182,7 +183,7 @@ the current extraction):
 
 | Lines | File                                 |
 | ----: | ------------------------------------ |
-|   320 | `src/features/items/pages/Items.tsx` |
+|   315 | `src/features/items/pages/Items.tsx` |
 |   616 | `src/services/api.ts`                |
 |   395 | `src/contexts/AuthContext.tsx`       |
 
