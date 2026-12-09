@@ -92,25 +92,24 @@ details private. Do not import from another feature's `pages`, `services`,
 
 ## Gradual migration status
 
-Completed slices: source aliases and Firebase configuration foundation;
-authentication screens (login, registration, and password recovery are now
-separate page modules with a shared shell), calculator, dashboard, items, users, taxonomy,
-reports, and audit route modules; profile and settings are also separate pages.
-Centralized permission policy; shared UI and
-entity types; feature entry points; and separate item form, card, and table
-components, plus the shared UI kit split into form, card, modal, navigation,
-metadata, skeleton, and toast modules, and a dedicated notification panel in
-the app shell. The dashboard shell is further split into header, sidebar,
-mobile bottom navigation, route-navigation metadata, and pending-approval
-notification hook/service modules. The items page now delegates its search,
-taxonomy filters, sort, and view-mode controls to `ItemsFilters`; loading,
-error, empty, card/table result states to `ItemsListingResults`; and batch
-selection controls to `ItemsBulkActions`. Item-list preferences and code
-generation are in the feature utility module, while paginated subscriptions
-and loading/error state are coordinated by `useItemsListing`; touch/long-press
-selection and swipe quick actions are coordinated by `useItemsSelection`. Dashboard chart
-rendering is isolated in `DashboardDetailCharts`, separate from dashboard data
-loading and aggregation.
+Completed slices include the source aliases and Firebase configuration
+foundation; authentication, calculator, dashboard, items, users, taxonomy,
+reports, and audit route modules; centralized permission policy; shared UI and
+entity types; and feature entry points. Login, registration, password recovery,
+profile, and settings are separate pages. Item forms, cards, and tables are
+separate components; the shared UI kit is split into form, card, modal,
+navigation, metadata, skeleton, and toast modules. The app shell's notification
+panel, dashboard header/sidebar/mobile navigation, route metadata, and
+pending-approval notification hook/service are also isolated.
+
+The items page delegates search, taxonomy filters, sort, and view-mode controls
+to `ItemsFilters`; loading, error, empty, and card/table results to
+`ItemsListingResults`; and batch selection controls to `ItemsBulkActions`.
+Item-list preferences and code generation are in the feature utility module,
+while paginated subscriptions and loading/error state are coordinated by
+`useItemsListing`; touch/long-press selection and swipe quick actions are
+coordinated by `useItemsSelection`. Dashboard chart rendering is isolated in
+`DashboardDetailCharts`, separate from dashboard data loading and aggregation.
 Dashboard detail queries, loading, and error state are coordinated in
 `useDashboardDetailData`. The audit page also delegates filter controls to
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
