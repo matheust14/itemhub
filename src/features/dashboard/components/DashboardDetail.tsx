@@ -4,11 +4,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
-import { listItems, listStockMovementsInRange } from "@/features/items";
 import { Button, Skeleton } from "@/shared/components";
-import type { Category, Item, Location, StockMovement } from "@/shared/types";
+import type { Category, Item, Location } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
+import type { DashboardDetailRange } from "../hooks/useDashboardDetailData.js";
+import { useDashboardDetailData } from "../hooks/useDashboardDetailData.js";
 import {
   type DashboardChartRow,
   DashboardDetailCharts,
@@ -27,7 +28,6 @@ interface DashboardDetailProps {
 }
 
 type Period = "7d" | "30d" | "12m" | "custom";
-type Range = { start: Date; endExclusive: Date; previousStart: Date };
 const STATUS_LABELS: Record<Item["status"], string> = {
   DISPONIVEL: "Disponíveis",
   ESTOQUE_BAIXO: "Estoque baixo",
@@ -46,7 +46,7 @@ function parseDateInput(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getRange(period: Period, customStart: string, customEnd: string): Range | null {
+function getRange(period: Period, customStart: string, customEnd: string): DashboardDetailRange | null {
   const now = new Date();
   let start: Date;
   let endExclusive: Date;
@@ -94,84 +94,12 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
   const [customStart, setCustomStart] = useState(dateInputValue(initialStartDate));
   const [customEnd, setCustomEnd] = useState(initialToday);
   const [categoryId, setCategoryId] = useState("");
-  const [items, setItems] = useState<Item[]>([]);
-  const [itemsLoading, setItemsLoading] = useState(true);
-  const [itemsError, setItemsError] = useState("");
-  const [movements, setMovements] = useState<StockMovement[]>([]);
-  const [previousMovements, setPreviousMovements] = useState<StockMovement[]>([]);
-  const [movementsLoading, setMovementsLoading] = useState(true);
-  const [movementsError, setMovementsError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const range = useMemo(() => getRange(period, customStart, customEnd), [customEnd, customStart, period]);
-
-  useEffect(() => {
-    if (!canView) {
-      setItemsLoading(false);
-      return;
-    }
-    let active = true;
-    setItemsLoading(true);
-    setItemsError("");
-    void listItems()
-      .then((result) => {
-        if (active) setItems(result);
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        console.error("Falha ao carregar os dados do gráfico:", error);
-        setItemsError(
-          "Não foi possível carregar os dados do gráfico. Verifique a conexão e tente novamente."
-        );
-      })
-      .finally(() => {
-        if (active) setItemsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [canView, retryKey]);
-
-  useEffect(() => {
-    if (!canView) {
-      setMovementsLoading(false);
-      return;
-    }
-    if (!range) {
-      setMovements([]);
-      setPreviousMovements([]);
-      setMovementsError("");
-      setMovementsLoading(false);
-      return;
-    }
-    let active = true;
-    setMovementsLoading(true);
-    setMovementsError("");
-    const previousEnd = range.start;
-    void Promise.all([
-      listStockMovementsInRange(range.start, range.endExclusive),
-      listStockMovementsInRange(range.previousStart, previousEnd),
-    ])
-      .then(([current, previous]) => {
-        if (!active) return;
-        setMovements(current);
-        setPreviousMovements(previous);
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        console.error("Falha ao carregar as movimentações do gráfico:", error);
-        setMovementsError(
-          "Não foi possível carregar as movimentações. Verifique a conexão e tente novamente."
-        );
-      })
-      .finally(() => {
-        if (active) setMovementsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [canView, range, retryKey]);
+  const { items, itemsLoading, itemsError, movements, previousMovements, movementsLoading, movementsError } =
+    useDashboardDetailData(canView, range, retryKey);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;

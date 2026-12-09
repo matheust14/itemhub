@@ -108,8 +108,10 @@ generation are in the feature utility module, while paginated subscriptions
 and loading/error state are coordinated by `useItemsListing`. Dashboard chart
 rendering is isolated in `DashboardDetailCharts`, separate from dashboard data
 loading and aggregation.
-The audit page also delegates filter controls to `AuditLogFiltersPanel` and
-log-card rendering, change expansion, and target links to `AuditLogCard`.
+Dashboard detail queries, loading, and error state are coordinated in
+`useDashboardDetailData`. The audit page also delegates filter controls to
+`AuditLogFiltersPanel` and log-card rendering, change expansion, and target
+links to `AuditLogCard`.
 
 Remaining coupling to address in follow-up slices:
 
@@ -141,10 +143,10 @@ the current extraction):
 |   566 | `src/services/api.ts`                                    |
 |   535 | `src/lib/pdfReport.ts`                                   |
 |   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
-|   525 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   521 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   511 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   459 | `src/features/items/pages/ItemDetails.tsx`               |
+|   455 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   454 | `src/features/items/services/items.ts`                   |
 |   396 | `src/contexts/AuthContext.tsx`                           |
 |   389 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
