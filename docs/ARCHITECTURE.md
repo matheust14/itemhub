@@ -140,7 +140,9 @@ branding and layout helpers in `src/lib/pdf/`, with the existing
 `src/lib/pdfReport.ts` API kept as a compatibility facade. Audit summary cards,
 log result lists, and the mobile filter sheet are also isolated components.
 CSV/PDF audit exports and their audit-event recording are coordinated by
-`useAuditExports`.
+`useAuditExports`. Audit subscriptions, pagination, summary indicators, and
+stale-filter protection are coordinated by `useAuditLogData`; the audit page
+is now 275 lines.
 
 Remaining coupling to address in follow-up slices:
 
@@ -172,7 +174,6 @@ the current extraction):
 |   550 | `src/features/items/pages/Items.tsx`                     |
 |   616 | `src/services/api.ts`                                    |
 |   489 | `src/features/items/services/items.ts`                   |
-|   362 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
 |   395 | `src/contexts/AuthContext.tsx`                           |
 |   382 | `src/app/routes/AppRoutes.tsx`                           |
