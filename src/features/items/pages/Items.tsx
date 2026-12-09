@@ -10,7 +10,6 @@ import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import { coreStore } from "@/services/api.js";
-import { subscribeItemsPage } from "@/services/items.js";
 import { validateItemImage } from "@/services/storage.js";
 import {
   Button,
@@ -28,6 +27,7 @@ import type { Item } from "@/shared/types";
 import { ItemCard } from "../components/ItemCard.js";
 import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsTable } from "../components/ItemsTable.js";
+import { subscribeItemsPage } from "../services/items.js";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
 type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";

@@ -19,7 +19,7 @@ import {
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
-import { listItems, listStockMovementsInRange } from "@/services/items.js";
+import { listItems, listStockMovementsInRange } from "@/features/items";
 import { Button, Skeleton } from "@/shared/components";
 import type { Category, Item, Location, StockMovement } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";

@@ -19,12 +19,8 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
+import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
-import {
-  getDashboardItemStats,
-  subscribeRecentItems,
-  subscribeRecentStockMovements,
-} from "@/services/items.js";
 import { Button, Card, EmptyState, MetricSquareCard, Skeleton } from "@/shared/components";
 import type { Item, StockMovement } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";

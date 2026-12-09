@@ -5,7 +5,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
-import { subscribeItem, subscribeItemStockMovements } from "@/services/items.js";
 import {
   Attribution,
   Badge,
@@ -19,6 +18,8 @@ import {
   useToast,
 } from "@/shared/components";
 import type { Item, StockMovement } from "@/shared/types";
+
+import { subscribeItem, subscribeItemStockMovements } from "../services/items.js";
 
 export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();

@@ -102,11 +102,14 @@ Remaining coupling to address in follow-up slices:
 
 - `src/services/api.ts` is still a large legacy facade for item, taxonomy,
   movement, audit, and backup operations.
+- Item Firestore operations now live in `src/features/items/services/items.ts`;
+  `src/services/items.ts` remains a temporary bridge for the legacy store until
+  item mutations are removed from `src/services/api.ts`.
 - Authentication state remains in `src/contexts/AuthContext.tsx` and
   `src/hooks/useAuth.ts`; authentication and profile/settings screens have
   moved into their feature folders, but auth state/services have not.
-- Firebase SDK imports remain in several domain screens/services and auth
-  context; migrate these into typed domain repositories incrementally.
+- Firebase SDK imports remain in legacy service modules and the auth context;
+  move each domain's reads/listeners behind its feature service incrementally.
 - Large modules remain, including item administration, audit, shared UI,
   dashboard detail, PDF generation, and layout composition. Split these by
   cohesive UI/service responsibilities when touching the corresponding domain.
@@ -129,7 +132,7 @@ the current extraction):
 |   611 | `src/lib/pdfReport.ts`                                   |
 |   547 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   544 | `src/features/dashboard/pages/Dashboard.tsx`             |
-|   490 | `src/services/items.ts`                                  |
+|   490 | `src/features/items/services/items.ts`                   |
 |   482 | `src/features/items/pages/ItemDetails.tsx`               |
 |   417 | `src/contexts/AuthContext.tsx`                           |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |
@@ -141,10 +144,9 @@ the current extraction):
 
 Firebase SDK imports still exist in the authentication context, app layout,
 core Firebase config, and legacy service modules (`access`, `api`, `audit`,
-`auth`, `backend`, `claims`, `items`, and `mfa`). The next safe step is to
-extract domain repositories and move each subscription/mutation behind its
-feature service, keeping the legacy facade only as a temporary compatibility
-adapter.
+`auth`, `backend`, `claims`, and `mfa`). Item-domain SDK operations are now
+under `src/features/items/services`; the next safe step is to extract the
+remaining domains and then remove the item compatibility adapter.
 
 ## Validation and contribution workflow
 

@@ -69,5 +69,12 @@ export default tseslint.config(
     rules: {
       "no-undef": "off",
     },
+  },
+  {
+    // Transitional adapter needed by the legacy services/api.ts store.
+    files: ["src/services/items.ts"],
+    rules: {
+      "no-restricted-imports": "off",
+    },
   }
 );

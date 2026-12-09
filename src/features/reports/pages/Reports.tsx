@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
+import { listItems, subscribeItemsPage } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { generateInventoryPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import { listItems, subscribeItemsPage } from "@/services/items.js";
 import { Badge, Button, Card, EmptyState, Input, TableSkeleton, useToast } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
