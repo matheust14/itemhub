@@ -1,6 +1,7 @@
 import type jsPDF from "jspdf";
 
-import type { AuditLog, Item } from "../services/api.js";
+import type { AuditLog, Item } from "@/shared/types";
+
 import { designTokens, type RgbTuple } from "../theme/tokens.js";
 
 export interface InventoryPdfOptions {

@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { StockMovement } from "@/services/api.js";
 import { subscribeStockMovementsPage } from "@/services/items.js";
 import { Button, Card, EmptyState, Input, Select, TableSkeleton, UserByline } from "@/shared/components";
+import type { StockMovement } from "@/shared/types";
 
 // 2. Histórico Completo de Movimentações com Filtro
 export const MovementsHistory: React.FC = () => {

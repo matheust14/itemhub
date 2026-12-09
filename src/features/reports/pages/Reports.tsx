@@ -6,9 +6,9 @@ import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { generateInventoryPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import { Item } from "@/services/api.js";
 import { listItems, subscribeItemsPage } from "@/services/items.js";
 import { Badge, Button, Card, EmptyState, Input, TableSkeleton, useToast } from "@/shared/components";
+import type { Item } from "@/shared/types";
 
 // 3. Relatórios Estruturados com PDF & CSV
 export const Reports: React.FC = () => {

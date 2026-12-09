@@ -30,6 +30,7 @@ callers must use the feature barrels.
 | -------------------------------------------------------------------------------- | -------------------------- |
 | Login, registration, recovery, access-status, and MFA pages in `src/pages/`      | `src/features/auth/pages/` |
 | Shared UI kit in `src/components/UI.tsx`                                         | `src/shared/components/`   |
+| Shared application entity types in `src/services/api.ts`                         | `src/shared/types/`        |
 | `src/pages/Calculator.tsx` and calculator helpers                                | `src/features/calculator/` |
 | `src/pages/Dashboard.tsx` and dashboard detail                                   | `src/features/dashboard/`  |
 | `src/pages/Items.tsx`, item details, and movement screen                         | `src/features/items/`      |
@@ -72,7 +73,7 @@ consumers in the same change.
 - **`src/core/security`**: role normalization, permission policy, and reusable
   permission guards/hooks.
 - **`src/shared/components`, `hooks`, `utils`, `types`, `styles`**: reusable,
-  domain-neutral building blocks only.
+  domain-neutral building blocks and models shared across domains only.
 - **`src/features/<domain>/pages` and `components`**: route-level composition
   and UI.
 - **`src/features/<domain>/hooks`**: UI state orchestration and service calls.
@@ -90,8 +91,8 @@ details private. Do not import from another feature's `pages`, `services`,
 
 Completed slices: source aliases and Firebase configuration foundation;
 authentication screens, calculator, dashboard, items, users, taxonomy,
-reports, and audit route modules; centralized permission policy; and feature
-entry points for those domains.
+reports, and audit route modules; centralized permission policy; shared UI and
+entity types; and feature entry points for those domains.
 
 Remaining coupling to address in follow-up slices:
 

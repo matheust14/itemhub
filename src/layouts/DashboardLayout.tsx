@@ -29,12 +29,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db } from "@/core/firebase";
 import { can } from "@/core/security";
 import { ThemeToggle, useConfirm, useToast } from "@/shared/components";
+import type { Notification } from "@/shared/types";
 
 import { Logo } from "../components/Logo.js";
 import { useDevice } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
-import { coreStore, Notification } from "../services/api.js";
+import { coreStore } from "../services/api.js";
 import { logout } from "../services/auth.js";
 
 interface DashboardLayoutProps {

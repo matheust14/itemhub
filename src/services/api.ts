@@ -17,6 +17,16 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/core/firebase";
+import type {
+  AuditAction,
+  AuditChange,
+  AuditLog,
+  Category,
+  Item,
+  Location,
+  Notification,
+  StockMovement,
+} from "@/shared/types";
 
 import { parseAuditLog } from "./audit.js";
 import { backendRequest, jsonBody } from "./backend.js";
@@ -35,116 +45,16 @@ import { trackSyncOperation } from "./syncStatus.js";
 
 // As leituras/listeners usam Firebase diretamente; mutações sensíveis passam pela API Java.
 
-export interface Item {
-  id: string;
-  name: string;
-  code: string;
-  description?: string;
-  categoryId: string;
-  locationId: string;
-  quantity: number;
-  minQuantity: number;
-  unit: string;
-  status: "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
-  price?: number | null;
-  supplier?: string;
-  imageUrl?: string;
-  createdBy?: string;
-  createdByName?: string;
-  updatedBy?: string;
-  updatedByName?: string;
-  updatedAt?: string;
-  revision?: string;
-  createdAt: string;
-  category?: Category;
-  location?: Location;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  createdBy?: string;
-  createdByName?: string;
-  updatedBy?: string;
-  updatedByName?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface Location {
-  id: string;
-  name: string;
-  createdBy?: string;
-  createdByName?: string;
-  updatedBy?: string;
-  updatedByName?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface StockMovement {
-  id: string;
-  itemId: string;
-  itemName?: string;
-  item?: Item;
-  quantity: number;
-  prevQuantity?: number;
-  nextQuantity?: number;
-  type: "ENTRADA" | "SAIDA" | "AJUSTE";
-  reason: string;
-  userId?: string;
-  userName?: string;
-  user?: { id: string; name: string; email: string };
-  unit?: string;
-  minQuantity?: number;
-  createdAt: string;
-}
-
-export interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  type?: "INFO" | "WARNING" | "CRITICAL";
-  audience?: "ALL" | "ADMIN";
-  createdAt: string;
-}
-
-export interface AuditLog {
-  id: string;
-  userId: string;
-  userName: string;
-  user?: { id: string; name: string; email: string };
-  action: string;
-  entity: string;
-  entityId: string;
-  userRole: string;
-  details: string;
-  changes?: Array<{ field: string; before: string; after: string }>;
-  createdAt: string;
-}
-
-export type AuditAction =
-  | "CREATE"
-  | "UPDATE"
-  | "DELETE"
-  | "STOCK_MOVEMENT"
-  | "ROLE_CHANGE"
-  | "BLOCK"
-  | "UNBLOCK"
-  | "USER_REMOVAL"
-  | "LOGIN"
-  | "LOGIN_REQUEST"
-  | "ACCESS_APPROVED"
-  | "ACCESS_REJECTED"
-  | "EXPORT"
-  | "RESET";
-
-export interface AuditChange {
-  field: string;
-  before: string;
-  after: string;
-}
+export type {
+  AuditAction,
+  AuditChange,
+  AuditLog,
+  Category,
+  Item,
+  Location,
+  Notification,
+  StockMovement,
+} from "@/shared/types";
 
 type TaxonomyKind = "categories" | "locations";
 

@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
+import type { Category, Location } from "@/shared/types";
+
 import { useAuth } from "../hooks/useAuth.js";
-import { type Category, coreStore, type Location } from "../services/api.js";
+import { coreStore } from "../services/api.js";
 
 interface TaxonomyContextValue {
   categories: Category[];

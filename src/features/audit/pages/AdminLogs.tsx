@@ -18,7 +18,7 @@ import { usePermission } from "@/core/security/usePermission.js";
 import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { generateAuditPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import { AuditLog, coreStore } from "@/services/api.js";
+import { coreStore } from "@/services/api.js";
 import {
   type AuditLogFilters,
   getAllAuditLogs,
@@ -28,6 +28,7 @@ import {
   subscribeAuditLogsPage,
 } from "@/services/audit.js";
 import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/shared/components";
+import type { AuditLog } from "@/shared/types";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {

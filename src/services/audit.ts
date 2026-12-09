@@ -21,8 +21,8 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/core/firebase";
+import type { AuditLog } from "@/shared/types";
 
-import type { AuditLog } from "./api.js";
 import { getActorName, getUserClaims } from "./claims.js";
 
 export interface AuditLogsPage {

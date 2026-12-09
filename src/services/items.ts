@@ -19,8 +19,8 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/core/firebase";
+import type { AuditChange, Item, StockMovement } from "@/shared/types";
 
-import type { AuditChange, Item, StockMovement } from "./api.js";
 import { backendRequest, jsonBody } from "./backend.js";
 import { uploadItemImage } from "./storage.js";
 import { trackSyncOperation } from "./syncStatus.js";
