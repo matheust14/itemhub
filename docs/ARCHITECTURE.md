@@ -97,7 +97,8 @@ authentication screens, calculator, dashboard, items, users, taxonomy,
 reports, and audit route modules; centralized permission policy; shared UI and
 entity types; feature entry points; and separate item form, card, and table
 components, plus the shared UI kit split into form, card, modal, navigation,
-metadata, skeleton, and toast modules.
+metadata, skeleton, and toast modules, and a dedicated notification panel in
+the app shell.
 
 Remaining coupling to address in follow-up slices:
 
@@ -124,7 +125,7 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   979 | `src/features/items/pages/Items.tsx`                     |
-|   797 | `src/app/layouts/DashboardLayout.tsx`                    |
+|   617 | `src/app/layouts/DashboardLayout.tsx`                    |
 |   713 | `src/features/dashboard/components/DashboardDetail.tsx`  |
 |   707 | `src/features/audit/pages/AdminLogs.tsx`                 |
 |   639 | `src/features/users/pages/AdminUsers.tsx`                |
