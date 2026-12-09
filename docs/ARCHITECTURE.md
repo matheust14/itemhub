@@ -113,7 +113,9 @@ Dashboard detail queries, loading, and error state are coordinated in
 `AuditLogFiltersPanel` and log-card rendering, change expansion, and target
 links to `AuditLogCard`. User administration delegates role/status badges,
 identity, and action/card presentation to `AdminUserPresentation`; shared role
-labels and display formatting are held in `features/users/utils`.
+labels and display formatting are held in `features/users/utils`. Access
+approval data mapping, Firestore subscriptions, and pagination are separated
+into the access-request service and `useAccessRequests` hook.
 
 Remaining coupling to address in follow-up slices:
 
@@ -141,11 +143,11 @@ the current extraction):
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
 |   649 | `src/features/items/pages/Items.tsx`                     |
-|   472 | `src/features/users/pages/AdminUsers.tsx`                |
+|   468 | `src/features/users/pages/AdminUsers.tsx`                |
 |   566 | `src/services/api.ts`                                    |
 |   535 | `src/lib/pdfReport.ts`                                   |
 |   530 | `src/features/audit/pages/AdminLogs.tsx`                 |
-|   521 | `src/features/users/pages/AdminApprovals.tsx`            |
+|   412 | `src/features/users/pages/AdminApprovals.tsx`            |
 |   511 | `src/features/dashboard/pages/Dashboard.tsx`             |
 |   459 | `src/features/items/pages/ItemDetails.tsx`               |
 |   455 | `src/features/dashboard/components/DashboardDetail.tsx`  |

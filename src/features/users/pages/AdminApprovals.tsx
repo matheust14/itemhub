@@ -1,20 +1,6 @@
-import {
-  collection,
-  type DocumentData,
-  getDocs,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  type QueryDocumentSnapshot,
-  startAfter,
-  Timestamp,
-  where,
-} from "firebase/firestore";
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
-import { db } from "@/core/firebase";
 import { APP_ROLES, type AppRole, can } from "@/core/security";
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
@@ -32,56 +18,8 @@ import {
   useToast,
 } from "@/shared/components";
 
-type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
-
-interface AccessRequest {
-  id: string;
-  userId: string;
-  displayName: string;
-  email: string;
-  photoURL?: string;
-  provider: string;
-  status: Exclude<RequestState, "ALL">;
-  requestedAt?: Timestamp;
-  requestCount: number;
-  decidedAt?: Timestamp;
-  decidedByName?: string;
-  decisionNote?: string;
-}
-
-const PAGE_SIZE = 20;
-
-function requestFromDoc(id: string, data: DocumentData): AccessRequest {
-  return {
-    id,
-    userId: String(data.userId || id),
-    displayName: String(data.displayName || "Usuário"),
-    email: String(data.email || ""),
-    photoURL: typeof data.photoURL === "string" ? data.photoURL : undefined,
-    provider: String(data.provider || "password"),
-    status: data.status === "APPROVED" || data.status === "REJECTED" ? data.status : "PENDING",
-    requestedAt: data.requestedAt instanceof Timestamp ? data.requestedAt : undefined,
-    requestCount: Number(data.requestCount || 1),
-    decidedAt: data.decidedAt instanceof Timestamp ? data.decidedAt : undefined,
-    decidedByName: typeof data.decidedByName === "string" ? data.decidedByName : undefined,
-    decisionNote: typeof data.decisionNote === "string" ? data.decisionNote : undefined,
-  };
-}
-
-function fullDate(value?: Timestamp): string {
-  return value ? value.toDate().toLocaleString("pt-BR") : "data indisponível";
-}
-
-function relativeDate(value?: Timestamp): string {
-  if (!value) return "data indisponível";
-  const minutes = Math.max(0, Math.floor((Date.now() - value.toMillis()) / 60_000));
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `há ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
-  const days = Math.floor(hours / 24);
-  return `há ${days} dia${days === 1 ? "" : "s"}`;
-}
+import { useAccessRequests } from "../hooks/useAccessRequests.js";
+import { type AccessRequest, fullDate, relativeDate, type RequestState } from "../services/accessRequests.js";
 
 async function callDecision(
   path: string,
@@ -99,47 +37,13 @@ export const AdminApprovals: React.FC = () => {
   const { showToast } = useToast();
   const [filter, setFilter] = useState<RequestState>("PENDING");
   const [search, setSearch] = useState("");
-  const [rows, setRows] = useState<AccessRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState("");
-  const [hasMore, setHasMore] = useState(false);
-  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [roles, setRoles] = useState<Record<string, AppRole>>({});
   const [rejectionNote, setRejectionNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [reloadVersion, setReloadVersion] = useState(0);
+  const { rows, loading, loadingMore, error, hasMore, loadMore, retry } = useAccessRequests(filter, user);
 
-  useEffect(() => {
-    if (!user) return;
-    setLoading(true);
-    setError("");
-    setRows([]);
-    setSelected([]);
-    setCursor(null);
-    const constraints =
-      filter === "ALL"
-        ? [orderBy("requestedAt", "desc"), limit(PAGE_SIZE)]
-        : [where("status", "==", filter), orderBy("requestedAt", "desc"), limit(PAGE_SIZE)];
-    const firstPageQuery = query(collection(db, "accessRequests"), ...constraints);
-    const unsubscribe = onSnapshot(
-      firstPageQuery,
-      (snapshot) => {
-        const currentCursor = snapshot.docs[snapshot.docs.length - 1] || null;
-        setRows(snapshot.docs.map((entry) => requestFromDoc(entry.id, entry.data())));
-        setCursor(currentCursor);
-        setHasMore(snapshot.size === PAGE_SIZE);
-        setLoading(false);
-      },
-      (reason) => {
-        console.error("Não foi possível carregar as solicitações de acesso:", reason);
-        setError("Não foi possível carregar as solicitações. Verifique a conexão e tente novamente.");
-        setLoading(false);
-      }
-    );
-    return unsubscribe;
-  }, [filter, user, reloadVersion]);
+  useEffect(() => setSelected([]), [filter, user]);
 
   const visibleRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
@@ -155,40 +59,6 @@ export const AdminApprovals: React.FC = () => {
     (value) => can(role, "manageAdmins") || !can(value, "managePermissions")
   );
   const roleOptions = allowedRoles.map((value) => ({ value, label: value.replace("_", " ") }));
-
-  const loadMore = async () => {
-    if (!cursor || loadingMore) return;
-    setLoadingMore(true);
-    setError("");
-    try {
-      const constraints =
-        filter === "ALL"
-          ? [orderBy("requestedAt", "desc"), startAfter(cursor), limit(PAGE_SIZE)]
-          : [
-              where("status", "==", filter),
-              orderBy("requestedAt", "desc"),
-              startAfter(cursor),
-              limit(PAGE_SIZE),
-            ];
-      const page = await getDocs(query(collection(db, "accessRequests"), ...constraints));
-      setRows((current) => {
-        const existing = new Set(current.map((entry) => entry.id));
-        return [
-          ...current,
-          ...page.docs
-            .filter((entry) => !existing.has(entry.id))
-            .map((entry) => requestFromDoc(entry.id, entry.data())),
-        ];
-      });
-      setCursor(page.docs[page.docs.length - 1] || cursor);
-      setHasMore(page.size === PAGE_SIZE);
-    } catch (reason) {
-      console.error("Não foi possível carregar mais solicitações:", reason);
-      setError("Não foi possível carregar mais solicitações.");
-    } finally {
-      setLoadingMore(false);
-    }
-  };
 
   const approve = async (entry: AccessRequest, assignedRole = roles[entry.id] || "USER") => {
     const highRole = assignedRole === "ADMIN" || assignedRole === "SUPER_ADMIN";
@@ -511,7 +381,10 @@ export const AdminApprovals: React.FC = () => {
             size="sm"
             className="mt-3"
             variant="secondary"
-            onClick={() => setReloadVersion((current) => current + 1)}
+            onClick={() => {
+              setSelected([]);
+              retry();
+            }}
           >
             Tentar novamente
           </Button>
