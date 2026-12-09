@@ -17,6 +17,14 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
+import { usePermission } from "@/core/security/usePermission.js";
+import { useDevice } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
+import { coreStore, Item } from "@/services/api.js";
+import { subscribeItemsPage } from "@/services/items.js";
+import { validateItemImage } from "@/services/storage.js";
 import {
   Attribution,
   Badge,
@@ -31,15 +39,7 @@ import {
   Textarea,
   useConfirm,
   useToast,
-} from "@/components/UI.js";
-import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { usePermission } from "@/core/security/usePermission.js";
-import { useDevice } from "@/device/DeviceContext.js";
-import { useAuth } from "@/hooks/useAuth.js";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { coreStore, Item } from "@/services/api.js";
-import { subscribeItemsPage } from "@/services/items.js";
-import { validateItemImage } from "@/services/storage.js";
+} from "@/shared/components";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
 type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";

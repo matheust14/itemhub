@@ -17,7 +17,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { Button, Card, EmptyState, MetricSquareCard, Skeleton } from "@/components/UI.js";
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
@@ -27,6 +26,7 @@ import {
   subscribeRecentItems,
   subscribeRecentStockMovements,
 } from "@/services/items.js";
+import { Button, Card, EmptyState, MetricSquareCard, Skeleton } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";

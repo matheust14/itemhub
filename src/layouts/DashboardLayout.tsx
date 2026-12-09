@@ -28,9 +28,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { db } from "@/core/firebase";
 import { can } from "@/core/security";
+import { ThemeToggle, useConfirm, useToast } from "@/shared/components";
 
 import { Logo } from "../components/Logo.js";
-import { ThemeToggle, useConfirm, useToast } from "../components/UI.js";
 import { useDevice } from "../device/DeviceContext.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";

@@ -29,6 +29,7 @@ callers must use the feature barrels.
 | Before                                                                           | After                      |
 | -------------------------------------------------------------------------------- | -------------------------- |
 | Login, registration, recovery, access-status, and MFA pages in `src/pages/`      | `src/features/auth/pages/` |
+| Shared UI kit in `src/components/UI.tsx`                                         | `src/shared/components/`   |
 | `src/pages/Calculator.tsx` and calculator helpers                                | `src/features/calculator/` |
 | `src/pages/Dashboard.tsx` and dashboard detail                                   | `src/features/dashboard/`  |
 | `src/pages/Items.tsx`, item details, and movement screen                         | `src/features/items/`      |
@@ -54,10 +55,12 @@ ESLint enforces import ordering and disallows imports through feature
 subdirectories. Firebase client configuration belongs in
 `src/core/firebase`; permission policy belongs in `src/core/security`.
 
-The app's current components, hooks, contexts, services, and PDF code still
-include legacy top-level folders. Avoid expanding those folders: when changing
-one of these areas, move the related code behind a domain or core public API
-and update consumers in the same change.
+The app's current logo component, hooks, contexts, services, and PDF code still
+include legacy top-level folders. `src/components/UI.tsx` remains a compatibility
+facade, but application consumers now import the UI kit through
+`@/shared/components`. Avoid expanding legacy folders: when changing one of
+these areas, move the related code behind a domain or core public API and update
+consumers in the same change.
 
 ## Where new code belongs
 

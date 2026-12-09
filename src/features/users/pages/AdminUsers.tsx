@@ -3,6 +3,9 @@ import { RefreshCw, Search, Shield, Users, UserX } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { APP_ROLES, can } from "@/core/security";
+import { useDevice } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
 import {
   Button,
   Card,
@@ -13,10 +16,7 @@ import {
   TableSkeleton,
   useConfirm,
   useToast,
-} from "@/components/UI.js";
-import { APP_ROLES, can } from "@/core/security";
-import { useDevice } from "@/device/DeviceContext.js";
-import { useAuth } from "@/hooks/useAuth.js";
+} from "@/shared/components";
 
 import {
   type AdminUser,

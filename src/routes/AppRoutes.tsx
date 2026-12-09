@@ -2,8 +2,8 @@ import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { can, type PermissionAction } from "@/core/security";
+import { Button, Card, Skeleton } from "@/shared/components";
 
-import { Button, Card, Skeleton } from "../components/UI.js";
 import { TaxonomyProvider } from "../contexts/TaxonomyContext.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { DashboardLayout } from "../layouts/DashboardLayout.js";

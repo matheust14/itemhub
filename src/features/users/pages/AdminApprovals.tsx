@@ -14,6 +14,11 @@ import {
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
+import { db } from "@/core/firebase";
+import { APP_ROLES, type AppRole, can } from "@/core/security";
+import { DeviceSwitch } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { backendRequest, jsonBody } from "@/services/backend.js";
 import {
   Button,
   Card,
@@ -25,12 +30,7 @@ import {
   Textarea,
   useConfirm,
   useToast,
-} from "@/components/UI.js";
-import { db } from "@/core/firebase";
-import { APP_ROLES, type AppRole, can } from "@/core/security";
-import { DeviceSwitch } from "@/device/DeviceContext.js";
-import { useAuth } from "@/hooks/useAuth.js";
-import { backendRequest, jsonBody } from "@/services/backend.js";
+} from "@/shared/components";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 

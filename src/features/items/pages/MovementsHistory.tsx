@@ -2,11 +2,11 @@ import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { History, Layers, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, Card, EmptyState, Input, Select, TableSkeleton, UserByline } from "@/components/UI.js";
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import { StockMovement } from "@/services/api.js";
 import { subscribeStockMovementsPage } from "@/services/items.js";
+import { Button, Card, EmptyState, Input, Select, TableSkeleton, UserByline } from "@/shared/components";
 
 // 2. Histórico Completo de Movimentações com Filtro
 export const MovementsHistory: React.FC = () => {

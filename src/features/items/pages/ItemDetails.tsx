@@ -2,6 +2,10 @@ import { ArrowLeft, ArrowRight, Calculator, History, Layers, TrendingDown, Trend
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { usePermission } from "@/core/security/usePermission.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { coreStore, Item, StockMovement } from "@/services/api.js";
+import { subscribeItem, subscribeItemStockMovements } from "@/services/items.js";
 import {
   Attribution,
   Badge,
@@ -13,11 +17,7 @@ import {
   Skeleton,
   UserByline,
   useToast,
-} from "@/components/UI.js";
-import { usePermission } from "@/core/security/usePermission.js";
-import { useAuth } from "@/hooks/useAuth.js";
-import { coreStore, Item, StockMovement } from "@/services/api.js";
-import { subscribeItem, subscribeItemStockMovements } from "@/services/items.js";
+} from "@/shared/components";
 
 export const ItemDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();

@@ -1,6 +1,9 @@
 import { Check, Edit2, MapPin, Plus, Tag, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
+import { usePermission } from "@/core/security/usePermission.js";
+import { coreStore } from "@/services/api.js";
 import {
   Attribution,
   Button,
@@ -10,10 +13,7 @@ import {
   Skeleton,
   useConfirm,
   useToast,
-} from "@/components/UI.js";
-import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { usePermission } from "@/core/security/usePermission.js";
-import { coreStore } from "@/services/api.js";
+} from "@/shared/components";
 
 // 1. Categorias & Localizações Integradas
 export const CategoriesAndLocations: React.FC = () => {

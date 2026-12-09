@@ -2,7 +2,8 @@ import "./index.css";
 
 import { MotionConfig } from "framer-motion";
 
-import { ToastProvider } from "./components/UI.js";
+import { ToastProvider } from "@/shared/components";
+
 import { AuthProvider } from "./contexts/AuthContext.js";
 import { ThemeProvider } from "./contexts/ThemeContext.js";
 import { DeviceProvider } from "./device/DeviceContext.js";

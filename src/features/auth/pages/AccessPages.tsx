@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/Logo.js";
-import { Button, Card, Skeleton, ThemeToggle, useToast } from "@/components/UI.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { requestAccess } from "@/services/access.js";
 import { getAuthErrorMessage, logout, resendVerificationEmail } from "@/services/auth.js";
+import { Button, Card, Skeleton, ThemeToggle, useToast } from "@/shared/components";
 
 const AccessShell: React.FC<{
   title: string;

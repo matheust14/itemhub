@@ -1,7 +1,7 @@
 import { Calculator as CalcIcon, Clipboard, Delete, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { Button, Card, EmptyState, useToast } from "@/components/UI.js";
+import { Button, Card, EmptyState, useToast } from "@/shared/components";
 
 import {
   appendCalculatorInput,

@@ -4,8 +4,8 @@ import React, { createContext, useCallback, useEffect, useMemo, useState } from 
 
 import { auth, db } from "@/core/firebase";
 import { isAppRole, normalizeRole } from "@/core/security";
+import { useToast } from "@/shared/components";
 
-import { useToast } from "../components/UI.js";
 import { requestAccess } from "../services/access.js";
 import { backendRequest } from "../services/backend.js";
 import { getUserClaims } from "../services/claims.js";

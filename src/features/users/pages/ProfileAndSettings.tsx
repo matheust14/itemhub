@@ -12,11 +12,11 @@ import {
 } from "lucide-react";
 import React, { useRef } from "react";
 
-import { Button, Card, useConfirm, useToast } from "@/components/UI.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
+import { Button, Card, useConfirm, useToast } from "@/shared/components";
 import type { ThemeMode } from "@/theme/tokens.js";
 
 export const Profile: React.FC = () => {

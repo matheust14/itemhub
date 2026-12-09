@@ -14,7 +14,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/components/UI.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
@@ -28,6 +27,7 @@ import {
   getExistingAuditTargets,
   subscribeAuditLogsPage,
 } from "@/services/audit.js";
+import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/shared/components";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {

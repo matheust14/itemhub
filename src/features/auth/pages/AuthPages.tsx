@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/Logo.js";
-import { Button, Card, Input, ThemeToggle, useToast } from "@/components/UI.js";
 import {
   getAuthErrorMessage,
   loginWithEmail,
@@ -13,6 +12,7 @@ import {
   requestPasswordReset,
 } from "@/services/auth.js";
 import { finishTotpSignIn, getTotpSignInResolver } from "@/services/mfa.js";
+import { Button, Card, Input, ThemeToggle, useToast } from "@/shared/components";
 
 const AuthShell: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
   title,
