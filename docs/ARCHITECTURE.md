@@ -109,8 +109,9 @@ Item-list preferences and code generation are in the feature utility module,
 while paginated subscriptions and loading/error state are coordinated by
 `useItemsListing`; touch/long-press selection and swipe quick actions are
 coordinated by `useItemsSelection`. Form draft state, validation, image preview,
-and save handling are coordinated by `useItemForm`; the items page is now 387
-lines. Dashboard chart rendering is isolated in
+and save handling are coordinated by `useItemForm`; persisted filters and
+duplicate/delete actions are coordinated by `useItemsPageFilters` and
+`useItemsManagementActions`. The items page is now 320 lines. Dashboard chart rendering is isolated in
 `DashboardDetailCharts`, separate from dashboard data loading and aggregation.
 Chart aggregation, date-range calculation, and detail-label selection are
 isolated in dashboard hooks and utilities; the detail dialog is now 251 lines.
@@ -173,7 +174,7 @@ the current extraction):
 
 | Lines | File                                                     |
 | ----: | -------------------------------------------------------- |
-|   387 | `src/features/items/pages/Items.tsx`                     |
+|   320 | `src/features/items/pages/Items.tsx`                     |
 |   616 | `src/services/api.ts`                                    |
 |   489 | `src/features/items/services/items.ts`                   |
 |   407 | `src/features/taxonomy/pages/CategoriesAndLocations.tsx` |

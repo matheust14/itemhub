@@ -1,5 +1,5 @@
 import { Plus, RefreshCw } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
@@ -7,9 +7,7 @@ import { usePermission } from "@/core/security/usePermission.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { coreStore } from "@/services/api.js";
 import { Button, useConfirm, useToast } from "@/shared/components";
-import type { Item } from "@/shared/types";
 
 import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
@@ -17,10 +15,10 @@ import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
 import { useItemForm } from "../hooks/useItemForm.js";
 import { useItemsListing } from "../hooks/useItemsListing.js";
+import { useItemsManagementActions } from "../hooks/useItemsManagementActions.js";
 import { useItemsMovementActions } from "../hooks/useItemsMovementActions.js";
+import { useItemsPageFilters } from "../hooks/useItemsPageFilters.js";
 import { useItemsSelection } from "../hooks/useItemsSelection.js";
-import type { ItemsSort, ItemsStatus, ItemsViewSettings } from "../utils/itemsPageSettings.js";
-import { generateDuplicateItemCode, readItemsViewSettings } from "../utils/itemsPageSettings.js";
 
 export const Items: React.FC = () => {
   const { user } = useAuth();
@@ -45,15 +43,21 @@ export const Items: React.FC = () => {
     handleCardClickCapture,
   } = useItemsSelection(isMobile);
   const [searchParams] = useSearchParams();
-  const [savedView] = useState(() => readItemsViewSettings(user?.uid));
-  const [search, setSearch] = useState(() => searchParams.get("q") || savedView.search);
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(savedView.category);
-  const [selectedLocation, setSelectedLocation] = useState(savedView.location);
-  const [selectedStatus, setSelectedStatus] = useState<ItemsStatus>(() => {
-    const status = searchParams.get("status") || savedView.status;
-    return ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status) ? (status as ItemsStatus) : "";
-  });
+  const {
+    search,
+    setSearch,
+    debouncedSearch,
+    selectedCategory,
+    setSelectedCategory,
+    selectedLocation,
+    setSelectedLocation,
+    selectedStatus,
+    setSelectedStatus,
+    sortBy,
+    setSortBy,
+    viewMode,
+    setViewMode,
+  } = useItemsPageFilters({ userId: user?.uid, searchParams });
   const {
     items,
     setItems,
@@ -77,8 +81,6 @@ export const Items: React.FC = () => {
     },
     12
   );
-  const [sortBy, setSortBy] = useState<ItemsSort>(savedView.sortBy);
-  const [viewMode, setViewMode] = useState<"GRID" | "TABLE">(savedView.viewMode);
   const {
     quickActionItemId,
     quickQuantities,
@@ -111,11 +113,7 @@ export const Items: React.FC = () => {
     modalTitle,
     onChange,
   } = useItemForm({ categories, locations, confirm, showToast });
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const { handleDuplicate, requestDeleteItem } = useItemsManagementActions({ confirm, showToast });
 
   useEffect(() => {
     setSelectedItemIds([]);
@@ -132,39 +130,13 @@ export const Items: React.FC = () => {
   ]);
 
   useEffect(() => {
-    const status = searchParams.get("status") || "";
-    if (["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status)) {
-      setSelectedStatus(status as ItemsStatus);
-      resetPagination();
-    }
-  }, [resetPagination, searchParams]);
-
-  useEffect(() => {
     const query = searchParams.get("q");
-    if (query === null) return;
-    setSearch(query);
-    setDebouncedSearch(query);
+    const status = searchParams.get("status") || "";
+    if (query === null && !["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(status)) {
+      return;
+    }
     resetPagination();
   }, [resetPagination, searchParams]);
-
-  useEffect(() => {
-    if (!user?.uid) return;
-    try {
-      localStorage.setItem(
-        `itemhub-items-view:${user.uid}`,
-        JSON.stringify({
-          search,
-          category: selectedCategory,
-          location: selectedLocation,
-          status: selectedStatus,
-          sortBy,
-          viewMode,
-        } satisfies ItemsViewSettings)
-      );
-    } catch (error) {
-      console.warn("Não foi possível salvar as preferências de publicações:", error);
-    }
-  }, [user?.uid, search, selectedCategory, selectedLocation, selectedStatus, sortBy, viewMode]);
 
   const refreshData = () => {
     refresh();
@@ -173,45 +145,6 @@ export const Items: React.FC = () => {
   const pullHandlers = usePullToRefresh(() => {
     void refreshData();
   });
-
-  const handleDuplicate = async (item: Item) => {
-    try {
-      await coreStore.createItem({
-        name: `${item.name} (Cópia)`,
-        code: generateDuplicateItemCode(item.code),
-        description: item.description,
-        categoryId: item.categoryId,
-        locationId: item.locationId,
-        quantity: item.quantity,
-        minQuantity: item.minQuantity,
-        unit: item.unit,
-        supplier: item.supplier,
-        price: item.price ?? null,
-        imageUrl: item.imageUrl,
-      });
-      showToast(`Publicação "${item.name}" duplicada!`, "success");
-    } catch (err: any) {
-      showToast(err.message || "Erro ao duplicar publicação.", "error");
-    }
-  };
-
-  const requestDeleteItem = async (item: Item) => {
-    await confirm({
-      title: "Excluir item",
-      description: (
-        <>
-          A publicação <strong className="text-ink">{item.name}</strong> será removida permanentemente do
-          inventário.
-        </>
-      ),
-      confirmText: "Excluir item",
-      variant: "danger",
-      onConfirm: async () => {
-        await coreStore.deleteItem(item.id);
-        showToast(`Publicação "${item.name}" removida do estoque.`, "success");
-      },
-    });
-  };
 
   const filteredItems = items
     .filter((item) => {
