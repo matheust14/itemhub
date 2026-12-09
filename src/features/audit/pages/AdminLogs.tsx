@@ -1,18 +1,7 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  CalendarDays,
-  Download,
-  ExternalLink,
-  Filter,
-  Printer,
-  Search,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
+import { CalendarDays, Download, Filter, Printer, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
@@ -29,6 +18,8 @@ import {
 } from "@/services/audit.js";
 import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/shared/components";
 import type { AuditLog } from "@/shared/types";
+
+import { AuditLogCard } from "../components/AuditLogCard.js";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {
@@ -439,106 +430,6 @@ export const AdminLogs: React.FC = () => {
     </div>
   );
 
-  const renderLogCard = (log: AuditLog, compact: boolean) => {
-    const actionTones: Record<string, string> = {
-      CREATE: "border-success/25 bg-success/10 text-success",
-      UPDATE: "border-warning/25 bg-warning/10 text-warning",
-      DELETE: "border-danger/25 bg-danger/10 text-danger",
-      STOCK_MOVEMENT: "border-primary/25 bg-primary/10 text-primary-text",
-      ROLE_CHANGE: "border-accent/25 bg-accent/10 text-accent",
-      BLOCK: "border-danger/25 bg-danger/10 text-danger",
-      UNBLOCK: "border-success/25 bg-success/10 text-success",
-      USER_REMOVAL: "border-danger/25 bg-danger/10 text-danger",
-      LOGIN: "border-line bg-surface-muted text-ink-secondary",
-      LOGIN_REQUEST: "border-primary/25 bg-primary/10 text-primary-text",
-      ACCESS_APPROVED: "border-success/25 bg-success/10 text-success",
-      ACCESS_REJECTED: "border-danger/25 bg-danger/10 text-danger",
-      EXPORT: "border-accent/25 bg-accent/10 text-accent",
-      RESET: "border-danger/25 bg-danger/10 text-danger",
-    };
-    const isExpanded = expandedLogId === log.id;
-    const itemTargetExists = existingTargets.has(`Item:${log.entityId}`);
-    const userTargetExists = existingTargets.has(`User:${log.entityId}`);
-
-    return (
-      <article
-        key={log.id}
-        className={`relative border border-line bg-surface-muted/40 hover:bg-surface-muted/70 motion-fast ${
-          compact ? "rounded-xl p-3.5" : "rounded-2xl p-4"
-        }`}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span
-              className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                actionTones[log.action] || "border-line bg-surface text-ink-secondary"
-              }`}
-            >
-              {log.action.replace(/_/g, " ")}
-            </span>
-            <h3 className="mt-2 text-xs font-semibold text-ink">{log.entity}</h3>
-          </div>
-          <time className="shrink-0 text-right text-[11px] text-ink-muted tabular-nums">
-            {new Date(log.createdAt).toLocaleString("pt-BR")}
-          </time>
-        </div>
-
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{log.details}</p>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-2.5 text-[11px] text-ink-muted">
-          <span className="font-medium text-ink-secondary">{log.userName || "Usuário desconhecido"}</span>
-          <span>·</span>
-          <span>{log.userRole || "—"}</span>
-          {log.entityId && <span className="ml-auto font-mono text-ink-muted">{log.entityId}</span>}
-        </div>
-
-        {(itemTargetExists || userTargetExists) && (
-          <div className="mt-2 flex gap-4">
-            {itemTargetExists && (
-              <Link
-                to={`/items/${encodeURIComponent(log.entityId)}`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary-text hover:underline"
-              >
-                Abrir item <ExternalLink className="h-3 w-3" />
-              </Link>
-            )}
-            {userTargetExists && (
-              <Link
-                to={`/admin/users?uid=${encodeURIComponent(log.entityId)}`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary-text hover:underline"
-              >
-                Abrir usuário <ExternalLink className="h-3 w-3" />
-              </Link>
-            )}
-          </div>
-        )}
-
-        {!!log.changes?.length && (
-          <div className="mt-2.5">
-            <button
-              type="button"
-              className="text-xs font-medium text-primary-text hover:underline underline-offset-2"
-              aria-expanded={isExpanded}
-              onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
-            >
-              {isExpanded ? "Ocultar alterações" : `Ver ${log.changes.length} alterações`}
-            </button>
-            {isExpanded && (
-              <ul className="mt-2 space-y-1 rounded-xl bg-surface border border-line p-3 text-xs">
-                {log.changes.map((change, changeIndex) => (
-                  <li key={`${log.id}-${change.field}-${changeIndex}`} className="text-ink-secondary">
-                    <strong className="text-ink">{change.field}</strong>: {change.before || "—"} →{" "}
-                    {change.after || "—"}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </article>
-    );
-  };
-
   return (
     <Card className="space-y-5">
       <div className="flex flex-col gap-4">
@@ -643,12 +534,32 @@ export const AdminLogs: React.FC = () => {
         <DeviceSwitch
           mobile={
             <div className="max-h-[55vh] space-y-2.5 overflow-y-auto pr-1">
-              {searchFilteredLogs.map((log) => renderLogCard(log, true))}
+              {searchFilteredLogs.map((log) => (
+                <AuditLogCard
+                  key={log.id}
+                  log={log}
+                  compact
+                  isExpanded={expandedLogId === log.id}
+                  itemTargetExists={existingTargets.has(`Item:${log.entityId}`)}
+                  userTargetExists={existingTargets.has(`User:${log.entityId}`)}
+                  onToggleExpanded={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
+                />
+              ))}
             </div>
           }
           desktop={
             <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
-              {searchFilteredLogs.map((log) => renderLogCard(log, false))}
+              {searchFilteredLogs.map((log) => (
+                <AuditLogCard
+                  key={log.id}
+                  log={log}
+                  compact={false}
+                  isExpanded={expandedLogId === log.id}
+                  itemTargetExists={existingTargets.has(`Item:${log.entityId}`)}
+                  userTargetExists={existingTargets.has(`User:${log.entityId}`)}
+                  onToggleExpanded={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
+                />
+              ))}
             </div>
           }
         />
