@@ -143,6 +143,7 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
   const fixture = createFixture();
   const geminiBodies = [];
   let geminiRequests = 0;
+  let geminiFailureStatus = 0;
   globalThis.fetch = async (url, init = {}) => {
     const urlString = String(url);
     if (urlString.includes("securetoken@system.gserviceaccount.com")) {
@@ -174,6 +175,18 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     if (urlString.includes("generativelanguage.googleapis.com")) {
       geminiRequests += 1;
       geminiBodies.push(JSON.parse(init.body));
+      if (geminiFailureStatus) {
+        return Response.json(
+          {
+            error: {
+              code: geminiFailureStatus,
+              message: "Gemini request denied",
+              status: "PERMISSION_DENIED",
+            },
+          },
+          { status: geminiFailureStatus }
+        );
+      }
       const text = geminiRequests === 1 ? "resposta inválida" : JSON.stringify(aiResult());
       return Response.json({
         candidates: [{ content: { parts: [{ text }] } }],
@@ -204,7 +217,14 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     assert.equal(cachedResponse.body.cache, true);
     assert.equal(geminiRequests, 2);
 
-    for (let requestNumber = 0; requestNumber < 7; requestNumber += 1) {
+    geminiFailureStatus = 403;
+    const deniedGeminiResponse = createResponse();
+    await handler(makeRequest("POST", fixture.token, { force: true }), deniedGeminiResponse);
+    assert.equal(deniedGeminiResponse.statusCode, 503);
+    assert.equal(deniedGeminiResponse.body.code, "gemini_access_denied");
+    geminiFailureStatus = 0;
+
+    for (let requestNumber = 0; requestNumber < 6; requestNumber += 1) {
       const allowedResponse = createResponse();
       await handler(makeRequest("GET", fixture.token), allowedResponse);
       assert.equal(allowedResponse.statusCode, 200);

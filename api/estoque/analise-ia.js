@@ -142,6 +142,37 @@ function requestError(error) {
       message: "O limite do serviço de IA foi atingido. Aguarde um pouco e tente novamente.",
     };
   }
+  if (error.status === 401 || error.status === 403) {
+    return {
+      status: 503,
+      code: "gemini_access_denied",
+      message:
+        "O Gemini recusou a chave ou o projeto configurado. Confira GEMINI_API_KEY, o acesso à Gemini API, as restrições da chave e a quota do projeto.",
+    };
+  }
+  if (error.status === 404) {
+    return {
+      status: 503,
+      code: "gemini_model_unavailable",
+      message:
+        "O modelo Gemini configurado não foi encontrado ou não está disponível. Confira GEMINI_MODEL; sem ela, o sistema usa gemini-2.5-flash.",
+    };
+  }
+  if (error.status === 400) {
+    return {
+      status: 502,
+      code: "gemini_request_rejected",
+      message:
+        "O Gemini rejeitou o formato da solicitação. Confira se o modelo configurado aceita geração de JSON.",
+    };
+  }
+  if (error.status >= 500) {
+    return {
+      status: 503,
+      code: "gemini_unavailable",
+      message: "O serviço Gemini está temporariamente indisponível. Tente novamente mais tarde.",
+    };
+  }
   if (error.code === "firestore_unavailable" || error.code === "identity_provider_unavailable") {
     return {
       status: 503,
@@ -249,6 +280,7 @@ export default async function handler(req, res) {
           event: "inventory_ai_analysis_failed",
           code: failure.code,
           errorType: error instanceof Error ? error.name : "UnknownError",
+          providerStatus: Number.isInteger(error?.status) ? error.status : undefined,
         })
       );
     }
