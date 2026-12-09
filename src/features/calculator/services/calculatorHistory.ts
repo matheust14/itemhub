@@ -10,9 +10,10 @@ import {
   query,
   serverTimestamp,
   Timestamp,
+  type Unsubscribe,
   writeBatch,
-  type Unsubscribe
 } from "firebase/firestore";
+
 import { auth, db } from "@/core/firebase";
 import { trackSyncOperation } from "@/services/syncStatus.js";
 
@@ -58,7 +59,7 @@ export function subscribeCalcHistory(
           operation: String(data.operation ?? ""),
           inputs: String(data.inputs ?? ""),
           result: String(data.result ?? ""),
-          createdAt: toIso(data.criadoEm)
+          createdAt: toIso(data.criadoEm),
         };
       });
       onChange(history);
@@ -72,12 +73,14 @@ export async function addCalcRow(operation: string, inputs: string, result: stri
   const row = {
     operation: operation.slice(0, 80),
     inputs: inputs.slice(0, 300),
-    result: result.slice(0, 120)
+    result: result.slice(0, 120),
   };
-  const ref = await trackSyncOperation(() => addDoc(collection(db, "users", user.uid, "calculatorHistory"), {
-    ...row,
-    criadoEm: serverTimestamp()
-  }));
+  const ref = await trackSyncOperation(() =>
+    addDoc(collection(db, "users", user.uid, "calculatorHistory"), {
+      ...row,
+      criadoEm: serverTimestamp(),
+    })
+  );
   return { id: ref.id, ...row, createdAt: new Date().toISOString() };
 }
 

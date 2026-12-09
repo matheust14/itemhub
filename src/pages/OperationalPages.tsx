@@ -1,4 +1,4 @@
-export { CategoriesAndLocations } from "@/features/taxonomy";
+export { AdminLogs } from "@/features/audit";
 export { MovementsHistory } from "@/features/items";
 export { Reports } from "@/features/reports";
-export { AdminLogs } from "@/features/audit";
+export { CategoriesAndLocations } from "@/features/taxonomy";

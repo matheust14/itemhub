@@ -1,44 +1,45 @@
-import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { coreStore, Item } from "@/services/api.js";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Card,
-  Button,
-  Input,
-  Select,
-  Textarea,
-  Badge,
-  Modal,
-  Attribution,
-  CardGridSkeleton,
-  TableSkeleton,
-  EmptyState,
-  useConfirm,
-  useToast
-} from "@/components/UI.js";
-import {
-  Plus,
-  Search,
-  Eye,
-  Pencil,
   Copy,
-  Trash2,
+  Eye,
   LayoutGrid,
   List,
-  SlidersHorizontal,
+  Package,
+  Pencil,
+  Plus,
   RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Trash2,
   X,
-  Package
 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+
+import {
+  Attribution,
+  Badge,
+  Button,
+  Card,
+  CardGridSkeleton,
+  EmptyState,
+  Input,
+  Modal,
+  Select,
+  TableSkeleton,
+  Textarea,
+  useConfirm,
+  useToast,
+} from "@/components/UI.js";
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
+import { usePermission } from "@/core/security/usePermission.js";
+import { useDevice } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
+import { coreStore, Item } from "@/services/api.js";
 import { subscribeItemsPage } from "@/services/items.js";
 import { validateItemImage } from "@/services/storage.js";
-import { useAuth } from "@/hooks/useAuth.js";
-import { usePermission } from "@/core/security/usePermission.js";
-import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { useDevice } from "@/device/DeviceContext.js";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 
 type ItemsSort = "NEWEST" | "NAME" | "QTY_DESC" | "QTY_ASC";
 type ItemsStatus = "" | "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL";
@@ -63,12 +64,18 @@ function readItemsViewSettings(uid?: string): ItemsViewSettings {
   };
   if (!uid) return defaults;
   try {
-    const stored = JSON.parse(localStorage.getItem(`itemhub-items-view:${uid}`) || "{}") as Partial<ItemsViewSettings>;
+    const stored = JSON.parse(
+      localStorage.getItem(`itemhub-items-view:${uid}`) || "{}"
+    ) as Partial<ItemsViewSettings>;
     return {
       ...defaults,
       ...stored,
-      status: ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(stored.status || "") ? stored.status! : "",
-      sortBy: ["NEWEST", "NAME", "QTY_DESC", "QTY_ASC"].includes(stored.sortBy || "") ? stored.sortBy! : "NEWEST",
+      status: ["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL"].includes(stored.status || "")
+        ? stored.status!
+        : "",
+      sortBy: ["NEWEST", "NAME", "QTY_DESC", "QTY_ASC"].includes(stored.sortBy || "")
+        ? stored.sortBy!
+        : "NEWEST",
       viewMode: stored.viewMode === "TABLE" ? "TABLE" : "GRID",
     };
   } catch (error) {
@@ -137,7 +144,6 @@ export const Items: React.FC = () => {
   const [editRevision, setEditRevision] = useState<string | undefined>();
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
-
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -317,7 +323,8 @@ export const Items: React.FC = () => {
       title: "Descartar alterações?",
       description: (
         <>
-          As alterações não salvas de <strong className="text-ink">{form.name || "esta publicação"}</strong> serão perdidas.
+          As alterações não salvas de <strong className="text-ink">{form.name || "esta publicação"}</strong>{" "}
+          serão perdidas.
         </>
       ),
       confirmText: "Descartar alterações",
@@ -331,14 +338,16 @@ export const Items: React.FC = () => {
     if (!form.name.trim()) errors.name = "O título é obrigatório.";
     if (!form.code.trim()) errors.code = "O código/símbolo é obrigatório.";
     if (!form.categoryId) {
-      errors.categoryId = categories.length === 0
-        ? "Cadastre ao menos uma categoria antes de criar uma publicação."
-        : "Selecione uma categoria.";
+      errors.categoryId =
+        categories.length === 0
+          ? "Cadastre ao menos uma categoria antes de criar uma publicação."
+          : "Selecione uma categoria.";
     }
     if (!form.locationId) {
-      errors.locationId = locations.length === 0
-        ? "Cadastre ao menos uma estante antes de criar uma publicação."
-        : "Selecione uma localização.";
+      errors.locationId =
+        locations.length === 0
+          ? "Cadastre ao menos uma estante antes de criar uma publicação."
+          : "Selecione uma localização.";
     }
     if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
     if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
@@ -409,7 +418,8 @@ export const Items: React.FC = () => {
       title: "Excluir item",
       description: (
         <>
-          A publicação <strong className="text-ink">{item.name}</strong> será removida permanentemente do inventário.
+          A publicação <strong className="text-ink">{item.name}</strong> será removida permanentemente do
+          inventário.
         </>
       ),
       confirmText: "Excluir item",
@@ -432,8 +442,11 @@ export const Items: React.FC = () => {
         title: `Confirmar saída de ${quantity}`,
         description: (
           <>
-            Será registrada uma saída de <strong className="text-ink">{quantity} {item.unit}</strong> para{" "}
-            <strong className="text-ink">{item.name}</strong>.
+            Será registrada uma saída de{" "}
+            <strong className="text-ink">
+              {quantity} {item.unit}
+            </strong>{" "}
+            para <strong className="text-ink">{item.name}</strong>.
           </>
         ),
         confirmText: "Registrar saída",
@@ -450,7 +463,9 @@ export const Items: React.FC = () => {
           ? "ESTOQUE_BAIXO"
           : "DISPONIVEL";
     setItems((current) =>
-      current.map((entry) => (entry.id === item.id ? { ...entry, quantity: optimisticQuantity, status: nextStatus } : entry))
+      current.map((entry) =>
+        entry.id === item.id ? { ...entry, quantity: optimisticQuantity, status: nextStatus } : entry
+      )
     );
     setQuickActionItemId(item.id);
     try {
@@ -458,7 +473,10 @@ export const Items: React.FC = () => {
       showToast(type === "ENTRADA" ? "Entrada registrada." : "Saída registrada.", "success");
     } catch (error) {
       setRefreshKey((current) => current + 1);
-      showToast(error instanceof Error ? error.message : "Não foi possível registrar a movimentação.", "error");
+      showToast(
+        error instanceof Error ? error.message : "Não foi possível registrar a movimentação.",
+        "error"
+      );
     } finally {
       setQuickActionItemId("");
     }
@@ -534,9 +552,13 @@ export const Items: React.FC = () => {
         title: `Confirmar saída para ${selectedItems.length} itens`,
         description: (
           <>
-            Será registrada uma saída de <strong className="text-ink">1 unidade</strong> para cada item selecionado:{" "}
+            Será registrada uma saída de <strong className="text-ink">1 unidade</strong> para cada item
+            selecionado:{" "}
             <strong className="text-ink">
-              {selectedItems.slice(0, 3).map((item) => item.name).join(", ")}
+              {selectedItems
+                .slice(0, 3)
+                .map((item) => item.name)
+                .join(", ")}
               {selectedItems.length > 3 ? ` e mais ${selectedItems.length - 3}` : ""}
             </strong>
             .
@@ -554,7 +576,9 @@ export const Items: React.FC = () => {
         Promise.resolve().then(() => coreStore.registerStockMovement(item.id, 1, type, "Ação em lote"))
       )
     );
-    const failedIds = results.flatMap((result, index) => (result.status === "rejected" ? [selectedItems[index].id] : []));
+    const failedIds = results.flatMap((result, index) =>
+      result.status === "rejected" ? [selectedItems[index].id] : []
+    );
     const succeededCount = results.length - failedIds.length;
     if (failedIds.length) {
       console.error(
@@ -584,7 +608,13 @@ export const Items: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
-          <Button variant="outline" size="md" onClick={() => void refreshData()} title="Atualizar" aria-label="Atualizar">
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => void refreshData()}
+            title="Atualizar"
+            aria-label="Atualizar"
+          >
             <RefreshCw className="w-4 h-4" />
           </Button>
           {canEditItems && (
@@ -694,7 +724,8 @@ export const Items: React.FC = () => {
           <div className="flex items-center gap-2 text-ink-secondary">
             <SlidersHorizontal className="w-3.5 h-3.5 text-primary-text" />
             <span>
-              Exibindo <strong className="text-ink tabular-nums">{filteredItems.length}</strong> publicações nesta página
+              Exibindo <strong className="text-ink tabular-nums">{filteredItems.length}</strong> publicações
+              nesta página
             </span>
           </div>
 
@@ -720,7 +751,9 @@ export const Items: React.FC = () => {
                   type="button"
                   onClick={() => setViewMode("GRID")}
                   className={`p-1.5 rounded-lg motion-fast ${
-                    viewMode === "GRID" ? "bg-surface text-primary-text shadow-ih-xs" : "text-ink-muted hover:text-ink"
+                    viewMode === "GRID"
+                      ? "bg-surface text-primary-text shadow-ih-xs"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                   title="Visualização em grade"
                   aria-label="Visualização em grade"
@@ -732,7 +765,9 @@ export const Items: React.FC = () => {
                   type="button"
                   onClick={() => setViewMode("TABLE")}
                   className={`p-1.5 rounded-lg motion-fast ${
-                    viewMode === "TABLE" ? "bg-surface text-primary-text shadow-ih-xs" : "text-ink-muted hover:text-ink"
+                    viewMode === "TABLE"
+                      ? "bg-surface text-primary-text shadow-ih-xs"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                   title="Visualização em tabela"
                   aria-label="Visualização em tabela"
@@ -767,7 +802,11 @@ export const Items: React.FC = () => {
               {isSelectionMode ? "Cancelar seleção" : "Selecionar"}
             </Button>
             {isSelectionMode && filteredItems.length > 0 && (
-              <Button variant="outline" size="sm" onClick={() => setSelectedItemIds(filteredItems.map((item) => item.id))}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedItemIds(filteredItems.map((item) => item.id))}
+              >
                 Selecionar página
               </Button>
             )}
@@ -798,7 +837,11 @@ export const Items: React.FC = () => {
       )}
 
       {loading ? (
-        viewMode === "TABLE" && !isMobile ? <TableSkeleton rows={6} columns={7} /> : <CardGridSkeleton count={6} />
+        viewMode === "TABLE" && !isMobile ? (
+          <TableSkeleton rows={6} columns={7} />
+        ) : (
+          <CardGridSkeleton count={6} />
+        )
       ) : loadError ? (
         <Card className="p-8 text-center">
           <p className="text-sm font-medium text-danger">{loadError}</p>
@@ -823,8 +866,10 @@ export const Items: React.FC = () => {
         <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
             {filteredItems.map((item) => {
-              const catName = categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-              const locName = locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
+              const catName =
+                categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
+              const locName =
+                locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
 
               return (
                 <motion.div
@@ -897,7 +942,9 @@ export const Items: React.FC = () => {
                         >
                           {item.name}
                         </Link>
-                        <span className="text-xs text-ink-muted font-mono uppercase tracking-tight">{item.code}</span>
+                        <span className="text-xs text-ink-muted font-mono uppercase tracking-tight">
+                          {item.code}
+                        </span>
                       </div>
                       <Badge status={item.status} />
                     </div>
@@ -924,14 +971,21 @@ export const Items: React.FC = () => {
                           <button
                             type="button"
                             aria-expanded={expandedQuickActionsItemId === item.id}
-                            onClick={() => setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))}
+                            onClick={() =>
+                              setExpandedQuickActionsItemId((current) => (current === item.id ? "" : item.id))
+                            }
                             className="mb-2.5 min-h-11 w-full rounded-xl border border-line bg-surface-muted px-3 text-xs font-medium text-ink-secondary hover:text-ink motion-fast"
                           >
-                            {expandedQuickActionsItemId === item.id ? "Fechar ações de estoque" : "Movimentar estoque"}
+                            {expandedQuickActionsItemId === item.id
+                              ? "Fechar ações de estoque"
+                              : "Movimentar estoque"}
                           </button>
                         )}
                         {(!isMobile || expandedQuickActionsItemId === item.id) && (
-                          <div className="mb-3.5 flex items-center gap-2" aria-label={`Ações rápidas de estoque para ${item.name}`}>
+                          <div
+                            className="mb-3.5 flex items-center gap-2"
+                            aria-label={`Ações rápidas de estoque para ${item.name}`}
+                          >
                             <input
                               type="number"
                               min={1}
@@ -1047,12 +1101,16 @@ export const Items: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-line text-ink-secondary">
                 {filteredItems.map((item) => {
-                  const catName = categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
-                  const locName = locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
+                  const catName =
+                    categories.find((c) => c.id === item.categoryId)?.name || item.category?.name || "Geral";
+                  const locName =
+                    locations.find((l) => l.id === item.locationId)?.name || item.location?.name || "Estante";
 
                   return (
                     <tr key={item.id} className="hover:bg-surface-muted/40 motion-fast">
-                      <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">{item.code}</td>
+                      <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">
+                        {item.code}
+                      </td>
                       <td className="px-4 py-3.5">
                         <Link
                           to={`/items/${item.id}`}
@@ -1130,7 +1188,12 @@ export const Items: React.FC = () => {
       )}
 
       <div className="flex items-center justify-between text-xs text-ink-secondary">
-        <Button variant="outline" size="sm" disabled={pageCursors.length === 0 || loading} onClick={goToPreviousPage}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pageCursors.length === 0 || loading}
+          onClick={goToPreviousPage}
+        >
           Página anterior
         </Button>
         <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
@@ -1228,7 +1291,9 @@ export const Items: React.FC = () => {
               enterKeyHint="next"
               autoComplete="off"
               value={form.minQuantity}
-              onChange={(e) => setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+              onChange={(e) =>
+                setForm({ ...form, minQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) })
+              }
               error={formErrors.minQuantity}
             />
             <Input
@@ -1260,12 +1325,7 @@ export const Items: React.FC = () => {
           />
 
           <div className="space-y-2">
-            <Input
-              label="Imagem (até 5 MB)"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-            />
+            <Input label="Imagem (até 5 MB)" type="file" accept="image/*" onChange={handleImageChange} />
             {(imagePreview || form.imageUrl) && (
               <img
                 src={imagePreview || form.imageUrl}

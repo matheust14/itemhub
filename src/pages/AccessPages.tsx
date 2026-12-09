@@ -1,11 +1,12 @@
+import { Clock, MailCheck, ShieldAlert } from "lucide-react";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Skeleton, ThemeToggle, useToast } from "../components/UI.js";
+
 import { Logo } from "../components/Logo.js";
+import { Button, Card, Skeleton, ThemeToggle, useToast } from "../components/UI.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { getAuthErrorMessage, logout, resendVerificationEmail } from "../services/auth.js";
 import { requestAccess } from "../services/access.js";
-import { Clock, MailCheck, ShieldAlert } from "lucide-react";
+import { getAuthErrorMessage, logout, resendVerificationEmail } from "../services/auth.js";
 
 const AccessShell: React.FC<{
   title: string;
@@ -20,8 +21,7 @@ const AccessShell: React.FC<{
       aria-hidden="true"
       className="pointer-events-none fixed inset-0"
       style={{
-        backgroundImage:
-          "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
+        backgroundImage: "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
       }}
     />
     <Card className="w-full max-w-lg p-6 sm:p-8 shadow-ih-lg relative z-10">
@@ -83,11 +83,13 @@ export const PendingAccess: React.FC = () => {
   return (
     <AccessShell
       title={status === "ERROR" ? "Não foi possível verificar o acesso" : "Aguardando aprovação"}
-      badge={status === "ERROR" ? undefined : (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/25 bg-warning/10 px-3 py-1 text-xs font-medium text-warning">
-          <Clock className="w-3.5 h-3.5" /> Em análise
-        </span>
-      )}
+      badge={
+        status === "ERROR" ? undefined : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/25 bg-warning/10 px-3 py-1 text-xs font-medium text-warning">
+            <Clock className="w-3.5 h-3.5" /> Em análise
+          </span>
+        )
+      }
     >
       <div className="space-y-5 text-center">
         <p className="text-sm leading-relaxed text-ink-secondary">
@@ -99,12 +101,19 @@ export const PendingAccess: React.FC = () => {
           <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-left">
             <p className="text-xs font-semibold text-primary-text">Solicitação enviada aos administradores</p>
             <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
-              {requestedAt ? `Solicitada em ${formatDate(requestedAt)}.` : "A solicitação está sendo registrada."}
-              {" "}O resultado aparecerá aqui no ItemHub; não enviamos e-mail sobre a aprovação. Se sair, entre novamente para consultar o status.
+              {requestedAt
+                ? `Solicitada em ${formatDate(requestedAt)}.`
+                : "A solicitação está sendo registrada."}{" "}
+              O resultado aparecerá aqui no ItemHub; não enviamos e-mail sobre a aprovação. Se sair, entre
+              novamente para consultar o status.
             </p>
           </div>
         )}
-        {error && <p role="alert" className="text-left text-xs text-danger font-medium">{error}</p>}
+        {error && (
+          <p role="alert" className="text-left text-xs text-danger font-medium">
+            {error}
+          </p>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button className="min-h-11 flex-1" isLoading={checking} onClick={() => void checkStatus()}>
             Verificar novamente
@@ -173,7 +182,8 @@ export const VerifyEmail: React.FC = () => {
     >
       <div className="space-y-5 text-center">
         <p className="text-sm leading-relaxed text-ink-secondary">
-          Confirme o endereço <strong className="text-ink">{user?.email}</strong> pelo link enviado. Sua solicitação de acesso só será enviada depois da confirmação.
+          Confirme o endereço <strong className="text-ink">{user?.email}</strong> pelo link enviado. Sua
+          solicitação de acesso só será enviada depois da confirmação.
         </p>
         {message && (
           <p className="rounded-xl border border-success/25 bg-success/10 p-3 text-xs font-medium text-success">
@@ -181,7 +191,10 @@ export const VerifyEmail: React.FC = () => {
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 p-3 text-xs font-medium text-danger">
+          <p
+            role="alert"
+            className="rounded-xl border border-danger/25 bg-danger/10 p-3 text-xs font-medium text-danger"
+          >
             {error}
           </p>
         )}
@@ -189,7 +202,12 @@ export const VerifyEmail: React.FC = () => {
           <Button className="min-h-11 flex-1" isLoading={busy} onClick={() => void checkVerified()}>
             Já confirmei
           </Button>
-          <Button variant="secondary" className="min-h-11 flex-1" disabled={busy} onClick={() => void resend()}>
+          <Button
+            variant="secondary"
+            className="min-h-11 flex-1"
+            disabled={busy}
+            onClick={() => void resend()}
+          >
             Reenviar e-mail
           </Button>
         </div>
@@ -223,7 +241,8 @@ export const AccessDenied: React.FC = () => {
         showToast("Nova solicitação enviada aos administradores.", "success");
       }
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Não foi possível enviar uma nova solicitação.";
+      const message =
+        reason instanceof Error ? reason.message : "Não foi possível enviar uma nova solicitação.";
       setError(message);
     } finally {
       setBusy(false);
@@ -240,7 +259,8 @@ export const AccessDenied: React.FC = () => {
       title={removed ? "Acesso removido" : blocked ? "Acesso bloqueado" : "Solicitação não aprovada"}
       badge={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/25 bg-danger/10 px-3 py-1 text-xs font-medium text-danger">
-          <ShieldAlert className="w-3.5 h-3.5" /> {removed ? "Acesso removido" : blocked ? "Conta bloqueada" : "Acesso recusado"}
+          <ShieldAlert className="w-3.5 h-3.5" />{" "}
+          {removed ? "Acesso removido" : blocked ? "Conta bloqueada" : "Acesso recusado"}
         </span>
       }
     >
@@ -258,7 +278,11 @@ export const AccessDenied: React.FC = () => {
             <p className="mt-1 text-xs text-ink-secondary leading-relaxed">{rejectionReason}</p>
           </div>
         )}
-        {error && <p role="alert" className="text-left text-xs text-danger font-medium">{error}</p>}
+        {error && (
+          <p role="alert" className="text-left text-xs text-danger font-medium">
+            {error}
+          </p>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           {!blocked && !removed && (
             <Button className="min-h-11 flex-1" isLoading={busy} onClick={() => void requestAgain()}>

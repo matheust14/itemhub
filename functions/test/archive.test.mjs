@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { archiveAuditRecord } from "../src/archive.js";
 
 test("archive writes a deterministic immutable object once", async () => {
@@ -10,9 +11,9 @@ test("archive writes a deterministic immutable object once", async () => {
       return {
         async save(payload, options) {
           calls.push({ payload: JSON.parse(payload), options });
-        }
+        },
       };
-    }
+    },
   };
 
   await archiveAuditRecord({
@@ -20,7 +21,7 @@ test("archive writes a deterministic immutable object once", async () => {
     auditId: "audit-123",
     eventId: "event-456",
     eventTime: "2026-01-01T00:00:00Z",
-    data: { action: "ROLE_CHANGE" }
+    data: { action: "ROLE_CHANGE" },
   });
 
   assert.equal(calls.length, 1);
@@ -36,33 +37,42 @@ test("archive treats a duplicate object as an idempotent retry", async () => {
           const error = new Error("already exists");
           error.code = 412;
           throw error;
-        }
+        },
       };
-    }
+    },
   };
 
-  await assert.doesNotReject(archiveAuditRecord({
-    bucket,
-    auditId: "audit-123",
-    eventId: "event-456",
-    eventTime: "2026-01-01T00:00:00Z",
-    data: { action: "ROLE_CHANGE" }
-  }));
+  await assert.doesNotReject(
+    archiveAuditRecord({
+      bucket,
+      auditId: "audit-123",
+      eventId: "event-456",
+      eventTime: "2026-01-01T00:00:00Z",
+      data: { action: "ROLE_CHANGE" },
+    })
+  );
 });
 
 test("archive propagates storage failures so event delivery can retry", async () => {
   const failure = new Error("bucket unavailable");
   const bucket = {
     file() {
-      return { save: async () => { throw failure; } };
-    }
+      return {
+        save: async () => {
+          throw failure;
+        },
+      };
+    },
   };
 
-  await assert.rejects(archiveAuditRecord({
-    bucket,
-    auditId: "audit-123",
-    eventId: "event-456",
-    eventTime: "2026-01-01T00:00:00Z",
-    data: { action: "ROLE_CHANGE" }
-  }), failure);
+  await assert.rejects(
+    archiveAuditRecord({
+      bucket,
+      auditId: "audit-123",
+      eventId: "event-456",
+      eventTime: "2026-01-01T00:00:00Z",
+      data: { action: "ROLE_CHANGE" },
+    }),
+    failure
+  );
 });

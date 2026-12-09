@@ -1,5 +1,7 @@
 import { useCallback } from "react";
+
 import { useAuth } from "@/hooks/useAuth.js";
+
 import { can, type PermissionAction } from "./permissions.js";
 
 export function usePermission(action: PermissionAction): boolean {

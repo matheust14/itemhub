@@ -13,17 +13,21 @@ const CATEGORIES = [
   "Apostilas de Reunião",
   "Tratados",
   "Convites",
-  "Cartões de Contato"
+  "Cartões de Contato",
 ];
 const LOCATIONS = [
   "Estante Principal",
   "Balcão de Atendimento",
   "Depósito de Revistas",
-  "Carrinho de Testemunho"
+  "Carrinho de Testemunho",
 ];
 
 const normalize = (name) =>
-  name.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  name
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
 function credential() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
@@ -43,7 +47,7 @@ async function seed(db, collectionName, names) {
       nomeNormalizado: normalize(name),
       criadoPor: "seed",
       criadoEm: FieldValue.serverTimestamp(),
-      atualizadoEm: FieldValue.serverTimestamp()
+      atualizadoEm: FieldValue.serverTimestamp(),
     });
     created += 1;
   }

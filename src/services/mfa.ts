@@ -1,12 +1,13 @@
 import {
   getMultiFactorResolver,
   multiFactor,
-  TotpMultiFactorGenerator,
   type MultiFactorError,
   type MultiFactorResolver,
+  TotpMultiFactorGenerator,
   type TotpSecret,
-  type User
+  type User,
 } from "firebase/auth";
+
 import { auth } from "@/core/firebase";
 
 export interface TotpEnrollment {
@@ -18,7 +19,7 @@ export async function beginTotpEnrollment(user: User): Promise<TotpEnrollment> {
   const secret = await TotpMultiFactorGenerator.generateSecret(multiFactor(user).getSession());
   return {
     secret,
-    authenticatorUri: secret.generateQrCodeUrl(user.email || user.uid, "ItemHub")
+    authenticatorUri: secret.generateQrCodeUrl(user.email || user.uid, "ItemHub"),
   };
 }
 
@@ -32,10 +33,10 @@ export async function finishTotpEnrollment(user: User, secret: TotpSecret, code:
 
 export function getTotpSignInResolver(error: unknown): MultiFactorResolver | null {
   if (
-    !error
-    || typeof error !== "object"
-    || !("code" in error)
-    || (error as { code?: string }).code !== "auth/multi-factor-auth-required"
+    !error ||
+    typeof error !== "object" ||
+    !("code" in error) ||
+    (error as { code?: string }).code !== "auth/multi-factor-auth-required"
   ) {
     return null;
   }
@@ -46,15 +47,11 @@ export async function finishTotpSignIn(resolver: MultiFactorResolver, code: stri
   if (!/^\d{6}$/.test(code)) {
     throw new Error("Informe o código de seis dígitos do aplicativo autenticador.");
   }
-  const hint = resolver.hints.find(
-    (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID
-  );
+  const hint = resolver.hints.find((factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID);
   if (!hint) {
     throw new Error("Esta conta não possui um fator TOTP disponível.");
   }
-  await resolver.resolveSignIn(
-    TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code)
-  );
+  await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code));
 }
 
 export async function adminMfaAccessStatus(
@@ -65,9 +62,10 @@ export async function adminMfaAccessStatus(
   if (role !== "ADMIN" && role !== "SUPER_ADMIN") return "APPROVED";
   const token = await user.getIdTokenResult();
   const firebaseClaim = token.claims.firebase;
-  const secondFactor = firebaseClaim && typeof firebaseClaim === "object"
-    ? (firebaseClaim as Record<string, unknown>).sign_in_second_factor
-    : undefined;
+  const secondFactor =
+    firebaseClaim && typeof firebaseClaim === "object"
+      ? (firebaseClaim as Record<string, unknown>).sign_in_second_factor
+      : undefined;
   if (secondFactor === TotpMultiFactorGenerator.FACTOR_ID) return "APPROVED";
   const hasTotp = multiFactor(user).enrolledFactors.some(
     (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID

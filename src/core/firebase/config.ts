@@ -6,7 +6,7 @@ import {
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
-  persistentMultipleTabManager
+  persistentMultipleTabManager,
 } from "firebase/firestore";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
@@ -16,7 +16,7 @@ const firebaseConfig = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const envNames: Record<keyof typeof firebaseConfig, string> = {
@@ -25,7 +25,7 @@ const envNames: Record<keyof typeof firebaseConfig, string> = {
   projectId: "VITE_FIREBASE_PROJECT_ID",
   storageBucket: "VITE_FIREBASE_STORAGE_BUCKET",
   messagingSenderId: "VITE_FIREBASE_MESSAGING_SENDER_ID",
-  appId: "VITE_FIREBASE_APP_ID"
+  appId: "VITE_FIREBASE_APP_ID",
 };
 
 const missingConfig = (Object.keys(firebaseConfig) as Array<keyof typeof firebaseConfig>)
@@ -35,7 +35,7 @@ const missingConfig = (Object.keys(firebaseConfig) as Array<keyof typeof firebas
 if (missingConfig.length > 0) {
   throw new Error(
     `Variáveis do Firebase ausentes: ${missingConfig.join(", ")}. ` +
-    "Configure-as no arquivo .env (local) ou em Project Settings > Environment Variables (Vercel)."
+      "Configure-as no arquivo .env (local) ou em Project Settings > Environment Variables (Vercel)."
   );
 }
 
@@ -49,7 +49,7 @@ export const appCheck = (() => {
   if (!siteKey) {
     console.warn(
       "VITE_FIREBASE_APPCHECK_SITE_KEY não definida: o App Check está desligado. " +
-      "Ative-o em produção e a aplicação no Console do Firebase."
+        "Ative-o em produção e a aplicação no Console do Firebase."
     );
     return null;
   }
@@ -61,7 +61,7 @@ export const appCheck = (() => {
 
   return initializeAppCheck(firebaseApp, {
     provider: new ReCaptchaV3Provider(siteKey),
-    isTokenAutoRefreshEnabled: true
+    isTokenAutoRefreshEnabled: true,
   });
 })();
 
@@ -70,8 +70,8 @@ export const db = (() => {
   try {
     return initializeFirestore(firebaseApp, {
       localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
+        tabManager: persistentMultipleTabManager(),
+      }),
     });
   } catch (error) {
     console.warn("Cache offline persistente indisponível; usando cache padrão do Firestore.", error);

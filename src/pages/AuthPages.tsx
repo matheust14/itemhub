@@ -1,17 +1,18 @@
+import type { MultiFactorResolver } from "firebase/auth";
+import { CheckCircle2 } from "lucide-react";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, Card, Input, ThemeToggle, useToast } from "../components/UI.js";
+
 import { Logo } from "../components/Logo.js";
+import { Button, Card, Input, ThemeToggle, useToast } from "../components/UI.js";
 import {
   getAuthErrorMessage,
   loginWithEmail,
   loginWithGoogle,
   registerWithEmail,
-  requestPasswordReset
+  requestPasswordReset,
 } from "../services/auth.js";
 import { finishTotpSignIn, getTotpSignInResolver } from "../services/mfa.js";
-import type { MultiFactorResolver } from "firebase/auth";
-import { CheckCircle2 } from "lucide-react";
 
 const AuthShell: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
   title,
@@ -27,8 +28,7 @@ const AuthShell: React.FC<{ title: string; subtitle: string; children: React.Rea
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 overflow-hidden"
       style={{
-        backgroundImage:
-          "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
+        backgroundImage: "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
       }}
     />
 
@@ -53,10 +53,22 @@ const AuthShell: React.FC<{ title: string; subtitle: string; children: React.Rea
 function GoogleMark() {
   return (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#EA4335" d="M5.266 9.765A7.077 7.077 0 0 1 12 4.909c1.69 0 3.218.6 4.418 1.582L19.91 3C17.782 1.145 15.055 0 12 0 7.33 0 3.357 2.72 1.486 6.678l3.78 3.087Z" />
-      <path fill="#4285F4" d="M23.49 12.275c0-.818-.073-1.609-.21-2.373H12v4.491h6.445a5.509 5.509 0 0 1-2.39 3.614l3.714 2.877c2.173-2.005 3.431-4.955 3.431-8.609Z" />
-      <path fill="#FBBC05" d="M5.266 14.235 1.486 17.32A11.947 11.947 0 0 0 12 24c3.086 0 5.823-1.023 7.845-2.773l-3.714-2.877a7.127 7.127 0 0 1-4.131 1.159c-3.13 0-5.836-2.136-6.734-5.274Z" />
-      <path fill="#34A853" d="M1.486 6.678A11.954 11.954 0 0 0 0 12c0 1.9.445 3.705 1.236 5.32l4.03-3.085A7.05 7.05 0 0 1 4.91 12c0-1.023.218-2 .61-2.886L1.486 6.678Z" />
+      <path
+        fill="#EA4335"
+        d="M5.266 9.765A7.077 7.077 0 0 1 12 4.909c1.69 0 3.218.6 4.418 1.582L19.91 3C17.782 1.145 15.055 0 12 0 7.33 0 3.357 2.72 1.486 6.678l3.78 3.087Z"
+      />
+      <path
+        fill="#4285F4"
+        d="M23.49 12.275c0-.818-.073-1.609-.21-2.373H12v4.491h6.445a5.509 5.509 0 0 1-2.39 3.614l3.714 2.877c2.173-2.005 3.431-4.955 3.431-8.609Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.266 14.235 1.486 17.32A11.947 11.947 0 0 0 12 24c3.086 0 5.823-1.023 7.845-2.773l-3.714-2.877a7.127 7.127 0 0 1-4.131 1.159c-3.13 0-5.836-2.136-6.734-5.274Z"
+      />
+      <path
+        fill="#34A853"
+        d="M1.486 6.678A11.954 11.954 0 0 0 0 12c0 1.9.445 3.705 1.236 5.32l4.03-3.085A7.05 7.05 0 0 1 4.91 12c0-1.023.218-2 .61-2.886L1.486 6.678Z"
+      />
     </svg>
   );
 }
@@ -119,7 +131,10 @@ export const Login: React.FC = () => {
   return (
     <AuthShell title="Entrar" subtitle="Gestão de Publicações & Literatura Teocrática">
       {error && (
-        <div role="alert" className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs mb-4 font-medium">
+        <div
+          role="alert"
+          className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs mb-4 font-medium"
+        >
           {error}
         </div>
       )}
@@ -136,66 +151,87 @@ export const Login: React.FC = () => {
             onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
             required
           />
-          <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading} disabled={mfaCode.length !== 6}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            className="w-full"
+            isLoading={loading}
+            disabled={mfaCode.length !== 6}
+          >
             Confirmar segundo fator
           </Button>
-          <Button type="button" variant="secondary" className="w-full" disabled={loading} onClick={() => setMfaResolver(null)}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            disabled={loading}
+            onClick={() => setMfaResolver(null)}
+          >
             Voltar ao login
           </Button>
         </form>
-      ) : <form onSubmit={handleLogin} className="space-y-4">
-        <Input
-          label="E-mail de acesso"
-          type="email"
-          autoComplete="email"
-          placeholder="nome@empresa.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-        <Input
-          label="Senha de acesso"
-          type="password"
-          autoComplete="current-password"
-          placeholder="Sua senha"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-        <div className="text-right">
-          <Link to="/forgot-password" className="text-xs font-medium text-primary-text hover:underline">
-            Esqueceu a senha?
-          </Link>
+      ) : (
+        <form onSubmit={handleLogin} className="space-y-4">
+          <Input
+            label="E-mail de acesso"
+            type="email"
+            autoComplete="email"
+            placeholder="nome@empresa.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+          <Input
+            label="Senha de acesso"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Sua senha"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-xs font-medium text-primary-text hover:underline">
+              Esqueceu a senha?
+            </Link>
+          </div>
+          <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading}>
+            Entrar no sistema
+          </Button>
+        </form>
+      )}
+
+      {!mfaResolver && (
+        <div className="relative flex py-5 items-center">
+          <div className="flex-grow border-t border-line" />
+          <span className="flex-shrink mx-3 text-ink-muted text-[11px] uppercase tracking-wider font-medium">
+            Ou conecte com
+          </span>
+          <div className="flex-grow border-t border-line" />
         </div>
-        <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading}>
-          Entrar no sistema
-        </Button>
-      </form>}
+      )}
 
-      {!mfaResolver && <div className="relative flex py-5 items-center">
-        <div className="flex-grow border-t border-line" />
-        <span className="flex-shrink mx-3 text-ink-muted text-[11px] uppercase tracking-wider font-medium">
-          Ou conecte com
-        </span>
-        <div className="flex-grow border-t border-line" />
-      </div>}
+      {!mfaResolver && (
+        <button
+          type="button"
+          onClick={() => void completeLogin(loginWithGoogle)}
+          disabled={loading}
+          className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-surface-muted hover:bg-surface-subtle text-ink font-medium py-2.5 px-4 rounded-xl motion-fast border border-line hover:border-line-strong text-sm disabled:opacity-50"
+        >
+          <GoogleMark />
+          Continuar com o Google
+        </button>
+      )}
 
-      {!mfaResolver && <button
-        type="button"
-        onClick={() => void completeLogin(loginWithGoogle)}
-        disabled={loading}
-        className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-surface-muted hover:bg-surface-subtle text-ink font-medium py-2.5 px-4 rounded-xl motion-fast border border-line hover:border-line-strong text-sm disabled:opacity-50"
-      >
-        <GoogleMark />
-        Continuar com o Google
-      </button>}
-
-      {!mfaResolver && <p className="text-center text-xs text-ink-secondary mt-6 pt-5 border-t border-line">
-        Não possui conta?{" "}
-        <Link to="/register" className="text-primary-text hover:underline font-semibold">
-          Criar conta
-        </Link>
-      </p>}
+      {!mfaResolver && (
+        <p className="text-center text-xs text-ink-secondary mt-6 pt-5 border-t border-line">
+          Não possui conta?{" "}
+          <Link to="/register" className="text-primary-text hover:underline font-semibold">
+            Criar conta
+          </Link>
+        </p>
+      )}
     </AuthShell>
   );
 };
@@ -229,7 +265,10 @@ export const Register: React.FC = () => {
   return (
     <AuthShell title="Criar conta" subtitle="Cadastre-se para acessar o ItemHub">
       {error && (
-        <div role="alert" className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs mb-4 font-medium">
+        <div
+          role="alert"
+          className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs mb-4 font-medium"
+        >
           {error}
         </div>
       )}
@@ -239,7 +278,8 @@ export const Register: React.FC = () => {
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <p className="text-sm text-ink leading-relaxed">
-            Enviamos um link de confirmação para <strong>{email}</strong>. Confirme o endereço e depois faça login.
+            Enviamos um link de confirmação para <strong>{email}</strong>. Confirme o endereço e depois faça
+            login.
           </p>
           <Link to="/login" className="inline-block text-xs text-primary-text hover:underline font-semibold">
             Ir para o login →
@@ -324,7 +364,10 @@ export const ForgotPassword: React.FC = () => {
           Informe seu e-mail para receber um link seguro de redefinição.
         </p>
         {error && (
-          <div role="alert" className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs text-left font-medium">
+          <div
+            role="alert"
+            className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-danger text-xs text-left font-medium"
+          >
             {error}
           </div>
         )}

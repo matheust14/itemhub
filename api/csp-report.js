@@ -3,21 +3,19 @@ const MAX_REPORTS = 5;
 const ACCEPTED_CONTENT_TYPES = new Set([
   "application/csp-report",
   "application/reports+json",
-  "application/json"
+  "application/json",
 ]);
 
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: "8kb"
-    }
-  }
+      sizeLimit: "8kb",
+    },
+  },
 };
 
 function boundedText(value, pattern, maxLength = 64) {
-  return typeof value === "string" && value.length <= maxLength && pattern.test(value)
-    ? value
-    : undefined;
+  return typeof value === "string" && value.length <= maxLength && pattern.test(value) ? value : undefined;
 }
 
 function originOnly(value) {
@@ -43,7 +41,7 @@ function normalizeReport(entry) {
     effectiveDirective,
     disposition: boundedText(body.disposition, /^(enforce|report)$/),
     blockedOrigin: originOnly(body["blocked-uri"] ?? body.blockedURL),
-    documentOrigin: originOnly(body["document-uri"] ?? body.documentURL)
+    documentOrigin: originOnly(body["document-uri"] ?? body.documentURL),
   };
 }
 

@@ -1,13 +1,14 @@
-import { useState, useEffect, useMemo } from "react";
-import { Item } from "@/services/api.js";
-import { Card, Button, Input, Badge, TableSkeleton, EmptyState, useToast } from "@/components/UI.js";
-import { FileText, Download, Printer, Search, RefreshCw } from "lucide-react";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { Download, FileText, Printer, RefreshCw, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+
+import { Badge, Button, Card, EmptyState, Input, TableSkeleton, useToast } from "@/components/UI.js";
+import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { listItems, subscribeItemsPage } from "@/services/items.js";
 import { generateInventoryPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { Item } from "@/services/api.js";
+import { listItems, subscribeItemsPage } from "@/services/items.js";
 
 // 3. Relatórios Estruturados com PDF & CSV
 export const Reports: React.FC = () => {
@@ -58,7 +59,9 @@ export const Reports: React.FC = () => {
 
   const pageSummary = useMemo(() => {
     const units = filteredItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
-    const alerts = filteredItems.filter((item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL").length;
+    const alerts = filteredItems.filter(
+      (item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL"
+    ).length;
     return { titles: filteredItems.length, units, alerts };
   }, [filteredItems]);
 
@@ -127,7 +130,9 @@ export const Reports: React.FC = () => {
         ...exportItems.map((item) => [
           item.code,
           item.name,
-          locations.find((location) => location.id === item.locationId)?.name || item.location?.name || "Geral",
+          locations.find((location) => location.id === item.locationId)?.name ||
+            item.location?.name ||
+            "Geral",
           item.quantity,
           item.status,
         ]),
@@ -170,7 +175,12 @@ export const Reports: React.FC = () => {
             <Printer className="w-3.5 h-3.5" />
             Gerar PDF
           </Button>
-          <Button variant="primary" size="sm" onClick={() => void handleExportCSV()} isLoading={isGeneratingCSV}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => void handleExportCSV()}
+            isLoading={isGeneratingCSV}
+          >
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
           </Button>
@@ -179,16 +189,28 @@ export const Reports: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Títulos nesta página</span>
-          <span className="font-display text-lg font-bold text-ink tabular-nums">{pageSummary.titles.toLocaleString("pt-BR")}</span>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Títulos nesta página
+          </span>
+          <span className="font-display text-lg font-bold text-ink tabular-nums">
+            {pageSummary.titles.toLocaleString("pt-BR")}
+          </span>
         </div>
         <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Exemplares somados</span>
-          <span className="font-display text-lg font-bold text-ink tabular-nums">{pageSummary.units.toLocaleString("pt-BR")}</span>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Exemplares somados
+          </span>
+          <span className="font-display text-lg font-bold text-ink tabular-nums">
+            {pageSummary.units.toLocaleString("pt-BR")}
+          </span>
         </div>
         <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Itens em alerta / zerados</span>
-          <span className={`font-display text-lg font-bold tabular-nums ${pageSummary.alerts > 0 ? "text-warning" : "text-success"}`}>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Itens em alerta / zerados
+          </span>
+          <span
+            className={`font-display text-lg font-bold tabular-nums ${pageSummary.alerts > 0 ? "text-warning" : "text-success"}`}
+          >
             {pageSummary.alerts.toLocaleString("pt-BR")}
           </span>
         </div>
@@ -231,7 +253,10 @@ export const Reports: React.FC = () => {
         <>
           <div className="space-y-3 md:hidden">
             {filteredItems.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5">
+              <div
+                key={item.id}
+                className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-sm text-ink">{item.name}</p>
@@ -243,7 +268,9 @@ export const Reports: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-line">
                   <span className="text-xs text-ink-secondary">
-                    {locations.find((location) => location.id === item.locationId)?.name || item.location?.name || "Geral"}
+                    {locations.find((location) => location.id === item.locationId)?.name ||
+                      item.location?.name ||
+                      "Geral"}
                   </span>
                   <Badge status={item.status} />
                 </div>
@@ -265,10 +292,13 @@ export const Reports: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-line text-ink-secondary">
                   {filteredItems.map((i) => {
-                    const locName = locations.find((l) => l.id === i.locationId)?.name || i.location?.name || "Geral";
+                    const locName =
+                      locations.find((l) => l.id === i.locationId)?.name || i.location?.name || "Geral";
                     return (
                       <tr key={i.id} className="hover:bg-surface-muted/40 motion-fast">
-                        <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">{i.code}</td>
+                        <td className="px-4 py-3.5 font-mono font-semibold text-primary-text whitespace-nowrap">
+                          {i.code}
+                        </td>
                         <td className="px-4 py-3.5 font-medium text-ink">{i.name}</td>
                         <td className="px-4 py-3.5">{locName}</td>
                         <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">
@@ -286,7 +316,12 @@ export const Reports: React.FC = () => {
           </div>
 
           <div className="flex items-center justify-between text-xs text-ink-secondary">
-            <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changePage("previous")}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pageCursors.length === 0}
+              onClick={() => changePage("previous")}
+            >
               Página anterior
             </Button>
             <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>

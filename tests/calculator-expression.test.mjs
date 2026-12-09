@@ -3,11 +3,16 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
 
-const source = await readFile(new URL("../src/features/calculator/domain/calculatorExpression.ts", import.meta.url), "utf8");
+const source = await readFile(
+  new URL("../src/features/calculator/domain/calculatorExpression.ts", import.meta.url),
+  "utf8"
+);
 const { outputText } = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 });
-const calculatorModule = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+const calculatorModule = await import(
+  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+);
 const { appendCalculatorInput, backspaceCalculatorInput, evaluateExpression } = calculatorModule;
 
 test("respects arithmetic precedence and calculator operators", () => {

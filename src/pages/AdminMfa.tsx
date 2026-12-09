@@ -1,9 +1,11 @@
-import React, { useState } from "react";
 import { signOut } from "firebase/auth";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import { auth } from "@/core/firebase";
-import { beginTotpEnrollment, finishTotpEnrollment, type TotpEnrollment } from "../services/mfa.js";
+
 import { Button, Card, Input, useToast } from "../components/UI.js";
+import { beginTotpEnrollment, finishTotpEnrollment, type TotpEnrollment } from "../services/mfa.js";
 
 export const AdminMfa: React.FC = () => {
   const [enrollment, setEnrollment] = useState<TotpEnrollment | null>(null);
@@ -57,7 +59,8 @@ export const AdminMfa: React.FC = () => {
         <div>
           <h1 className="font-display text-xl font-bold text-ink">Proteja sua conta de administrador</h1>
           <p className="mt-2 text-sm text-ink-secondary">
-            Configure um aplicativo autenticador TOTP. O acesso administrativo só será liberado após entrar novamente com o código.
+            Configure um aplicativo autenticador TOTP. O acesso administrativo só será liberado após entrar
+            novamente com o código.
           </p>
         </div>
         {!enrollment && !completed && (
@@ -68,13 +71,18 @@ export const AdminMfa: React.FC = () => {
         {enrollment && !completed && (
           <form onSubmit={confirmEnrollment} className="space-y-4">
             <p className="text-sm text-ink-secondary">
-              Adicione a chave abaixo no autenticador. Se o aplicativo aceitar URI otpauth, copie o endereço completo.
+              Adicione a chave abaixo no autenticador. Se o aplicativo aceitar URI otpauth, copie o endereço
+              completo.
             </p>
             <div className="space-y-2 rounded-xl border border-line bg-surface-muted p-3 text-xs">
               <p className="font-semibold text-ink">Chave de configuração</p>
-              <code className="block break-all select-all text-ink-secondary">{enrollment.secret.secretKey}</code>
+              <code className="block break-all select-all text-ink-secondary">
+                {enrollment.secret.secretKey}
+              </code>
               <p className="font-semibold text-ink">URI do autenticador</p>
-              <code className="block break-all select-all text-ink-secondary">{enrollment.authenticatorUri}</code>
+              <code className="block break-all select-all text-ink-secondary">
+                {enrollment.authenticatorUri}
+              </code>
             </div>
             <Input
               label="Código de seis dígitos"
@@ -92,7 +100,8 @@ export const AdminMfa: React.FC = () => {
         {completed && (
           <div className="space-y-4">
             <p className="text-sm text-ink-secondary">
-              O Firebase não fornece códigos de recuperação para o fator TOTP. Guarde o autenticador e seus meios oficiais de recuperação em local seguro.
+              O Firebase não fornece códigos de recuperação para o fator TOTP. Guarde o autenticador e seus
+              meios oficiais de recuperação em local seguro.
             </p>
             <Button variant="primary" isLoading={loading} onClick={() => void signOutAndContinue()}>
               Sair e entrar com TOTP

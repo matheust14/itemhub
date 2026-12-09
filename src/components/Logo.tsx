@@ -1,4 +1,5 @@
 import React from "react";
+
 import { designTokens } from "../theme/tokens.js";
 
 export const Logo: React.FC<{ className?: string }> = ({ className = "w-9 h-9" }) => {

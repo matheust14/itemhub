@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  type DocumentData,
   endAt,
   getDoc,
   getDocs,
@@ -8,16 +9,17 @@ import {
   onSnapshot,
   orderBy,
   query,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
   startAfter,
   startAt,
   Timestamp,
+  type Unsubscribe,
   where,
-  type DocumentData,
-  type QueryConstraint,
-  type QueryDocumentSnapshot,
-  type Unsubscribe
 } from "firebase/firestore";
+
 import { auth, db } from "@/core/firebase";
+
 import type { AuditChange, Item, StockMovement } from "./api.js";
 import { backendRequest, jsonBody } from "./backend.js";
 import { uploadItemImage } from "./storage.js";
@@ -68,8 +70,8 @@ export function getItemServiceError(error: unknown): string {
   const messages: Record<string, string> = {
     "permission-denied": "Você não tem permissão para realizar esta operação.",
     "storage/unauthorized": "Você não tem permissão para enviar esta imagem.",
-    "unavailable": "O serviço está temporariamente indisponível. Tente novamente.",
-    "network-request-failed": "Falha de conexão. Verifique sua internet e tente novamente."
+    unavailable: "O serviço está temporariamente indisponível. Tente novamente.",
+    "network-request-failed": "Falha de conexão. Verifique sua internet e tente novamente.",
   };
   if (code && messages[code]) return messages[code];
   if (error instanceof Error) return error.message;
@@ -103,7 +105,11 @@ function calculateStatus(quantity: number, minimum: number, storedStatus?: strin
 }
 
 function normalizeName(name: string): string {
-  return name.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return name
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 function toItem(id: string, data: DocumentData): Item {
@@ -136,7 +142,7 @@ function toItem(id: string, data: DocumentData): Item {
     updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
     updatedAt: data.atualizadoEm ? asDate(data.atualizadoEm).toISOString() : undefined,
     revision: timestampRevision(data.atualizadoEm),
-    createdAt: asDate(data.criadoEm).toISOString()
+    createdAt: asDate(data.criadoEm).toISOString(),
   };
 }
 
@@ -146,25 +152,34 @@ function validateItemInput(input: ItemInput) {
     [input.code, 80],
     [input.categoryName || "Geral", 100],
     [input.locationName || "Estante", 100],
-    [input.unit, 40]
+    [input.unit, 40],
   ] as const;
   const optionalTextFields = [
     [input.description || "", 4000],
-    [input.supplier || "", 160]
+    [input.supplier || "", 160],
   ] as const;
   if (
-    requiredTextFields.some(([value, max]) => value.trim().length === 0 || value.length > max)
-    || optionalTextFields.some(([value, max]) => value.length > max)
+    requiredTextFields.some(([value, max]) => value.trim().length === 0 || value.length > max) ||
+    optionalTextFields.some(([value, max]) => value.length > max)
   ) {
     throw new Error("Revise os campos de texto: há valores vazios ou longos demais.");
   }
-  if (!input.categoryId || input.categoryId.length > 100 || !input.locationId || input.locationId.length > 100) {
+  if (
+    !input.categoryId ||
+    input.categoryId.length > 100 ||
+    !input.locationId ||
+    input.locationId.length > 100
+  ) {
     throw new Error("Selecione uma categoria e uma estante válidas antes de salvar.");
   }
   if (
-    !Number.isSafeInteger(input.quantity) || input.quantity < 0 || input.quantity > 1_000_000_000
-    || !Number.isSafeInteger(input.minQuantity) || input.minQuantity < 0 || input.minQuantity > 1_000_000_000
-    || (input.price != null && (!Number.isFinite(input.price) || input.price < 0))
+    !Number.isSafeInteger(input.quantity) ||
+    input.quantity < 0 ||
+    input.quantity > 1_000_000_000 ||
+    !Number.isSafeInteger(input.minQuantity) ||
+    input.minQuantity < 0 ||
+    input.minQuantity > 1_000_000_000 ||
+    (input.price != null && (!Number.isFinite(input.price) || input.price < 0))
   ) {
     throw new Error("Quantidade ou preço inválido.");
   }
@@ -278,7 +293,7 @@ export function subscribeItemsPage(
       onPage({
         items: visibleDocs.map((item) => toItem(item.id, item.data())),
         lastVisible,
-        hasMore: snapshot.docs.length > pageSize
+        hasMore: snapshot.docs.length > pageSize,
       });
     },
     (error) => onError(error)
@@ -291,10 +306,12 @@ export async function createItem(input: ItemInput, image?: File): Promise<Item> 
     const itemRef = doc(itemsCollection);
     validateItemInput(input);
     const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
-    return await trackSyncOperation(() => backendRequest<Item>("/api/items", {
-      method: "POST",
-      body: jsonBody({ ...input, id: itemRef.id, imageUrl: imageUrl ?? null })
-    }));
+    return await trackSyncOperation(() =>
+      backendRequest<Item>("/api/items", {
+        method: "POST",
+        body: jsonBody({ ...input, id: itemRef.id, imageUrl: imageUrl ?? null }),
+      })
+    );
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -312,10 +329,12 @@ export async function updateItem(
     validateItemInput(input);
     const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
     void changes;
-    await trackSyncOperation(() => backendRequest<Item>(`/api/items/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      body: jsonBody({ ...input, imageUrl: imageUrl ?? null, expectedRevision })
-    }));
+    await trackSyncOperation(() =>
+      backendRequest<Item>(`/api/items/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: jsonBody({ ...input, imageUrl: imageUrl ?? null, expectedRevision }),
+      })
+    );
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -325,9 +344,11 @@ export async function deleteItem(id: string, details = `Excluiu "${id}"`): Promi
   try {
     requireUser();
     void details;
-    await trackSyncOperation(() => backendRequest(`/api/items/${encodeURIComponent(id)}`, {
-      method: "DELETE"
-    }));
+    await trackSyncOperation(() =>
+      backendRequest(`/api/items/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      })
+    );
   } catch (error) {
     throw new Error(getItemServiceError(error));
   }
@@ -345,7 +366,7 @@ function toStockMovement(id: string, data: DocumentData): StockMovement {
     reason: String(data.reason ?? ""),
     userId: String(data.criadoPor ?? ""),
     userName: String(data.userName ?? "Usuário"),
-    createdAt: asDate(data.criadoEm).toISOString()
+    createdAt: asDate(data.criadoEm).toISOString(),
   };
 }
 
@@ -368,8 +389,11 @@ export async function listStockMovementsInRange(
   startDate: Date,
   endDateExclusive: Date
 ): Promise<StockMovement[]> {
-  if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDateExclusive.getTime())
-    || startDate >= endDateExclusive) {
+  if (
+    !Number.isFinite(startDate.getTime()) ||
+    !Number.isFinite(endDateExclusive.getTime()) ||
+    startDate >= endDateExclusive
+  ) {
     throw new Error("Informe um período válido para consultar as movimentações.");
   }
 
@@ -379,7 +403,7 @@ export async function listStockMovementsInRange(
     const constraints: QueryConstraint[] = [
       where("criadoEm", ">=", Timestamp.fromDate(startDate)),
       where("criadoEm", "<", Timestamp.fromDate(endDateExclusive)),
-      orderBy("criadoEm", "desc")
+      orderBy("criadoEm", "desc"),
     ];
     if (cursor) constraints.push(startAfter(cursor));
     constraints.push(limit(200));
@@ -394,7 +418,11 @@ export async function listStockMovementsInRange(
 export function subscribeStockMovementsPage(
   pageSize: number,
   cursor: QueryDocumentSnapshot<DocumentData> | null,
-  onMovements: (movements: StockMovement[], lastVisible: QueryDocumentSnapshot<DocumentData> | null, hasMore: boolean) => void,
+  onMovements: (
+    movements: StockMovement[],
+    lastVisible: QueryDocumentSnapshot<DocumentData> | null,
+    hasMore: boolean
+  ) => void,
   onError: (error: Error) => void,
   type?: StockMovement["type"]
 ): Unsubscribe {
@@ -438,9 +466,11 @@ export async function registerStockMovement(
     requireUser();
     const minimumQuantity = type === "AJUSTE" ? 0 : 1;
     if (!Number.isInteger(quantity) || quantity < minimumQuantity || quantity > 1_000_000_000) {
-      throw new Error(type === "AJUSTE"
-        ? "Informe um saldo entre zero e 1.000.000.000."
-        : "Informe uma quantidade entre 1 e 1.000.000.000.");
+      throw new Error(
+        type === "AJUSTE"
+          ? "Informe um saldo entre zero e 1.000.000.000."
+          : "Informe uma quantidade entre 1 e 1.000.000.000."
+      );
     }
     const safeReason = reason.trim();
     if (!safeReason || safeReason.length > 500) {
@@ -451,7 +481,7 @@ export async function registerStockMovement(
     return await trackSyncOperation(() =>
       backendRequest<StockMovement>(`/api/items/${encodeURIComponent(item.id)}/movements`, {
         method: "POST",
-        body: jsonBody({ quantity, type, reason: reason.trim() })
+        body: jsonBody({ quantity, type, reason: reason.trim() }),
       })
     );
   } catch (error) {

@@ -1,6 +1,7 @@
 import React from "react";
-import { usePermission } from "./usePermission.js";
+
 import type { PermissionAction } from "./permissions.js";
+import { usePermission } from "./usePermission.js";
 
 interface RequirePermissionProps {
   action: PermissionAction;
@@ -11,7 +12,7 @@ interface RequirePermissionProps {
 export const RequirePermission: React.FC<RequirePermissionProps> = ({
   action,
   children,
-  fallback = null
+  fallback = null,
 }) => {
   const allowed = usePermission(action);
   return allowed ? <>{children}</> : <>{fallback}</>;

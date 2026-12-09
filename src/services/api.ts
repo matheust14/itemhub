@@ -1,35 +1,37 @@
 import {
   collection,
   doc,
+  type DocumentData,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
-  startAfter,
-  Timestamp,
-  where,
-  writeBatch,
-  type DocumentData,
   type QueryConstraint,
   type QueryDocumentSnapshot,
-  type Unsubscribe
+  startAfter,
+  Timestamp,
+  type Unsubscribe,
+  where,
+  writeBatch,
 } from "firebase/firestore";
+
 import { auth, db } from "@/core/firebase";
-import { getUserClaims } from "./claims.js";
+
 import { parseAuditLog } from "./audit.js";
 import { backendRequest, jsonBody } from "./backend.js";
-import { trackSyncOperation } from "./syncStatus.js";
+import { getUserClaims } from "./claims.js";
 import {
   createItem as createFirestoreItem,
   deleteItem as deleteFirestoreItem,
   getItem as getFirestoreItem,
+  type ItemInput,
   listItems,
   listStockMovements,
   registerStockMovement as registerFirestoreStockMovement,
   updateItem as updateFirestoreItem,
-  type ItemInput
 } from "./items.js";
+import { trackSyncOperation } from "./syncStatus.js";
 
 // As leituras/listeners usam Firebase diretamente; mutações sensíveis passam pela API Java.
 
@@ -43,7 +45,7 @@ export interface Item {
   quantity: number;
   minQuantity: number;
   unit: string;
-  status: 'DISPONIVEL' | 'ESTOQUE_BAIXO' | 'INDISPONIVEL' | 'INATIVO';
+  status: "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
   price?: number | null;
   supplier?: string;
   imageUrl?: string;
@@ -88,7 +90,7 @@ export interface StockMovement {
   quantity: number;
   prevQuantity?: number;
   nextQuantity?: number;
-  type: 'ENTRADA' | 'SAIDA' | 'AJUSTE';
+  type: "ENTRADA" | "SAIDA" | "AJUSTE";
   reason: string;
   userId?: string;
   userName?: string;
@@ -103,7 +105,7 @@ export interface Notification {
   title: string;
   message: string;
   isRead: boolean;
-  type?: 'INFO' | 'WARNING' | 'CRITICAL';
+  type?: "INFO" | "WARNING" | "CRITICAL";
   audience?: "ALL" | "ADMIN";
   createdAt: string;
 }
@@ -162,7 +164,11 @@ function toIso(value: unknown): string {
 }
 
 function normalizeName(name: string): string {
-  return name.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return name
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 function friendlyError(error: unknown, fallback: string): Error {
@@ -192,7 +198,7 @@ function toNotification(id: string, data: DocumentData): Notification {
     isRead: data.isRead === true,
     type: data.type === "CRITICAL" || data.type === "WARNING" ? data.type : "INFO",
     audience: data.audience === "ADMIN" ? "ADMIN" : "ALL",
-    createdAt: toIso(data.criadoEm)
+    createdAt: toIso(data.criadoEm),
   };
 }
 
@@ -226,7 +232,7 @@ class ItemHubStore {
       updatedBy: typeof data.atualizadoPor === "string" ? data.atualizadoPor : undefined,
       updatedByName: typeof data.atualizadoPorNome === "string" ? data.atualizadoPorNome : undefined,
       createdAt: data.criadoEm ? toIso(data.criadoEm) : undefined,
-      updatedAt: data.atualizadoEm ? toIso(data.atualizadoEm) : undefined
+      updatedAt: data.atualizadoEm ? toIso(data.atualizadoEm) : undefined,
     };
   }
 
@@ -273,12 +279,14 @@ class ItemHubStore {
 
   public async refreshNotifications() {
     try {
-      const snapshot = await getDocs(query(
-        collection(db, "notifications"),
-        where("audience", "==", "ALL"),
-        orderBy("criadoEm", "desc"),
-        limit(100)
-      ));
+      const snapshot = await getDocs(
+        query(
+          collection(db, "notifications"),
+          where("audience", "==", "ALL"),
+          orderBy("criadoEm", "desc"),
+          limit(100)
+        )
+      );
       this.notifications = snapshot.docs.map((entry) => toNotification(entry.id, entry.data()));
     } catch (err) {
       console.warn("Aviso: falha ao carregar notificações:", err);
@@ -312,11 +320,7 @@ class ItemHubStore {
     onCount: (count: number) => void,
     onError: (error: Error) => void
   ): Unsubscribe {
-    return onSnapshot(
-      collection(db, kind),
-      (snapshot) => onCount(snapshot.size),
-      onError
-    );
+    return onSnapshot(collection(db, kind), (snapshot) => onCount(snapshot.size), onError);
   }
 
   public async refreshAuditLogs() {
@@ -352,12 +356,24 @@ class ItemHubStore {
   }
 
   // Getters para renderização reativa
-  public getItems() { return this.items; }
-  public getCategories() { return this.categories; }
-  public getLocations() { return this.locations; }
-  public getMovements() { return this.movements; }
-  public getNotifications() { return this.notifications; }
-  public getAuditLogs() { return this.auditLogs; }
+  public getItems() {
+    return this.items;
+  }
+  public getCategories() {
+    return this.categories;
+  }
+  public getLocations() {
+    return this.locations;
+  }
+  public getMovements() {
+    return this.movements;
+  }
+  public getNotifications() {
+    return this.notifications;
+  }
+  public getAuditLogs() {
+    return this.auditLogs;
+  }
 
   public async recordAuditEvent(
     action: AuditAction,
@@ -370,10 +386,12 @@ class ItemHubStore {
       throw new Error("Somente eventos de exportação podem ser solicitados pelo cliente.");
     }
     const count = Number(details.match(/\d+/)?.[0] || 0);
-    await trackSyncOperation(() => backendRequest("/api/audit/export", {
-      method: "POST",
-      body: jsonBody({ count })
-    }));
+    await trackSyncOperation(() =>
+      backendRequest("/api/audit/export", {
+        method: "POST",
+        body: jsonBody({ count }),
+      })
+    );
   }
 
   // Itens (Firestore + Storage)
@@ -381,12 +399,7 @@ class ItemHubStore {
     return createFirestoreItem(this.withTaxonomyNames(itemData), image);
   }
 
-  public async updateItem(
-    id: string,
-    updatedData: Partial<Item>,
-    image?: File,
-    expectedRevision?: string
-  ) {
+  public async updateItem(id: string, updatedData: Partial<Item>, image?: File, expectedRevision?: string) {
     const currentItem = await getFirestoreItem(id);
     if (!currentItem) {
       throw new Error("Publicação não encontrada para edição.");
@@ -408,31 +421,38 @@ class ItemHubStore {
       unit: merged.unit,
       supplier: merged.supplier,
       price: merged.price,
-      imageUrl: merged.imageUrl
+      imageUrl: merged.imageUrl,
     });
     const changeableFields: Array<keyof Item> = [
-      "name", "code", "categoryId", "locationId", "quantity",
-      "minQuantity", "unit", "supplier", "price"
+      "name",
+      "code",
+      "categoryId",
+      "locationId",
+      "quantity",
+      "minQuantity",
+      "unit",
+      "supplier",
+      "price",
     ];
     const changes = changeableFields
       .filter((field) => currentItem[field] !== merged[field])
       .map((field) => ({
         field,
         before: String(currentItem[field] ?? ""),
-        after: String(merged[field] ?? "")
+        after: String(merged[field] ?? ""),
       }));
     if (currentItem.description !== merged.description) {
       changes.push({
         field: "description",
         before: currentItem.description ? "Preenchida" : "Vazia",
-        after: merged.description ? "Preenchida" : "Vazia"
+        after: merged.description ? "Preenchida" : "Vazia",
       });
     }
     if (currentItem.imageUrl !== merged.imageUrl) {
       changes.push({
         field: "imageUrl",
         before: currentItem.imageUrl ? "Imagem definida" : "Sem imagem",
-        after: merged.imageUrl ? "Imagem definida" : "Sem imagem"
+        after: merged.imageUrl ? "Imagem definida" : "Sem imagem",
       });
     }
     await updateFirestoreItem(id, input, image, changes, expectedRevision);
@@ -444,8 +464,13 @@ class ItemHubStore {
     return true;
   }
 
-  public async registerStockMovement(itemId: string, qty: number, type: 'ENTRADA' | 'SAIDA' | 'AJUSTE', reason: string) {
-    const item = this.items.find((entry) => entry.id === itemId) ?? await getFirestoreItem(itemId);
+  public async registerStockMovement(
+    itemId: string,
+    qty: number,
+    type: "ENTRADA" | "SAIDA" | "AJUSTE",
+    reason: string
+  ) {
+    const item = this.items.find((entry) => entry.id === itemId) ?? (await getFirestoreItem(itemId));
     if (!item) throw new Error("Publicação não encontrada.");
     const mov = await registerFirestoreStockMovement(item, qty, type, reason);
     return mov;
@@ -454,8 +479,11 @@ class ItemHubStore {
   private withTaxonomyNames(itemData: ItemInput): ItemInput {
     return {
       ...itemData,
-      categoryName: itemData.categoryName || this.categories.find((category) => category.id === itemData.categoryId)?.name,
-      locationName: itemData.locationName || this.locations.find((location) => location.id === itemData.locationId)?.name
+      categoryName:
+        itemData.categoryName ||
+        this.categories.find((category) => category.id === itemData.categoryId)?.name,
+      locationName:
+        itemData.locationName || this.locations.find((location) => location.id === itemData.locationId)?.name,
     };
   }
 
@@ -469,10 +497,12 @@ class ItemHubStore {
       throw new Error("Já existe um registro com este nome.");
     }
     try {
-      return await trackSyncOperation(() => backendRequest<Category>(`/api/${kind}`, {
-        method: "POST",
-        body: jsonBody({ name })
-      }));
+      return await trackSyncOperation(() =>
+        backendRequest<Category>(`/api/${kind}`, {
+          method: "POST",
+          body: jsonBody({ name }),
+        })
+      );
     } catch (error) {
       throw friendlyError(error, "Não foi possível salvar o registro.");
     }
@@ -491,10 +521,12 @@ class ItemHubStore {
       throw new Error("Já existe um registro com este nome.");
     }
     try {
-      return await trackSyncOperation(() => backendRequest<Category>(
-        `/api/${kind}/${encodeURIComponent(id)}`,
-        { method: "PUT", body: jsonBody({ name }) }
-      ));
+      return await trackSyncOperation(() =>
+        backendRequest<Category>(`/api/${kind}/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: jsonBody({ name }),
+        })
+      );
     } catch (error) {
       throw friendlyError(error, "Não foi possível atualizar o registro.");
     }
@@ -503,9 +535,11 @@ class ItemHubStore {
   private async removeTaxonomy(kind: TaxonomyKind, id: string) {
     requireUser();
     try {
-      await trackSyncOperation(() => backendRequest(`/api/${kind}/${encodeURIComponent(id)}`, {
-        method: "DELETE"
-      }));
+      await trackSyncOperation(() =>
+        backendRequest(`/api/${kind}/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        })
+      );
     } catch (error) {
       throw friendlyError(error, "Não foi possível excluir o registro.");
     }
@@ -559,9 +593,11 @@ class ItemHubStore {
   public async clearAuditLogs() {
     try {
       requireUser();
-      await trackSyncOperation(() => backendRequest("/api/clear-audit-logs", {
-        method: "POST",
-      }));
+      await trackSyncOperation(() =>
+        backendRequest("/api/clear-audit-logs", {
+          method: "POST",
+        })
+      );
     } catch (error) {
       throw friendlyError(error, "Não foi possível limpar os logs.");
     }
@@ -589,25 +625,31 @@ class ItemHubStore {
       this.loadTaxonomy("categories"),
       this.loadTaxonomy("locations"),
       listStockMovements(),
-      this.refreshAuditLogs()
+      this.refreshAuditLogs(),
     ]);
     const data = {
       items,
       categories,
       locations,
       movements,
-      auditLogs: this.auditLogs
+      auditLogs: this.auditLogs,
     };
     return JSON.stringify(data, null, 2);
   }
 
   public async importBackup(jsonString: string): Promise<void> {
     const data = JSON.parse(jsonString);
-    if (!data || typeof data !== "object" || Array.isArray(data)
-      || !["categories", "locations", "items"].some((key) => Array.isArray(data[key]))) {
+    if (
+      !data ||
+      typeof data !== "object" ||
+      Array.isArray(data) ||
+      !["categories", "locations", "items"].some((key) => Array.isArray(data[key]))
+    ) {
       throw new Error("O arquivo não contém uma estrutura de backup compatível.");
     }
-    if (["categories", "locations", "items"].some((key) => data[key] !== undefined && !Array.isArray(data[key]))) {
+    if (
+      ["categories", "locations", "items"].some((key) => data[key] !== undefined && !Array.isArray(data[key]))
+    ) {
       throw new Error("O backup contém uma lista de dados em formato inválido.");
     }
 
@@ -620,7 +662,7 @@ class ItemHubStore {
         const name = typeof cat?.name === "string" ? cat.name.trim() : "";
         if (!name) throw new Error(`A categoria ${index + 1} não possui um nome válido.`);
         const existing = this.categories.find((entry) => normalizeName(entry.name) === normalizeName(name));
-        const target = existing ?? await this.addCategory(name);
+        const target = existing ?? (await this.addCategory(name));
         if (cat.id) categoryIds.set(String(cat.id), target.id);
       }
     }
@@ -629,7 +671,7 @@ class ItemHubStore {
         const name = typeof loc?.name === "string" ? loc.name.trim() : "";
         if (!name) throw new Error(`A estante ${index + 1} não possui um nome válido.`);
         const existing = this.locations.find((entry) => normalizeName(entry.name) === normalizeName(name));
-        const target = existing ?? await this.addLocation(name);
+        const target = existing ?? (await this.addLocation(name));
         if (loc.id) locationIds.set(String(loc.id), target.id);
       }
     }
@@ -648,11 +690,13 @@ class ItemHubStore {
             minQuantity: item.minQuantity,
             unit: item.unit,
             supplier: item.supplier,
-            price: item.price ?? null
+            price: item.price ?? null,
           });
         } catch (error) {
           const detail = error instanceof Error ? error.message : "erro desconhecido";
-          throw new Error(`Importação parcial: falha ao restaurar a publicação ${index + 1}: ${detail}. Registros anteriores podem já ter sido restaurados.`);
+          throw new Error(
+            `Importação parcial: falha ao restaurar a publicação ${index + 1}: ${detail}. Registros anteriores podem já ter sido restaurados.`
+          );
         }
       }
     }

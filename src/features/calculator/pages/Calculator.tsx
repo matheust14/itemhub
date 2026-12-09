@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from "react";
-import { Card, Button, EmptyState, useToast } from "@/components/UI.js";
-import { Delete, Trash2, Clipboard, Calculator as CalcIcon } from "lucide-react";
+import { Calculator as CalcIcon, Clipboard, Delete, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+
+import { Button, Card, EmptyState, useToast } from "@/components/UI.js";
+
 import {
   appendCalculatorInput,
   backspaceCalculatorInput,
-  evaluateExpression
+  evaluateExpression,
 } from "../domain/calculatorExpression.js";
 import { calculatorWrapper } from "../domain/calculatorWrapper.js";
 import {
   addCalcRow,
+  type CalcHistory,
   clearCalcHistory,
   subscribeCalcHistory,
-  type CalcHistory
 } from "../services/calculatorHistory.js";
 
 type TabType = "BASICA" | "CIENTIFICA" | "HISTORICO";
@@ -81,15 +83,40 @@ export const Calculator: React.FC = () => {
     try {
       value = evaluateExpression(display);
       switch (funcName) {
-        case "sqrt": result = calculatorWrapper.raizQuadrada(value); label = `√(${value})`; break;
-        case "sin": result = calculatorWrapper.seno(value); label = `sin(${value}°)`; break;
-        case "cos": result = calculatorWrapper.cosseno(value); label = `cos(${value}°)`; break;
-        case "tan": result = calculatorWrapper.tangente(value); label = `tan(${value}°)`; break;
-        case "log": result = calculatorWrapper.log10(value); label = `log10(${value})`; break;
-        case "ln": result = calculatorWrapper.ln(value); label = `ln(${value})`; break;
-        case "exp": result = calculatorWrapper.exp(value); label = `e^(${value})`; break;
-        case "sqr": result = calculatorWrapper.areaQuadrado(value); label = `(${value})²`; break;
-        default: throw new Error("Operação científica inválida.");
+        case "sqrt":
+          result = calculatorWrapper.raizQuadrada(value);
+          label = `√(${value})`;
+          break;
+        case "sin":
+          result = calculatorWrapper.seno(value);
+          label = `sin(${value}°)`;
+          break;
+        case "cos":
+          result = calculatorWrapper.cosseno(value);
+          label = `cos(${value}°)`;
+          break;
+        case "tan":
+          result = calculatorWrapper.tangente(value);
+          label = `tan(${value}°)`;
+          break;
+        case "log":
+          result = calculatorWrapper.log10(value);
+          label = `log10(${value})`;
+          break;
+        case "ln":
+          result = calculatorWrapper.ln(value);
+          label = `ln(${value})`;
+          break;
+        case "exp":
+          result = calculatorWrapper.exp(value);
+          label = `e^(${value})`;
+          break;
+        case "sqr":
+          result = calculatorWrapper.areaQuadrado(value);
+          label = `(${value})²`;
+          break;
+        default:
+          throw new Error("Operação científica inválida.");
       }
       if (!Number.isFinite(result)) throw new Error("Resultado fora do intervalo permitido.");
     } catch (error) {
@@ -158,58 +185,126 @@ export const Calculator: React.FC = () => {
 
             {activeTab === "CIENTIFICA" && (
               <div className="grid grid-cols-4 gap-2 bg-surface-muted/50 p-3 rounded-2xl border border-line">
-                <Button variant="accent" size="sm" onClick={() => runScientific("sqrt")}>&radic;</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("sin")}>sin</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("cos")}>cos</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("tan")}>tan</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("log")}>log10</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("ln")}>ln</Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("exp")}>e<sup>x</sup></Button>
-                <Button variant="accent" size="sm" onClick={() => runScientific("sqr")}>x&sup2;</Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("sqrt")}>
+                  &radic;
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("sin")}>
+                  sin
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("cos")}>
+                  cos
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("tan")}>
+                  tan
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("log")}>
+                  log10
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("ln")}>
+                  ln
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("exp")}>
+                  e<sup>x</sup>
+                </Button>
+                <Button variant="accent" size="sm" onClick={() => runScientific("sqr")}>
+                  x&sup2;
+                </Button>
               </div>
             )}
 
             <div className="grid grid-cols-4 gap-2.5">
-              <Button variant="danger" size="lg" onClick={handleClear}>AC</Button>
+              <Button variant="danger" size="lg" onClick={handleClear}>
+                AC
+              </Button>
               <Button variant="secondary" size="lg" onClick={handleBackspace} aria-label="Apagar">
                 <Delete className="w-4 h-4" />
               </Button>
-              <Button variant="secondary" size="lg" onClick={() => appendChar("%")}>%</Button>
-              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("÷")}>
+              <Button variant="secondary" size="lg" onClick={() => appendChar("%")}>
+                %
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="text-primary-text font-bold text-base"
+                onClick={() => appendChar("÷")}
+              >
                 &divide;
               </Button>
 
               {["7", "8", "9"].map((n) => (
-                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                <Button
+                  key={n}
+                  variant="outline"
+                  size="lg"
+                  className="font-semibold text-base tabular-nums"
+                  onClick={() => appendChar(n)}
+                >
                   {n}
                 </Button>
               ))}
-              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("×")}>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="text-primary-text font-bold text-base"
+                onClick={() => appendChar("×")}
+              >
                 &times;
               </Button>
 
               {["4", "5", "6"].map((n) => (
-                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                <Button
+                  key={n}
+                  variant="outline"
+                  size="lg"
+                  className="font-semibold text-base tabular-nums"
+                  onClick={() => appendChar(n)}
+                >
                   {n}
                 </Button>
               ))}
-              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("-")}>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="text-primary-text font-bold text-base"
+                onClick={() => appendChar("-")}
+              >
                 −
               </Button>
 
               {["1", "2", "3"].map((n) => (
-                <Button key={n} variant="outline" size="lg" className="font-semibold text-base tabular-nums" onClick={() => appendChar(n)}>
+                <Button
+                  key={n}
+                  variant="outline"
+                  size="lg"
+                  className="font-semibold text-base tabular-nums"
+                  onClick={() => appendChar(n)}
+                >
                   {n}
                 </Button>
               ))}
-              <Button variant="secondary" size="lg" className="text-primary-text font-bold text-base" onClick={() => appendChar("+")}>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="text-primary-text font-bold text-base"
+                onClick={() => appendChar("+")}
+              >
                 +
               </Button>
 
-              <Button variant="outline" size="lg" className="col-span-2 font-semibold text-base tabular-nums" onClick={() => appendChar("0")}>
+              <Button
+                variant="outline"
+                size="lg"
+                className="col-span-2 font-semibold text-base tabular-nums"
+                onClick={() => appendChar("0")}
+              >
                 0
               </Button>
-              <Button variant="outline" size="lg" className="font-semibold text-base" onClick={() => appendChar(".")}>
+              <Button
+                variant="outline"
+                size="lg"
+                className="font-semibold text-base"
+                onClick={() => appendChar(".")}
+              >
                 .
               </Button>
               <Button variant="primary" size="lg" className="text-base font-bold" onClick={calculateStandard}>
@@ -256,11 +351,17 @@ export const Calculator: React.FC = () => {
                     className="p-3.5 bg-surface-muted/50 rounded-xl border border-line flex justify-between items-center gap-3"
                   >
                     <div className="min-w-0">
-                      <span className="text-[11px] text-ink-muted block uppercase tracking-wide">{h.operation}</span>
-                      <span className="text-ink-secondary font-medium text-xs block mt-0.5 truncate">{h.inputs}</span>
+                      <span className="text-[11px] text-ink-muted block uppercase tracking-wide">
+                        {h.operation}
+                      </span>
+                      <span className="text-ink-secondary font-medium text-xs block mt-0.5 truncate">
+                        {h.inputs}
+                      </span>
                     </div>
                     <div className="text-right flex items-center gap-2.5 shrink-0">
-                      <span className="font-mono text-primary-text font-bold text-sm tabular-nums">{h.result}</span>
+                      <span className="font-mono text-primary-text font-bold text-sm tabular-nums">
+                        {h.result}
+                      </span>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(h.result)}

@@ -15,7 +15,7 @@ export const PERMISSION_ACTIONS = [
   "manageAdmins",
   "clearAudit",
   "removeUsers",
-  "deleteMovements"
+  "deleteMovements",
 ] as const;
 
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
@@ -25,14 +25,32 @@ const permissions: Record<AppRole, ReadonlySet<PermissionAction>> = {
   USER: new Set(["view", "create", "edit"]),
   MODERATOR: new Set(["view", "create", "edit", "delete", "manageTaxonomy", "restoreBackup"]),
   ADMIN: new Set([
-    "view", "create", "edit", "delete", "manageTaxonomy", "restoreBackup",
-    "approveUsers", "viewAudit", "managePermissions", "deleteMovements"
+    "view",
+    "create",
+    "edit",
+    "delete",
+    "manageTaxonomy",
+    "restoreBackup",
+    "approveUsers",
+    "viewAudit",
+    "managePermissions",
+    "deleteMovements",
   ]),
   SUPER_ADMIN: new Set([
-    "view", "create", "edit", "delete", "manageTaxonomy", "restoreBackup",
-    "approveUsers", "viewAudit", "managePermissions", "manageAdmins", "removeUsers",
-    "clearAudit", "deleteMovements"
-  ])
+    "view",
+    "create",
+    "edit",
+    "delete",
+    "manageTaxonomy",
+    "restoreBackup",
+    "approveUsers",
+    "viewAudit",
+    "managePermissions",
+    "manageAdmins",
+    "removeUsers",
+    "clearAudit",
+    "deleteMovements",
+  ]),
 };
 
 export function isAppRole(role: unknown): role is AppRole {
@@ -40,7 +58,7 @@ export function isAppRole(role: unknown): role is AppRole {
 }
 
 export function normalizeRole(role: unknown): AppRole {
-  return isAppRole(role) ? role.toUpperCase() as AppRole : "VIEWER";
+  return isAppRole(role) ? (role.toUpperCase() as AppRole) : "VIEWER";
 }
 
 export function can(role: unknown, action: PermissionAction): boolean {

@@ -1,6 +1,7 @@
 import type jsPDF from "jspdf";
-import { designTokens, type RgbTuple } from "../theme/tokens.js";
+
 import type { AuditLog, Item } from "../services/api.js";
+import { designTokens, type RgbTuple } from "../theme/tokens.js";
 
 export interface InventoryPdfOptions {
   items: Item[];
@@ -207,11 +208,7 @@ function drawDocumentHeader(
   doc.setFont(PDF.fontFamily, "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(...c.inkMuted);
-  doc.text(
-    safeText(`Controle de Publicações · ${designTokens.brand.organization}`),
-    margin + 14,
-    17.5
-  );
+  doc.text(safeText(`Controle de Publicações · ${designTokens.brand.organization}`), margin + 14, 17.5);
 
   // Metadados à direita (com truncamento seguro)
   const dateStr = params.now.toLocaleDateString("pt-BR");
@@ -294,12 +291,7 @@ function drawSummaryStrip(doc: jsPDF, startY: number, kpis: SummaryKpi[]): numbe
   return startY + cardHeight + 6.5;
 }
 
-function drawContinuationChrome(
-  doc: jsPDF,
-  logoPng: string | null,
-  documentTitle: string,
-  now: Date
-): void {
+function drawContinuationChrome(doc: jsPDF, logoPng: string | null, documentTitle: string, now: Date): void {
   const totalPages = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

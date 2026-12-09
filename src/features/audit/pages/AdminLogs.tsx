@@ -1,15 +1,33 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { coreStore, AuditLog } from "@/services/api.js";
-import { Card, Button, Input, Select, Skeleton, EmptyState, useConfirm, useToast } from "@/components/UI.js";
-import { Download, Printer, Trash2, X, Search, Filter, Users, ExternalLink, CalendarDays } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-import { useDevice, DeviceSwitch } from "@/device/DeviceContext.js";
-import { useAuth } from "@/hooks/useAuth.js";
-import { usePermission } from "@/core/security/usePermission.js";
-import { getAllAuditLogs, getAuditLogsPage, getAuditSummary, getExistingAuditTargets, subscribeAuditLogsPage, type AuditLogFilters } from "@/services/audit.js";
-import { generateAuditPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  CalendarDays,
+  Download,
+  ExternalLink,
+  Filter,
+  Printer,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+
+import { Button, Card, EmptyState, Input, Select, Skeleton, useConfirm, useToast } from "@/components/UI.js";
+import { usePermission } from "@/core/security/usePermission.js";
+import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { generateAuditPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
+import { AuditLog, coreStore } from "@/services/api.js";
+import {
+  type AuditLogFilters,
+  getAllAuditLogs,
+  getAuditLogsPage,
+  getAuditSummary,
+  getExistingAuditTargets,
+  subscribeAuditLogsPage,
+} from "@/services/audit.js";
 
 // 4. Logs de Auditoria para Admin
 export const AdminLogs: React.FC = () => {
@@ -29,7 +47,11 @@ export const AdminLogs: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [summary, setSummary] = useState<{ actionsToday: number; activeUsers: number; deletions: number } | null>(null);
+  const [summary, setSummary] = useState<{
+    actionsToday: number;
+    activeUsers: number;
+    deletions: number;
+  } | null>(null);
   const [summaryRefresh, setSummaryRefresh] = useState(0);
   const [exporting, setExporting] = useState<"CSV" | "PDF" | null>(null);
   const [existingTargets, setExistingTargets] = useState<Set<string>>(new Set());
@@ -127,7 +149,11 @@ export const AdminLogs: React.FC = () => {
         log.userName,
         log.userRole,
         ...(log.changes || []).flatMap((change) => [change.field, change.before, change.after]),
-      ].some((value) => String(value || "").toLocaleLowerCase("pt-BR").includes(term))
+      ].some((value) =>
+        String(value || "")
+          .toLocaleLowerCase("pt-BR")
+          .includes(term)
+      )
     );
   }, [logs, search]);
 
@@ -152,7 +178,11 @@ export const AdminLogs: React.FC = () => {
             log.userName,
             log.userRole,
             ...(log.changes || []).flatMap((change) => [change.field, change.before, change.after]),
-          ].some((value) => String(value || "").toLocaleLowerCase("pt-BR").includes(term))
+          ].some((value) =>
+            String(value || "")
+              .toLocaleLowerCase("pt-BR")
+              .includes(term)
+          )
         )
       : allLogs;
   };
@@ -170,7 +200,9 @@ export const AdminLogs: React.FC = () => {
         return `"${text.replace(/"/g, '""')}"`;
       };
       const rows = [
-        ["Data", "Usuário", "Papel", "Ação", "Entidade", "ID da entidade", "Detalhes", "Alterações"].map(csvCell).join(","),
+        ["Data", "Usuário", "Papel", "Ação", "Entidade", "ID da entidade", "Detalhes", "Alterações"]
+          .map(csvCell)
+          .join(","),
         ...exportData.map((log) =>
           [
             new Date(log.createdAt).toLocaleString("pt-BR"),
@@ -193,12 +225,19 @@ export const AdminLogs: React.FC = () => {
       link.download = `itemhub_auditoria_${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
       URL.revokeObjectURL(url);
-      await coreStore.recordAuditEvent("EXPORT", "AuditLog", `Exportou ${exportData.length} registros em CSV.`);
+      await coreStore.recordAuditEvent(
+        "EXPORT",
+        "AuditLog",
+        `Exportou ${exportData.length} registros em CSV.`
+      );
       setSummaryRefresh((value) => value + 1);
       showToast("Logs exportados em CSV!", "success");
     } catch (error) {
       console.error("Falha ao exportar os logs em CSV:", error);
-      showToast(error instanceof Error ? error.message : "Não foi possível exportar os logs em CSV.", "error");
+      showToast(
+        error instanceof Error ? error.message : "Não foi possível exportar os logs em CSV.",
+        "error"
+      );
     } finally {
       setExporting(null);
     }
@@ -231,12 +270,19 @@ export const AdminLogs: React.FC = () => {
         shareTitle: "Trilha de Auditoria",
         isCompact: device.isCompact,
       });
-      await coreStore.recordAuditEvent("EXPORT", "AuditLog", `Exportou ${exportData.length} registros em PDF.`);
+      await coreStore.recordAuditEvent(
+        "EXPORT",
+        "AuditLog",
+        `Exportou ${exportData.length} registros em PDF.`
+      );
       setSummaryRefresh((value) => value + 1);
       showToast("Logs exportados em PDF!", "success");
     } catch (error) {
       console.error("Falha ao exportar os logs em PDF:", error);
-      showToast(error instanceof Error ? error.message : "Não foi possível exportar os logs em PDF.", "error");
+      showToast(
+        error instanceof Error ? error.message : "Não foi possível exportar os logs em PDF.",
+        "error"
+      );
     } finally {
       setExporting(null);
     }
@@ -245,7 +291,8 @@ export const AdminLogs: React.FC = () => {
   const handleClearLogs = async () => {
     await confirm({
       title: "Limpar a trilha de auditoria",
-      description: "Esta ação remove permanentemente todos os registros de auditoria e não pode ser desfeita.",
+      description:
+        "Esta ação remove permanentemente todos os registros de auditoria e não pode ser desfeita.",
       confirmText: "Limpar logs",
       variant: "danger",
       requiredText: "LIMPAR",
@@ -281,7 +328,10 @@ export const AdminLogs: React.FC = () => {
         });
     } catch (error) {
       console.error("Falha ao carregar mais logs:", error);
-      showToast(error instanceof Error ? error.message : "Não foi possível carregar mais registros.", "error");
+      showToast(
+        error instanceof Error ? error.message : "Não foi possível carregar mais registros.",
+        "error"
+      );
     } finally {
       setLoadingMore(false);
     }
@@ -476,7 +526,8 @@ export const AdminLogs: React.FC = () => {
               <ul className="mt-2 space-y-1 rounded-xl bg-surface border border-line p-3 text-xs">
                 {log.changes.map((change, changeIndex) => (
                   <li key={`${log.id}-${change.field}-${changeIndex}`} className="text-ink-secondary">
-                    <strong className="text-ink">{change.field}</strong>: {change.before || "—"} → {change.after || "—"}
+                    <strong className="text-ink">{change.field}</strong>: {change.before || "—"} →{" "}
+                    {change.after || "—"}
                   </li>
                 ))}
               </ul>
@@ -534,11 +585,29 @@ export const AdminLogs: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          { label: "Ações hoje", value: summary?.actionsToday ?? "—", icon: CalendarDays, color: "text-primary-text bg-primary/10" },
-          { label: "Usuários ativos", value: summary?.activeUsers ?? "—", icon: Users, color: "text-success bg-success/10" },
-          { label: "Exclusões", value: summary?.deletions ?? "—", icon: Trash2, color: "text-danger bg-danger/10" },
+          {
+            label: "Ações hoje",
+            value: summary?.actionsToday ?? "—",
+            icon: CalendarDays,
+            color: "text-primary-text bg-primary/10",
+          },
+          {
+            label: "Usuários ativos",
+            value: summary?.activeUsers ?? "—",
+            icon: Users,
+            color: "text-success bg-success/10",
+          },
+          {
+            label: "Exclusões",
+            value: summary?.deletions ?? "—",
+            icon: Trash2,
+            color: "text-danger bg-danger/10",
+          },
         ].map((metric) => (
-          <div key={metric.label} className="flex items-center gap-3 rounded-xl border border-line bg-surface-muted/50 p-3.5">
+          <div
+            key={metric.label}
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface-muted/50 p-3.5"
+          >
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${metric.color}`}>
               <metric.icon className="h-4 w-4" />
             </div>
@@ -571,8 +640,16 @@ export const AdminLogs: React.FC = () => {
         />
       ) : (
         <DeviceSwitch
-          mobile={<div className="max-h-[55vh] space-y-2.5 overflow-y-auto pr-1">{searchFilteredLogs.map((log) => renderLogCard(log, true))}</div>}
-          desktop={<div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">{searchFilteredLogs.map((log) => renderLogCard(log, false))}</div>}
+          mobile={
+            <div className="max-h-[55vh] space-y-2.5 overflow-y-auto pr-1">
+              {searchFilteredLogs.map((log) => renderLogCard(log, true))}
+            </div>
+          }
+          desktop={
+            <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
+              {searchFilteredLogs.map((log) => renderLogCard(log, false))}
+            </div>
+          }
         />
       )}
 

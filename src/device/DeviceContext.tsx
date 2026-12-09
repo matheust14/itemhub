@@ -36,7 +36,7 @@ const SERVER_DEFAULT: DeviceInfo = {
   isStandalone: false,
   os: "other",
   width: 1280,
-  height: 800
+  height: 800,
 };
 
 type NavigatorWithUAData = Navigator & {
@@ -102,7 +102,7 @@ export function detectDevice(): DeviceInfo {
     isStandalone,
     os,
     width,
-    height
+    height,
   };
 }
 
@@ -132,10 +132,7 @@ export const DeviceProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
     };
 
-    const queries = [
-      window.matchMedia("(pointer: coarse)"),
-      window.matchMedia("(display-mode: standalone)")
-    ];
+    const queries = [window.matchMedia("(pointer: coarse)"), window.matchMedia("(display-mode: standalone)")];
 
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);

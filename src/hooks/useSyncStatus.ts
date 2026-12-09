@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  getPendingSyncOperations,
-  subscribeToPendingSyncOperations
-} from "../services/syncStatus.js";
+
+import { getPendingSyncOperations, subscribeToPendingSyncOperations } from "../services/syncStatus.js";
 
 export type SyncStatus = "offline" | "syncing" | "synced";
 

@@ -5,9 +5,11 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../src/core/security/permissions.ts", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 });
-const permissionModule = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+const permissionModule = await import(
+  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+);
 const { can, normalizeRole, isAppRole } = permissionModule;
 
 test("viewer and user retain least-privilege actions", () => {

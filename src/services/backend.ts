@@ -1,4 +1,5 @@
 import { getToken } from "firebase/app-check";
+
 import { appCheck, auth } from "@/core/firebase";
 
 const configuredOrigin = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -13,13 +14,10 @@ const JAVA_API_ONLY = [
   /^\/api\/login-event$/,
   /^\/api\/admin(?:\/|$)/,
   /^\/api\/audit\/export$/,
-  /^\/api\/users(?:\/|$)/
+  /^\/api\/users(?:\/|$)/,
 ];
 
-export async function backendRequest<T>(
-  path: string,
-  init: RequestInit = {}
-): Promise<T> {
+export async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("Sua sessão expirou. Entre novamente para continuar.");
@@ -59,13 +57,11 @@ export async function backendRequest<T>(
   }
 
   if (!response.ok) {
-    const body = payload && typeof payload === "object"
-      ? payload as { message?: unknown; error?: unknown }
-      : {};
+    const body =
+      payload && typeof payload === "object" ? (payload as { message?: unknown; error?: unknown }) : {};
     const retryAfter = response.headers.get("Retry-After");
-    const message = typeof body.message === "string"
-      ? body.message
-      : typeof body.error === "string" ? body.error : "";
+    const message =
+      typeof body.message === "string" ? body.message : typeof body.error === "string" ? body.error : "";
     if (response.status === 401) {
       throw new Error(message || "Sua sessão expirou. Entre novamente para continuar.");
     }
@@ -73,7 +69,9 @@ export async function backendRequest<T>(
       throw new Error(message || "Você não tem permissão para realizar esta operação.");
     }
     if (response.status === 429) {
-      throw new Error(message || `Muitas solicitações. Aguarde ${retryAfter || "um pouco"} e tente novamente.`);
+      throw new Error(
+        message || `Muitas solicitações. Aguarde ${retryAfter || "um pouco"} e tente novamente.`
+      );
     }
     throw new Error(message || "Não foi possível concluir a operação. Tente novamente.");
   }

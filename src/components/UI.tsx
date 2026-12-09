@@ -1,19 +1,20 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  CheckCircle2,
   AlertTriangle,
-  XCircle,
-  Info,
-  X,
-  Loader2,
+  CheckCircle2,
   ChevronDown,
-  Sun,
+  Inbox,
+  Info,
+  Loader2,
   Moon,
-  Inbox
+  Sun,
+  X,
+  XCircle,
 } from "lucide-react";
-import { useDevice } from "../device/DeviceContext.js";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+
 import { useTheme } from "../contexts/ThemeContext.js";
+import { useDevice } from "../device/DeviceContext.js";
 
 // 1. Botão Refinado com Estados Consistentes
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,20 +39,15 @@ export const Button: React.FC<ButtonProps> = ({
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none select-none active:scale-[0.985]";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
-    primary:
-      "bg-primary hover:bg-primary-hover text-white shadow-ih-xs hover:shadow-ih-sm",
+    primary: "bg-primary hover:bg-primary-hover text-white shadow-ih-xs hover:shadow-ih-sm",
     secondary:
       "bg-surface-muted hover:bg-surface-subtle text-ink border border-line hover:border-line-strong",
-    danger:
-      "bg-danger-solid hover:opacity-90 text-white shadow-ih-xs",
-    success:
-      "bg-success-solid hover:opacity-90 text-white shadow-ih-xs",
-    accent:
-      "bg-accent/10 text-accent border border-accent/25 hover:bg-accent/15 hover:border-accent/40",
+    danger: "bg-danger-solid hover:opacity-90 text-white shadow-ih-xs",
+    success: "bg-success-solid hover:opacity-90 text-white shadow-ih-xs",
+    accent: "bg-accent/10 text-accent border border-accent/25 hover:bg-accent/15 hover:border-accent/40",
     outline:
       "bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink border border-line hover:border-line-strong",
-    ghost:
-      "bg-transparent hover:bg-surface-muted text-ink-secondary hover:text-ink",
+    ghost: "bg-transparent hover:bg-surface-muted text-ink-secondary hover:text-ink",
   };
 
   const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -114,9 +110,7 @@ export const Input: React.FC<InputProps> = ({
       )}
       <div className="relative flex items-center">
         {icon && (
-          <div className="absolute left-3 text-ink-muted pointer-events-none flex items-center">
-            {icon}
-          </div>
+          <div className="absolute left-3 text-ink-muted pointer-events-none flex items-center">{icon}</div>
         )}
         <input
           id={inputId}
@@ -129,14 +123,18 @@ export const Input: React.FC<InputProps> = ({
             ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
           {...props}
         />
-        {rightElement && (
-          <div className="absolute right-2.5 flex items-center">
-            {rightElement}
-          </div>
-        )}
+        {rightElement && <div className="absolute right-2.5 flex items-center">{rightElement}</div>}
       </div>
-      {hint && !error && <span id={hintId} className="text-ink-muted text-xs">{hint}</span>}
-      {error && <span id={errorId} className="text-danger text-xs font-medium">{error}</span>}
+      {hint && !error && (
+        <span id={hintId} className="text-ink-muted text-xs">
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="text-danger text-xs font-medium">
+          {error}
+        </span>
+      )}
     </div>
   );
 };
@@ -179,11 +177,24 @@ export const Select: React.FC<SelectProps> = ({
             disabled:opacity-50 disabled:cursor-not-allowed
             ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
         >
-          {options ? options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>) : children}
+          {options
+            ? options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))
+            : children}
         </select>
-        <ChevronDown className="w-4 h-4 text-ink-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+        <ChevronDown
+          className="w-4 h-4 text-ink-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+          aria-hidden="true"
+        />
       </div>
-      {error && <span id={errorId} className="text-danger text-xs font-medium">{error}</span>}
+      {error && (
+        <span id={errorId} className="text-danger text-xs font-medium">
+          {error}
+        </span>
+      )}
     </div>
   );
 };
@@ -217,7 +228,11 @@ export const Textarea: React.FC<TextareaProps> = ({ label, error, className = ""
           disabled:opacity-50 disabled:cursor-not-allowed
           ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
       />
-      {error && <span id={errorId} className="text-danger text-xs font-medium">{error}</span>}
+      {error && (
+        <span id={errorId} className="text-danger text-xs font-medium">
+          {error}
+        </span>
+      )}
     </div>
   );
 };
@@ -301,11 +316,15 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
       className="w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-sm flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 motion-fast ${iconTones[badgeVariant]}`}>
+        <div
+          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 motion-fast ${iconTones[badgeVariant]}`}
+        >
           {icon}
         </div>
         {badgeText && (
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border tracking-wide ${badgeStyles[badgeVariant]}`}>
+          <span
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border tracking-wide ${badgeStyles[badgeVariant]}`}
+          >
             {badgeText}
           </span>
         )}
@@ -450,7 +469,13 @@ export const Modal: React.FC<ModalProps> = ({
                 Cancelar
               </Button>
               {onConfirm && (
-                <Button variant={confirmVariant} size="sm" onClick={onConfirm} isLoading={isLoading} disabled={confirmDisabled}>
+                <Button
+                  variant={confirmVariant}
+                  size="sm"
+                  onClick={onConfirm}
+                  isLoading={isLoading}
+                  disabled={confirmDisabled}
+                >
                   {confirmText}
                 </Button>
               )}
@@ -515,9 +540,7 @@ export function useConfirm() {
       finish(true);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível concluir esta ação. Tente novamente."
+        error instanceof Error ? error.message : "Não foi possível concluir esta ação. Tente novamente."
       );
       loadingRef.current = false;
       setIsLoading(false);
@@ -546,7 +569,10 @@ export function useConfirm() {
           />
         )}
         {errorMessage && (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs font-medium text-danger">
+          <p
+            role="alert"
+            className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs font-medium text-danger"
+          >
             {errorMessage}
           </p>
         )}
@@ -581,8 +607,13 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
   };
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border whitespace-nowrap ${styles[status] || styles.INATIVO}`}>
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dots[status] || dots.INATIVO}`} aria-hidden="true" />
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border whitespace-nowrap ${styles[status] || styles.INATIVO}`}
+    >
+      <span
+        className={`w-1.5 h-1.5 rounded-full shrink-0 ${dots[status] || dots.INATIVO}`}
+        aria-hidden="true"
+      />
       {labels[status] || status}
     </span>
   );
@@ -628,7 +659,9 @@ export function Tabs<T extends string>({
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-full ${active ? "bg-primary/10 text-primary-text" : "text-ink-muted"}`}>
+              <span
+                className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-full ${active ? "bg-primary/10 text-primary-text" : "text-ink-muted"}`}
+              >
                 {tab.count}
               </span>
             )}
@@ -647,7 +680,9 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
   className?: string;
 }> = ({ icon, title, description, action, className = "" }) => (
-  <div className={`flex flex-col items-center justify-center text-center py-12 px-6 rounded-2xl border border-dashed border-line-strong bg-surface-muted/30 ${className}`}>
+  <div
+    className={`flex flex-col items-center justify-center text-center py-12 px-6 rounded-2xl border border-dashed border-line-strong bg-surface-muted/30 ${className}`}
+  >
     <div className="w-11 h-11 rounded-xl bg-surface-muted border border-line flex items-center justify-center text-ink-muted mb-3">
       {icon || <Inbox className="w-5 h-5" />}
     </div>
@@ -715,7 +750,15 @@ function relativeTime(value?: string): { label: string; fullDate: string } {
 }
 
 function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "?";
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] || "")
+      .join("")
+      .toUpperCase() || "?"
+  );
 }
 
 function compactName(name: string): string {
@@ -752,15 +795,8 @@ const ActorLine: React.FC<{ name: string; timestamp?: string; prefix: string }> 
   );
 };
 
-export const UserByline: React.FC<{ userName?: string; createdAt?: string }> = ({
-  userName,
-  createdAt,
-}) => (
-  <ActorLine
-    name={userName || "Usuário desconhecido"}
-    timestamp={createdAt}
-    prefix="Por"
-  />
+export const UserByline: React.FC<{ userName?: string; createdAt?: string }> = ({ userName, createdAt }) => (
+  <ActorLine name={userName || "Usuário desconhecido"} timestamp={createdAt} prefix="Por" />
 );
 
 export const Attribution: React.FC<AttributionProps> = ({
@@ -785,12 +821,12 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className = "h-4 w-
   return <div className={`ih-skeleton rounded-lg ${className}`} aria-hidden="true" />;
 };
 
-export const TableSkeleton: React.FC<{ rows?: number; columns?: number }> = ({
-  rows = 5,
-  columns = 5,
-}) => (
+export const TableSkeleton: React.FC<{ rows?: number; columns?: number }> = ({ rows = 5, columns = 5 }) => (
   <div className="rounded-2xl border border-line bg-surface overflow-hidden" aria-label="Carregando tabela">
-    <div className="bg-surface-muted/70 border-b border-line px-4 py-3 grid gap-4" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+    <div
+      className="bg-surface-muted/70 border-b border-line px-4 py-3 grid gap-4"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+    >
       {Array.from({ length: columns }, (_, i) => (
         <Skeleton key={i} className="h-3 w-20" />
       ))}
@@ -803,7 +839,10 @@ export const TableSkeleton: React.FC<{ rows?: number; columns?: number }> = ({
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: columns }, (_, colIndex) => (
-            <Skeleton key={colIndex} className={`h-3.5 ${colIndex === 0 ? "w-24" : colIndex === 1 ? "w-4/5" : "w-16"}`} />
+            <Skeleton
+              key={colIndex}
+              className={`h-3.5 ${colIndex === 0 ? "w-24" : colIndex === 1 ? "w-4/5" : "w-16"}`}
+            />
           ))}
         </div>
       ))}

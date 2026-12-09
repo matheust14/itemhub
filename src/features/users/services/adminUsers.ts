@@ -1,22 +1,23 @@
 import {
   collection,
   doc,
+  type DocumentData,
   getDoc,
   limit,
   onSnapshot,
   orderBy,
   query,
+  type QueryDocumentSnapshot,
   startAfter,
   Timestamp,
+  type Unsubscribe,
   where,
-  type DocumentData,
-  type QueryDocumentSnapshot,
-  type Unsubscribe
 } from "firebase/firestore";
+
 import { db } from "@/core/firebase";
+import type { AppRole } from "@/core/security";
 import { backendRequest, jsonBody } from "@/services/backend.js";
 import { trackSyncOperation } from "@/services/syncStatus.js";
-import type { AppRole } from "@/core/security";
 
 export type { AppRole };
 export type UserStatusFilter = "ALL" | "ACTIVE" | "BLOCKED";
@@ -43,17 +44,19 @@ export interface AdminUsersPage {
 
 function toAdminUser(uid: string, data: DocumentData): AdminUser {
   const rawStatus = String(data.status || "").toUpperCase();
-  const status = rawStatus === "PENDING"
-    || rawStatus === "APPROVED"
-    || rawStatus === "REJECTED"
-    || rawStatus === "BLOCKED"
-    || rawStatus === "REMOVED"
+  const status =
+    rawStatus === "PENDING" ||
+    rawStatus === "APPROVED" ||
+    rawStatus === "REJECTED" ||
+    rawStatus === "BLOCKED" ||
+    rawStatus === "REMOVED"
       ? rawStatus
-      : data.active === false ? "BLOCKED" : "APPROVED";
+      : data.active === false
+        ? "BLOCKED"
+        : "APPROVED";
   const removed = data.removido === true || status === "REMOVED";
-  const lastAccess = data.ultimoAcessoEm instanceof Timestamp
-    ? data.ultimoAcessoEm.toDate().toISOString()
-    : null;
+  const lastAccess =
+    data.ultimoAcessoEm instanceof Timestamp ? data.ultimoAcessoEm.toDate().toISOString() : null;
   return {
     uid,
     displayName: String(data.displayName || "Usuário"),
@@ -65,7 +68,7 @@ function toAdminUser(uid: string, data: DocumentData): AdminUser {
     lastAccess,
     roleChangedByName: String(data.papelAlteradoPorNome || ""),
     blockedChangedByName: String(data.bloqueioAlteradoPorNome || data.removidoPorNome || ""),
-    removed
+    removed,
   };
 }
 
@@ -96,7 +99,7 @@ export function subscribeAdminUsers(
       onPage({
         users: docs,
         lastVisible: visibleDocs.length ? visibleDocs[visibleDocs.length - 1] : null,
-        hasMore: snapshot.docs.length > pageSize
+        hasMore: snapshot.docs.length > pageSize,
       });
     },
     onError
@@ -104,10 +107,12 @@ export function subscribeAdminUsers(
 }
 
 async function postAdminAction(path: string, body: Record<string, unknown>): Promise<void> {
-  await trackSyncOperation(() => backendRequest(path, {
-    method: "POST",
-    body: jsonBody(body)
-  }));
+  await trackSyncOperation(() =>
+    backendRequest(path, {
+      method: "POST",
+      body: jsonBody(body),
+    })
+  );
 }
 
 export function updateUserRole(targetUid: string, role: AppRole): Promise<void> {

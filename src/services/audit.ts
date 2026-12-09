@@ -1,27 +1,29 @@
 import {
   collection,
   doc,
+  type DocumentData,
   documentId,
   getCountFromServer,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
-  query,
-  serverTimestamp,
-  startAfter,
-  Timestamp,
-  where,
-  type DocumentData,
   type Query,
+  query,
   type QueryConstraint,
   type QueryDocumentSnapshot,
   type QuerySnapshot,
-  type Unsubscribe
+  serverTimestamp,
+  startAfter,
+  Timestamp,
+  type Unsubscribe,
+  where,
 } from "firebase/firestore";
+
 import { auth, db } from "@/core/firebase";
-import { getActorName, getUserClaims } from "./claims.js";
+
 import type { AuditLog } from "./api.js";
+import { getActorName, getUserClaims } from "./claims.js";
 
 export interface AuditLogsPage {
   logs: AuditLog[];
@@ -44,8 +46,19 @@ export interface AuditSummary {
 }
 
 const SAFE_CHANGE_FIELDS = new Set([
-  "name", "code", "categoryId", "locationId", "quantity", "minQuantity", "unit",
-  "supplier", "price", "role", "active", "description", "imageUrl"
+  "name",
+  "code",
+  "categoryId",
+  "locationId",
+  "quantity",
+  "minQuantity",
+  "unit",
+  "supplier",
+  "price",
+  "role",
+  "active",
+  "description",
+  "imageUrl",
 ]);
 
 export async function createAuditLogWrite(
@@ -57,10 +70,7 @@ export async function createAuditLogWrite(
 ) {
   const user = auth.currentUser;
   if (!user) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
-  const [claims, actorName] = await Promise.all([
-    getUserClaims(user),
-    getActorName(user)
-  ]);
+  const [claims, actorName] = await Promise.all([getUserClaims(user), getActorName(user)]);
   return {
     ref: doc(collection(db, "auditLogs")),
     data: {
@@ -77,10 +87,10 @@ export async function createAuditLogWrite(
         .map((change) => ({
           field: change.field.slice(0, 100),
           before: change.before.slice(0, 200),
-          after: change.after.slice(0, 200)
+          after: change.after.slice(0, 200),
         })),
-      criadoEm: serverTimestamp()
-    }
+      criadoEm: serverTimestamp(),
+    },
   };
 }
 
@@ -93,24 +103,23 @@ function isoDate(value: unknown): string {
 export function parseAuditLog(id: string, data: DocumentData): AuditLog {
   const changes = Array.isArray(data.changes)
     ? data.changes
-      .filter((entry: unknown): entry is Record<string, unknown> => (
-        typeof entry === "object" && entry !== null
-      ))
-      .filter((entry: Record<string, unknown>) => SAFE_CHANGE_FIELDS.has(String(entry.field || "")))
-      .slice(0, 10)
-      .map((entry: Record<string, unknown>) => {
-        const field = String(entry.field || "");
-        const before = String(entry.before || "");
-        const after = String(entry.after || "");
-        const descriptionState = (value: string) => value === "Vazia" || value === "Preenchida"
-          ? value
-          : value ? "Preenchida" : "Vazia";
-        return {
-          field,
-          before: (field === "description" ? descriptionState(before) : before).slice(0, 200),
-          after: (field === "description" ? descriptionState(after) : after).slice(0, 200)
-        };
-      })
+        .filter(
+          (entry: unknown): entry is Record<string, unknown> => typeof entry === "object" && entry !== null
+        )
+        .filter((entry: Record<string, unknown>) => SAFE_CHANGE_FIELDS.has(String(entry.field || "")))
+        .slice(0, 10)
+        .map((entry: Record<string, unknown>) => {
+          const field = String(entry.field || "");
+          const before = String(entry.before || "");
+          const after = String(entry.after || "");
+          const descriptionState = (value: string) =>
+            value === "Vazia" || value === "Preenchida" ? value : value ? "Preenchida" : "Vazia";
+          return {
+            field,
+            before: (field === "description" ? descriptionState(before) : before).slice(0, 200),
+            after: (field === "description" ? descriptionState(after) : after).slice(0, 200),
+          };
+        })
     : [];
   return {
     id,
@@ -122,7 +131,7 @@ export function parseAuditLog(id: string, data: DocumentData): AuditLog {
     entityId: String(data.entityId || "").slice(0, 128),
     details: String(data.details || "").slice(0, 500),
     changes,
-    createdAt: isoDate(data.criadoEm)
+    createdAt: isoDate(data.criadoEm),
   };
 }
 
@@ -148,7 +157,7 @@ function toPage(snapshot: QuerySnapshot<DocumentData, DocumentData>, pageSize: n
   return {
     logs: visibleDocs.map((entry) => parseAuditLog(entry.id, entry.data())),
     lastVisible: visibleDocs.length ? visibleDocs[visibleDocs.length - 1] : null,
-    hasMore: snapshot.docs.length > pageSize
+    hasMore: snapshot.docs.length > pageSize,
   };
 }
 
@@ -158,11 +167,7 @@ export function subscribeAuditLogsPage(
   onPage: (page: AuditLogsPage) => void,
   onError: (error: Error) => void
 ): Unsubscribe {
-  return onSnapshot(
-    auditQuery(filters, pageSize),
-    (snapshot) => onPage(toPage(snapshot, pageSize)),
-    onError
-  );
+  return onSnapshot(auditQuery(filters, pageSize), (snapshot) => onPage(toPage(snapshot, pageSize)), onError);
 }
 
 export async function getAuditLogsPage(
@@ -176,12 +181,20 @@ export async function getAuditLogsPage(
 
 export async function getExistingAuditTargets(logs: AuditLog[]): Promise<Set<string>> {
   const targets = new Set<string>();
-  const itemIds = [...new Set(logs
-    .filter((log) => log.entity === "Item" && log.entityId && log.action !== "DELETE")
-    .map((log) => log.entityId))];
-  const userIds = [...new Set(logs
-    .filter((log) => log.entity === "User" && log.entityId && log.action !== "USER_REMOVAL")
-    .map((log) => log.entityId))];
+  const itemIds = [
+    ...new Set(
+      logs
+        .filter((log) => log.entity === "Item" && log.entityId && log.action !== "DELETE")
+        .map((log) => log.entityId)
+    ),
+  ];
+  const userIds = [
+    ...new Set(
+      logs
+        .filter((log) => log.entity === "User" && log.entityId && log.action !== "USER_REMOVAL")
+        .map((log) => log.entityId)
+    ),
+  ];
 
   const checkCollection = async (name: "items" | "users", ids: string[]) => {
     for (let start = 0; start < ids.length; start += 30) {
@@ -218,18 +231,20 @@ export async function getAuditSummary(): Promise<AuditSummary> {
   const logs = collection(db, "auditLogs");
 
   const [todayCount, activeUserCount, deletionsCount, removedUsersCount] = await Promise.all([
-    getCountFromServer(query(
-      logs,
-      where("criadoEm", ">=", Timestamp.fromDate(startOfDay)),
-      where("criadoEm", "<", Timestamp.fromDate(startOfTomorrow))
-    )),
+    getCountFromServer(
+      query(
+        logs,
+        where("criadoEm", ">=", Timestamp.fromDate(startOfDay)),
+        where("criadoEm", "<", Timestamp.fromDate(startOfTomorrow))
+      )
+    ),
     getCountFromServer(query(collection(db, "users"), where("active", "==", true))),
     getCountFromServer(query(logs, where("action", "==", "DELETE"))),
-    getCountFromServer(query(logs, where("action", "==", "USER_REMOVAL")))
+    getCountFromServer(query(logs, where("action", "==", "USER_REMOVAL"))),
   ]);
   return {
     actionsToday: todayCount.data().count,
     activeUsers: activeUserCount.data().count,
-    deletions: deletionsCount.data().count + removedUsersCount.data().count
+    deletions: deletionsCount.data().count + removedUsersCount.data().count,
   };
 }

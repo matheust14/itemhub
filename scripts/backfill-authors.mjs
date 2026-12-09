@@ -17,31 +17,34 @@ async function main() {
   const db = getFirestore();
   const [usersSnapshot, logsSnapshot] = await Promise.all([
     db.collection("users").get(),
-    db.collection("auditLogs").orderBy("criadoEm", "desc").get()
+    db.collection("auditLogs").orderBy("criadoEm", "desc").get(),
   ]);
-  const userNames = new Map(usersSnapshot.docs.map((entry) => [
-    entry.id,
-    normalizedActorName(entry.data().displayName || entry.data().email)
-  ]));
+  const userNames = new Map(
+    usersSnapshot.docs.map((entry) => [
+      entry.id,
+      normalizedActorName(entry.data().displayName || entry.data().email),
+    ])
+  );
 
   const auditActors = new Map();
   for (const log of logsSnapshot.docs) {
     const data = log.data();
     if (!data.entityId || !data.userId) continue;
-    const collectionName = data.entity === "Item"
-      ? "items"
-      : data.entity === "Categoria"
-        ? "categories"
-        : data.entity === "Estante"
-          ? "locations"
-          : "";
+    const collectionName =
+      data.entity === "Item"
+        ? "items"
+        : data.entity === "Categoria"
+          ? "categories"
+          : data.entity === "Estante"
+            ? "locations"
+            : "";
     if (!collectionName) continue;
     const key = `${collectionName}/${data.entityId}`;
     const actors = auditActors.get(key) || {};
     const actor = {
       uid: String(data.userId),
       name: normalizedActorName(data.userName),
-      createdAt: data.criadoEm
+      createdAt: data.criadoEm,
     };
     if (data.action === "UPDATE" && !actors.updated) actors.updated = actor;
     if (data.action === "CREATE" && !actors.created) actors.created = actor;
@@ -63,12 +66,11 @@ async function main() {
     for (const entry of snapshot.docs) {
       const data = entry.data();
       const actors = auditActors.get(`${collectionName}/${entry.id}`) || {};
-      const creatorId = typeof data.criadoPor === "string"
-        ? data.criadoPor
-        : actors.created?.uid || "";
-      const creatorName = userNames.get(creatorId)
-        || (actors.created?.uid === creatorId ? actors.created.name : "")
-        || "Usuário desconhecido";
+      const creatorId = typeof data.criadoPor === "string" ? data.criadoPor : actors.created?.uid || "";
+      const creatorName =
+        userNames.get(creatorId) ||
+        (actors.created?.uid === creatorId ? actors.created.name : "") ||
+        "Usuário desconhecido";
       const latestUpdate = actors.updated;
       const patch = {};
 

@@ -69,13 +69,13 @@ export const designTokens = {
     sansFamily: "'Inter', system-ui, -apple-system, sans-serif",
     monoFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     scale: {
-      xs: "0.75rem",     // 12px
-      sm: "0.8125rem",   // 13px
-      base: "0.875rem",  // 14px
-      md: "1rem",        // 16px
-      lg: "1.125rem",    // 18px
-      xl: "1.25rem",     // 20px
-      "2xl": "1.5rem",   // 24px
+      xs: "0.75rem", // 12px
+      sm: "0.8125rem", // 13px
+      base: "0.875rem", // 14px
+      md: "1rem", // 16px
+      lg: "1.125rem", // 18px
+      xl: "1.25rem", // 20px
+      "2xl": "1.5rem", // 24px
       "3xl": "1.875rem", // 30px
     },
     lineHeight: {
@@ -103,10 +103,10 @@ export const designTokens = {
   },
 
   radius: {
-    sm: "0.5rem",    // 8px
-    md: "0.75rem",   // 12px
-    lg: "1rem",      // 16px
-    xl: "1.25rem",   // 20px
+    sm: "0.5rem", // 8px
+    md: "0.75rem", // 12px
+    lg: "1rem", // 16px
+    xl: "1.25rem", // 20px
     full: "9999px",
   },
 

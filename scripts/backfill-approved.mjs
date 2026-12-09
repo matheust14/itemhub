@@ -32,26 +32,29 @@ async function main() {
       const email = user.email || "";
       const displayName = user.displayName || existingProfile.displayName || email || "Usuário";
       const photoURL = user.photoURL || existingProfile.photoURL || "";
-      const blocked = user.customClaims?.blocked === true
-        || existingProfile.active === false
-        || existingProfile.status === "BLOCKED";
+      const blocked =
+        user.customClaims?.blocked === true ||
+        existingProfile.active === false ||
+        existingProfile.status === "BLOCKED";
       const active = !blocked;
       const status = blocked ? "BLOCKED" : "APPROVED";
       const decidedAt = existingProfile.decidedAt || FieldValue.serverTimestamp();
       const decidedByName = existingProfile.decidedByName || "Migração automática";
-      const needsClaimsUpdate = user.customClaims?.approved !== true
-        || user.customClaims?.role !== role
-        || user.customClaims?.admin !== (role === "ADMIN" || role === "SUPER_ADMIN")
-        || user.customClaims?.blocked !== blocked;
-      const needsProfileUpdate = !profileSnapshot.exists
-        || existingProfile.displayName !== displayName
-        || existingProfile.email !== email
-        || existingProfile.photoURL !== photoURL
-        || existingProfile.role !== role
-        || existingProfile.active !== active
-        || existingProfile.status !== status
-        || !existingProfile.decidedAt
-        || !existingProfile.decidedByName;
+      const needsClaimsUpdate =
+        user.customClaims?.approved !== true ||
+        user.customClaims?.role !== role ||
+        user.customClaims?.admin !== (role === "ADMIN" || role === "SUPER_ADMIN") ||
+        user.customClaims?.blocked !== blocked;
+      const needsProfileUpdate =
+        !profileSnapshot.exists ||
+        existingProfile.displayName !== displayName ||
+        existingProfile.email !== email ||
+        existingProfile.photoURL !== photoURL ||
+        existingProfile.role !== role ||
+        existingProfile.active !== active ||
+        existingProfile.status !== status ||
+        !existingProfile.decidedAt ||
+        !existingProfile.decidedByName;
       if (!needsClaimsUpdate && !needsProfileUpdate) continue;
 
       wouldUpdate++;
@@ -66,20 +69,23 @@ async function main() {
           role,
           admin: role === "ADMIN" || role === "SUPER_ADMIN",
           approved: true,
-          blocked
+          blocked,
         });
       }
       if (needsProfileUpdate) {
-        await profileRef.set({
-          displayName,
-          email,
-          photoURL,
-          role,
-          active,
-          status,
-          decidedAt,
-          decidedByName
-        }, { merge: true });
+        await profileRef.set(
+          {
+            displayName,
+            email,
+            photoURL,
+            role,
+            active,
+            status,
+            decidedAt,
+            decidedByName,
+          },
+          { merge: true }
+        );
       }
       updated++;
       console.log(`Acesso aprovado para ${email || user.uid} (papel ${role}).`);
@@ -89,9 +95,7 @@ async function main() {
 
   let notificationCursor;
   for (;;) {
-    let notificationsQuery = db.collection("notifications")
-      .orderBy(FieldPath.documentId())
-      .limit(400);
+    let notificationsQuery = db.collection("notifications").orderBy(FieldPath.documentId()).limit(400);
     if (notificationCursor) notificationsQuery = notificationsQuery.startAfter(notificationCursor);
     const snapshot = await notificationsQuery.get();
     if (snapshot.empty) break;
@@ -112,12 +116,17 @@ async function main() {
     if (snapshot.size < 400) break;
   }
 
-  console.log(dryRun
-    ? `Prévia concluída. Nenhum dado foi alterado; ${wouldUpdate} conta(s) e ${migratedNotifications} notificação(ões) legada(s) seriam atualizadas.`
-    : `Backfill concluído: ${updated} conta(s) atualizada(s) e ${migratedNotifications} notificação(ões) migrada(s).`);
+  console.log(
+    dryRun
+      ? `Prévia concluída. Nenhum dado foi alterado; ${wouldUpdate} conta(s) e ${migratedNotifications} notificação(ões) legada(s) seriam atualizadas.`
+      : `Backfill concluído: ${updated} conta(s) atualizada(s) e ${migratedNotifications} notificação(ões) migrada(s).`
+  );
 }
 
 main().catch((error) => {
-  console.error("Não foi possível concluir o backfill de aprovação:", error instanceof Error ? error.message : error);
+  console.error(
+    "Não foi possível concluir o backfill de aprovação:",
+    error instanceof Error ? error.message : error
+  );
   process.exitCode = 1;
 });

@@ -1,21 +1,33 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Card, Button, Input, Select, TableSkeleton, EmptyState, Skeleton, useConfirm, useToast } from "@/components/UI.js";
-import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth.js";
-import { APP_ROLES, can } from "@/core/security";
-import { useDevice } from "@/device/DeviceContext.js";
-import {
-  removeUserAccess,
-  setUserBlocked,
-  getAdminUser,
-  subscribeAdminUsers,
-  updateUserRole,
-  type AdminUser,
-  type AppRole,
-  type UserStatusFilter
-} from "../services/adminUsers.js";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { RefreshCw, Search, Shield, Users, UserX } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  TableSkeleton,
+  useConfirm,
+  useToast,
+} from "@/components/UI.js";
+import { APP_ROLES, can } from "@/core/security";
+import { useDevice } from "@/device/DeviceContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+
+import {
+  type AdminUser,
+  type AppRole,
+  getAdminUser,
+  removeUserAccess,
+  setUserBlocked,
+  subscribeAdminUsers,
+  updateUserRole,
+  type UserStatusFilter,
+} from "../services/adminUsers.js";
 
 type UserAction =
   | { type: "ROLE"; user: AdminUser; role: AppRole }
@@ -33,22 +45,40 @@ const ROLE_OPTIONS: AppRole[] = [...APP_ROLES];
 const PAGE_SIZE = 20;
 
 function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "?";
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] || "")
+      .join("")
+      .toUpperCase() || "?"
+  );
 }
 
 function lastAccess(value: string | null): string {
   return value ? new Date(value).toLocaleString("pt-BR") : "Nunca";
 }
 
-function actionCopy(action: UserAction): { title: string; description: React.ReactNode; button: string; danger: boolean } {
+function actionCopy(action: UserAction): {
+  title: string;
+  description: React.ReactNode;
+  button: string;
+  danger: boolean;
+} {
   if (action.type === "ROLE") {
     return {
       title: "Alterar papel do usuário",
       description: (
         <>
-          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
-          Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.role]}</strong>.<br />
-          A alteração será aplicada em tempo real nesta sessão, sem precisar sair e entrar novamente.
+          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> (
+          {action.user.email}).
+          <br />
+          Papel:{" "}
+          <strong className="text-ink">
+            {ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.role]}
+          </strong>
+          .<br />A alteração será aplicada em tempo real nesta sessão, sem precisar sair e entrar novamente.
         </>
       ),
       button: "Alterar papel",
@@ -60,9 +90,17 @@ function actionCopy(action: UserAction): { title: string; description: React.Rea
       title: action.blocked ? "Bloquear acesso" : "Desbloquear acesso",
       description: (
         <>
-          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
-          Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
-          Status: <strong className="text-ink">{action.blocked ? "Ativo → Bloqueado" : "Bloqueado → Ativo"}</strong>.<br />
+          Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> (
+          {action.user.email}).
+          <br />
+          Papel:{" "}
+          <strong className="text-ink">
+            {ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}
+          </strong>
+          .<br />
+          Status:{" "}
+          <strong className="text-ink">{action.blocked ? "Ativo → Bloqueado" : "Bloqueado → Ativo"}</strong>.
+          <br />
           {action.blocked
             ? "O acesso será bloqueado e as sessões existentes serão revogadas."
             : "O acesso será liberado; o usuário poderá entrar novamente."}
@@ -76,10 +114,20 @@ function actionCopy(action: UserAction): { title: string; description: React.Rea
     title: "Remover acesso do usuário",
     description: (
       <>
-        Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}).<br />
-        Papel: <strong className="text-ink">{ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}</strong>.<br />
-        Status: <strong className="text-ink">{action.user.active ? "Ativo → Removido" : "Bloqueado → Removido"}</strong>.<br />
-        A conta será removida do Firebase Authentication, as sessões serão revogadas e a auditoria será mantida.
+        Usuário afetado: <strong className="text-ink">{action.user.displayName}</strong> ({action.user.email}
+        ).
+        <br />
+        Papel:{" "}
+        <strong className="text-ink">
+          {ROLE_LABELS[action.user.role]} → {ROLE_LABELS[action.user.role]}
+        </strong>
+        .<br />
+        Status:{" "}
+        <strong className="text-ink">
+          {action.user.active ? "Ativo → Removido" : "Bloqueado → Removido"}
+        </strong>
+        .<br />A conta será removida do Firebase Authentication, as sessões serão revogadas e a auditoria será
+        mantida.
       </>
     ),
     button: "Remover acesso",
@@ -162,25 +210,25 @@ export const AdminUsers: React.FC = () => {
     if (!term) return users;
     return users.filter(
       (entry) =>
-        entry.uid.toLocaleLowerCase("pt-BR").includes(term)
-        || entry.displayName.toLocaleLowerCase("pt-BR").includes(term)
-        || entry.email.toLocaleLowerCase("pt-BR").includes(term)
+        entry.uid.toLocaleLowerCase("pt-BR").includes(term) ||
+        entry.displayName.toLocaleLowerCase("pt-BR").includes(term) ||
+        entry.email.toLocaleLowerCase("pt-BR").includes(term)
     );
   }, [search, users]);
 
   const canManageRole = (entry: AdminUser) =>
-    entry.active
-    && !entry.removed
-    && entry.status === "APPROVED"
-    && can(currentRole, "managePermissions")
-    && (can(currentRole, "manageAdmins")
+    entry.active &&
+    !entry.removed &&
+    entry.status === "APPROVED" &&
+    can(currentRole, "managePermissions") &&
+    (can(currentRole, "manageAdmins")
       ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
       : !can(entry.role, "managePermissions") && entry.uid !== currentUser?.uid);
   const canManageAccess = (entry: AdminUser) =>
-    !entry.removed
-    && entry.status !== "REMOVED"
-    && can(currentRole, "managePermissions")
-    && (can(currentRole, "manageAdmins")
+    !entry.removed &&
+    entry.status !== "REMOVED" &&
+    can(currentRole, "managePermissions") &&
+    (can(currentRole, "manageAdmins")
       ? entry.role !== "SUPER_ADMIN" && entry.uid !== currentUser?.uid
       : !can(entry.role, "managePermissions") && entry.uid !== currentUser?.uid);
   const canManageAdmins = can(currentRole, "manageAdmins");
@@ -233,10 +281,14 @@ export const AdminUsers: React.FC = () => {
           });
         } else if (action.type === "BLOCK") {
           await setUserBlocked(action.user.uid, action.blocked);
-          showToast(action.blocked ? "Acesso do usuário bloqueado." : "Acesso do usuário liberado.", "success", {
-            label: "Desfazer",
-            onClick: () => undoAction(action),
-          });
+          showToast(
+            action.blocked ? "Acesso do usuário bloqueado." : "Acesso do usuário liberado.",
+            "success",
+            {
+              label: "Desfazer",
+              onClick: () => undoAction(action),
+            }
+          );
         } else {
           await removeUserAccess(action.user.uid);
           showToast("Acesso do usuário removido. A auditoria foi preservada.", "success");
@@ -384,7 +436,9 @@ export const AdminUsers: React.FC = () => {
                       <StatusBadge entry={entry} />
                     </td>
                     <td className="px-4 py-3.5 tabular-nums">{lastAccess(entry.lastAccess)}</td>
-                    <td className="px-4 py-3.5">{entry.roleChangedByName || entry.blockedChangedByName || "—"}</td>
+                    <td className="px-4 py-3.5">
+                      {entry.roleChangedByName || entry.blockedChangedByName || "—"}
+                    </td>
                     <td className="px-4 py-3.5">
                       <div className="flex justify-end">
                         <UserActions
@@ -404,11 +458,21 @@ export const AdminUsers: React.FC = () => {
         )}
 
         <div className="flex items-center justify-between border-t border-line pt-4 text-xs text-ink-secondary">
-          <Button variant="outline" size="sm" disabled={pageCursors.length === 0 || loading} onClick={() => changePage("previous")}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pageCursors.length === 0 || loading}
+            onClick={() => changePage("previous")}
+          >
             Página anterior
           </Button>
           <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
-          <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={() => changePage("next")}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!hasMore || loading}
+            onClick={() => changePage("next")}
+          >
             Próxima página
           </Button>
         </div>
@@ -423,7 +487,12 @@ function UserIdentity({ entry }: { entry: AdminUser }) {
   return (
     <div className="flex min-w-48 items-center gap-3">
       {entry.photoURL ? (
-        <img src={entry.photoURL} alt="" className="h-9 w-9 rounded-full object-cover border border-line" loading="lazy" />
+        <img
+          src={entry.photoURL}
+          alt=""
+          className="h-9 w-9 rounded-full object-cover border border-line"
+          loading="lazy"
+        />
       ) : (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
           {initials(entry.displayName)}
@@ -446,7 +515,9 @@ function RoleBadge({ role }: { role: AppRole }) {
     SUPER_ADMIN: "border-danger/25 bg-danger/10 text-danger",
   };
   return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap ${styles[role]}`}>
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap ${styles[role]}`}
+    >
       {ROLE_LABELS[role]}
     </span>
   );
@@ -463,10 +534,15 @@ function StatusBadge({ entry }: { entry: AdminUser }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-        entry.active ? "border-success/20 bg-success/10 text-success" : "border-danger/20 bg-danger/10 text-danger"
+        entry.active
+          ? "border-success/20 bg-success/10 text-success"
+          : "border-danger/20 bg-danger/10 text-danger"
       }`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${entry.active ? "bg-success-solid" : "bg-danger-solid"}`} aria-hidden="true" />
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${entry.active ? "bg-success-solid" : "bg-danger-solid"}`}
+        aria-hidden="true"
+      />
       {entry.active ? "Ativo" : "Bloqueado"}
     </span>
   );

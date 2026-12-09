@@ -19,7 +19,7 @@ export async function uploadItemImage(file: File, itemId: string): Promise<strin
   const response = await trackSyncOperation(() =>
     backendRequest<{ url: string }>(`/api/items/${encodeURIComponent(itemId)}/image`, {
       method: "POST",
-      body: form
+      body: form,
     })
   );
   return response.url;

@@ -19,7 +19,7 @@ function invoke({ method = "POST", contentType = "application/csp-report", body 
     },
     end() {
       return this;
-    }
+    },
   };
 
   handler({ method, headers: { "content-type": contentType }, body }, response);
@@ -29,7 +29,7 @@ function invoke({ method = "POST", contentType = "application/csp-report", body 
 test("CSP report endpoint accepts a bounded report and logs only safe fields", () => {
   const originalWarn = console.warn;
   let output;
-  console.warn = value => {
+  console.warn = (value) => {
     output = value;
   };
 
@@ -40,9 +40,9 @@ test("CSP report endpoint accepts a bounded report and logs only safe fields", (
           "effective-directive": "style-src-attr",
           disposition: "report",
           "blocked-uri": "https://third-party.example/path?token=private",
-          "document-uri": "https://itemhub.example/items?private=value"
-        }
-      }
+          "document-uri": "https://itemhub.example/items?private=value",
+        },
+      },
     });
 
     assert.equal(result.response.statusCode, 204);
@@ -57,14 +57,16 @@ test("CSP report endpoint accepts a bounded report and logs only safe fields", (
 test("CSP report endpoint accepts Reporting API payloads", () => {
   const result = invoke({
     contentType: "application/reports+json",
-    body: [{
-      type: "csp-violation",
-      body: {
-        effectiveDirective: "script-src",
-        disposition: "report",
-        blockedURL: "https://cdn.example/script.js"
-      }
-    }]
+    body: [
+      {
+        type: "csp-violation",
+        body: {
+          effectiveDirective: "script-src",
+          disposition: "report",
+          blockedURL: "https://cdn.example/script.js",
+        },
+      },
+    ],
   });
 
   assert.equal(result.response.statusCode, 204);

@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
-import { StockMovement } from "@/services/api.js";
-import { Card, Button, Input, Select, TableSkeleton, EmptyState, UserByline } from "@/components/UI.js";
-import { Layers, Search, RefreshCw, History } from "lucide-react";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { History, Layers, RefreshCw, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Button, Card, EmptyState, Input, Select, TableSkeleton, UserByline } from "@/components/UI.js";
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
+import { StockMovement } from "@/services/api.js";
 import { subscribeStockMovementsPage } from "@/services/items.js";
-import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 
 // 2. Histórico Completo de Movimentações com Filtro
 export const MovementsHistory: React.FC = () => {
@@ -60,8 +61,8 @@ export const MovementsHistory: React.FC = () => {
 
   const filteredMovements = movements.filter((m) => {
     const matchesSearch =
-      (m.itemName || "").toLowerCase().includes(search.toLowerCase())
-      || (m.reason || "").toLowerCase().includes(search.toLowerCase());
+      (m.itemName || "").toLowerCase().includes(search.toLowerCase()) ||
+      (m.reason || "").toLowerCase().includes(search.toLowerCase());
     const matchesType = selectedType ? m.type === selectedType : true;
     return matchesSearch && matchesType;
   });
@@ -136,14 +137,20 @@ export const MovementsHistory: React.FC = () => {
             mobile={
               <div className="space-y-3">
                 {filteredMovements.map((movement) => (
-                  <article key={movement.id} className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5">
+                  <article
+                    key={movement.id}
+                    className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-sm text-ink">
                           {movement.itemName || movement.item?.name}
                         </p>
                         <div className="text-xs text-ink-muted mt-0.5">
-                          <UserByline userName={movement.userName || movement.user?.name} createdAt={movement.createdAt} />
+                          <UserByline
+                            userName={movement.userName || movement.user?.name}
+                            createdAt={movement.createdAt}
+                          />
                         </div>
                       </div>
                       <span
@@ -164,7 +171,10 @@ export const MovementsHistory: React.FC = () => {
                         {movement.quantity.toLocaleString("pt-BR")}
                       </span>
                     </div>
-                    <time dateTime={movement.createdAt} className="block text-[11px] text-ink-muted tabular-nums">
+                    <time
+                      dateTime={movement.createdAt}
+                      className="block text-[11px] text-ink-muted tabular-nums"
+                    >
                       {new Date(movement.createdAt).toLocaleString("pt-BR")}
                     </time>
                   </article>
@@ -222,7 +232,12 @@ export const MovementsHistory: React.FC = () => {
 
         {!loading && !loadError && (
           <div className="flex items-center justify-between pt-2 text-xs text-ink-secondary">
-            <Button variant="outline" size="sm" disabled={pageCursors.length === 0} onClick={() => changePage("previous")}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pageCursors.length === 0}
+              onClick={() => changePage("previous")}
+            >
               Página anterior
             </Button>
             <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>

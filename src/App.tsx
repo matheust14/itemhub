@@ -1,11 +1,13 @@
-import { AppRoutes } from "./routes/AppRoutes.js";
+import "./index.css";
+
+import { MotionConfig } from "framer-motion";
+
 import { ToastProvider } from "./components/UI.js";
 import { AuthProvider } from "./contexts/AuthContext.js";
 import { ThemeProvider } from "./contexts/ThemeContext.js";
 import { DeviceProvider } from "./device/DeviceContext.js";
-import { MotionConfig } from "framer-motion";
+import { AppRoutes } from "./routes/AppRoutes.js";
 import { designTokens } from "./theme/tokens.js";
-import "./index.css";
 
 function App() {
   return (

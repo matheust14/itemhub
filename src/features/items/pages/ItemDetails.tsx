@@ -1,10 +1,22 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { coreStore, Item, StockMovement } from "@/services/api.js";
-import { Card, Button, Input, Badge, Modal, Skeleton, Attribution, UserByline, EmptyState, useToast } from "@/components/UI.js";
-import { ArrowLeft, Layers, Calculator, History, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth.js";
+import { ArrowLeft, ArrowRight, Calculator, History, Layers, TrendingDown, TrendingUp } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import {
+  Attribution,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Modal,
+  Skeleton,
+  UserByline,
+  useToast,
+} from "@/components/UI.js";
 import { usePermission } from "@/core/security/usePermission.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { coreStore, Item, StockMovement } from "@/services/api.js";
 import { subscribeItem, subscribeItemStockMovements } from "@/services/items.js";
 
 export const ItemDetails: React.FC = () => {
@@ -43,9 +55,9 @@ export const ItemDetails: React.FC = () => {
           return;
         }
         if (
-          previousUpdate.current
-          && nextItem.updatedAt !== previousUpdate.current
-          && nextItem.updatedBy !== user?.uid
+          previousUpdate.current &&
+          nextItem.updatedAt !== previousUpdate.current &&
+          nextItem.updatedBy !== user?.uid
         ) {
           showToast(`Atualizado por ${nextItem.updatedByName || "Usuário desconhecido"} agora.`, "info");
         }
@@ -71,7 +83,12 @@ export const ItemDetails: React.FC = () => {
 
   const persistMovement = async () => {
     if (!item) return;
-    await coreStore.registerStockMovement(item.id, moveQty, moveType, moveReason || `Registro de ${moveType.toLowerCase()} manual`);
+    await coreStore.registerStockMovement(
+      item.id,
+      moveQty,
+      moveType,
+      moveReason || `Registro de ${moveType.toLowerCase()} manual`
+    );
     showToast(`Movimentação de ${moveType} registrada com sucesso!`, "success");
     setIsMoveModalOpen(false);
     setMoveReason("");
@@ -124,7 +141,9 @@ export const ItemDetails: React.FC = () => {
   if (loadError && !item) {
     return (
       <Card className="p-8 text-center">
-        <p role="alert" className="text-sm font-medium text-danger">{loadError}</p>
+        <p role="alert" className="text-sm font-medium text-danger">
+          {loadError}
+        </p>
         <Button variant="outline" className="mt-4" onClick={() => setRetryVersion((value) => value + 1)}>
           Tentar novamente
         </Button>
@@ -136,11 +155,7 @@ export const ItemDetails: React.FC = () => {
 
   const currentQty = item.quantity;
   const projectQty =
-    moveType === "ENTRADA"
-      ? currentQty + moveQty
-      : moveType === "SAIDA"
-        ? currentQty - moveQty
-        : moveQty;
+    moveType === "ENTRADA" ? currentQty + moveQty : moveType === "SAIDA" ? currentQty - moveQty : moveQty;
 
   return (
     <div className="space-y-6">
@@ -155,7 +170,8 @@ export const ItemDetails: React.FC = () => {
         <div className="min-w-0">
           <h1 className="font-display text-xl sm:text-2xl font-bold text-ink truncate">{item.name}</h1>
           <p className="text-xs text-ink-muted font-mono mt-0.5">
-            Ficha de Literatura · Símbolo: <span className="text-ink-secondary font-semibold">{item.code}</span>
+            Ficha de Literatura · Símbolo:{" "}
+            <span className="text-ink-secondary font-semibold">{item.code}</span>
           </p>
         </div>
       </div>
@@ -289,9 +305,17 @@ export const ItemDetails: React.FC = () => {
         </h3>
         <div className="max-h-80 overflow-y-auto divide-y divide-line">
           {movementError ? (
-            <div role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-center text-xs text-danger">
+            <div
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-center text-xs text-danger"
+            >
               <p>{movementError}</p>
-              <Button size="sm" variant="secondary" className="mt-3" onClick={() => setRetryVersion((value) => value + 1)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-3"
+                onClick={() => setRetryVersion((value) => value + 1)}
+              >
                 Tentar novamente
               </Button>
             </div>
@@ -326,7 +350,11 @@ export const ItemDetails: React.FC = () => {
                 <div className="text-right shrink-0 tabular-nums">
                   <span
                     className={`font-bold text-sm block ${
-                      m.type === "ENTRADA" ? "text-success" : m.type === "SAIDA" ? "text-danger" : "text-warning"
+                      m.type === "ENTRADA"
+                        ? "text-success"
+                        : m.type === "SAIDA"
+                          ? "text-danger"
+                          : "text-warning"
                     }`}
                   >
                     {m.type === "ENTRADA" ? "+" : m.type === "SAIDA" ? "−" : "→"}
@@ -347,9 +375,21 @@ export const ItemDetails: React.FC = () => {
         onClose={() => {
           if (!isSavingMove) setIsMoveModalOpen(false);
         }}
-        title={moveType === "ENTRADA" ? "Registrar entrada (+)" : moveType === "SAIDA" ? "Registrar saída (−)" : "Ajustar saldo"}
+        title={
+          moveType === "ENTRADA"
+            ? "Registrar entrada (+)"
+            : moveType === "SAIDA"
+              ? "Registrar saída (−)"
+              : "Ajustar saldo"
+        }
         onConfirm={handleRegisterMovement}
-        confirmText={moveType === "ENTRADA" ? "Confirmar lançamento" : moveType === "SAIDA" ? "Registrar saída" : "Confirmar ajuste"}
+        confirmText={
+          moveType === "ENTRADA"
+            ? "Confirmar lançamento"
+            : moveType === "SAIDA"
+              ? "Registrar saída"
+              : "Confirmar ajuste"
+        }
         confirmVariant={moveType === "ENTRADA" ? "success" : moveType === "AJUSTE" ? "primary" : "danger"}
         isLoading={isSavingMove}
       >
@@ -358,7 +398,9 @@ export const ItemDetails: React.FC = () => {
             <button
               type="button"
               className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "ENTRADA" ? "bg-success-solid text-white shadow-ih-xs" : "text-ink-secondary hover:text-ink"
+                moveType === "ENTRADA"
+                  ? "bg-success-solid text-white shadow-ih-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
               onClick={() => {
                 setMoveType("ENTRADA");
@@ -370,7 +412,9 @@ export const ItemDetails: React.FC = () => {
             <button
               type="button"
               className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "SAIDA" ? "bg-danger-solid text-white shadow-ih-xs" : "text-ink-secondary hover:text-ink"
+                moveType === "SAIDA"
+                  ? "bg-danger-solid text-white shadow-ih-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
               onClick={() => {
                 setMoveType("SAIDA");
@@ -382,7 +426,9 @@ export const ItemDetails: React.FC = () => {
             <button
               type="button"
               className={`flex-1 py-2 rounded-lg text-xs font-semibold motion-fast ${
-                moveType === "AJUSTE" ? "bg-warning-solid text-white shadow-ih-xs" : "text-ink-secondary hover:text-ink"
+                moveType === "AJUSTE"
+                  ? "bg-warning-solid text-white shadow-ih-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
               onClick={() => {
                 setMoveType("AJUSTE");
@@ -408,7 +454,9 @@ export const ItemDetails: React.FC = () => {
           <div className="p-3.5 bg-surface-muted/60 rounded-xl border border-line flex items-center justify-between text-xs">
             <div className="text-center">
               <span className="text-ink-muted text-[11px] block">Estoque atual</span>
-              <span className="font-semibold text-ink-secondary tabular-nums">{currentQty.toLocaleString("pt-BR")} un</span>
+              <span className="font-semibold text-ink-secondary tabular-nums">
+                {currentQty.toLocaleString("pt-BR")} un
+              </span>
             </div>
             <ArrowRight className="w-4 h-4 text-primary-text shrink-0" />
             <div className="text-center">

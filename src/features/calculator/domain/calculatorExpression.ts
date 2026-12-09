@@ -21,9 +21,8 @@ export function appendCalculatorInput(display: string, character: string, hasCal
 
   const lastCharacter = current.slice(-1);
   if (lastCharacter && OPERATORS.has(lastCharacter)) {
-    const hasTrailingUnaryMinus = lastCharacter === "-"
-      && current.length > 1
-      && OPERATORS.has(current.slice(-2, -1));
+    const hasTrailingUnaryMinus =
+      lastCharacter === "-" && current.length > 1 && OPERATORS.has(current.slice(-2, -1));
     if (hasTrailingUnaryMinus) {
       if (character === "-") return current;
       const expressionWithoutUnaryMinus = current.slice(0, -1);
@@ -92,7 +91,9 @@ export function evaluateExpression(expression: string): number {
       const right = parseUnary();
 
       if ((operator === "/" || operator === "%") && right === 0) {
-        throw new Error(operator === "/" ? "Não é possível dividir por zero." : "Não é possível calcular o resto por zero.");
+        throw new Error(
+          operator === "/" ? "Não é possível dividir por zero." : "Não é possível calcular o resto por zero."
+        );
       }
 
       if (operator === "*") value *= right;

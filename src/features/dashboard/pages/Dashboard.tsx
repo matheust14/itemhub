@@ -1,38 +1,35 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Item, StockMovement } from "@/services/api.js";
-import { Card, Skeleton, MetricSquareCard, Button, EmptyState } from "@/components/UI.js";
 import {
-  Package,
-  CheckCircle2,
   AlertTriangle,
-  XCircle,
-  TrendingUp,
-  Layers,
   ArrowUpRight,
-  Tags,
-  MapPin,
-  History,
+  CheckCircle2,
   FileText,
-  RefreshCw
+  History,
+  Layers,
+  MapPin,
+  Package,
+  RefreshCw,
+  Tags,
+  TrendingUp,
+  XCircle,
 } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth.js";
-import { useTheme } from "@/contexts/ThemeContext.js";
-import { designTokens } from "@/theme/tokens.js";
-import { getDashboardItemStats, subscribeRecentItems, subscribeRecentStockMovements } from "@/services/items.js";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { Button, Card, EmptyState, MetricSquareCard, Skeleton } from "@/components/UI.js";
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";
+import { useTheme } from "@/contexts/ThemeContext.js";
+import { useAuth } from "@/hooks/useAuth.js";
+import { Item, StockMovement } from "@/services/api.js";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell
-} from "recharts";
+  getDashboardItemStats,
+  subscribeRecentItems,
+  subscribeRecentStockMovements,
+} from "@/services/items.js";
+import { designTokens } from "@/theme/tokens.js";
+
+import { DashboardDetail, type DashboardDetailKind } from "../components/DashboardDetail.js";
 
 function formatRelativeTime(value: string): string {
   const timestamp = new Date(value).getTime();
@@ -49,7 +46,13 @@ function formatRelativeTime(value: string): string {
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { resolvedTheme } = useTheme();
-  const { categories, locations, loading: taxonomyLoading, error: taxonomyError, retry: retryTaxonomy } = useTaxonomy();
+  const {
+    categories,
+    locations,
+    loading: taxonomyLoading,
+    error: taxonomyError,
+    retry: retryTaxonomy,
+  } = useTaxonomy();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -64,7 +67,9 @@ export const Dashboard: React.FC = () => {
   });
   const [recentItems, setRecentItems] = useState<Item[]>([]);
   const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
-  const [chartData, setChartData] = useState<Array<{ name: string; fullName: string; quantidade: number }>>([]);
+  const [chartData, setChartData] = useState<Array<{ name: string; fullName: string; quantidade: number }>>(
+    []
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -139,18 +144,19 @@ export const Dashboard: React.FC = () => {
 
   const detailParam = searchParams.get("detail");
   const detailKind: DashboardDetailKind | null =
-    detailParam === "items"
-    || detailParam === "stock"
-    || detailParam === "categories"
-    || detailParam === "locations"
-    || detailParam === "movements"
+    detailParam === "items" ||
+    detailParam === "stock" ||
+    detailParam === "categories" ||
+    detailParam === "locations" ||
+    detailParam === "movements"
       ? detailParam
       : null;
   const statusParam = searchParams.get("detailStatus");
-  const detailItemStatus = statusParam === "DISPONIVEL"
-    || statusParam === "ESTOQUE_BAIXO"
-    || statusParam === "INDISPONIVEL"
-    || statusParam === "INATIVO"
+  const detailItemStatus =
+    statusParam === "DISPONIVEL" ||
+    statusParam === "ESTOQUE_BAIXO" ||
+    statusParam === "INDISPONIVEL" ||
+    statusParam === "INATIVO"
       ? statusParam
       : undefined;
   const openDetail = (kind: DashboardDetailKind, status?: string) => {
@@ -176,9 +182,7 @@ export const Dashboard: React.FC = () => {
           itemName: item.name,
           userName: item.updatedByName || item.createdByName || "Usuário desconhecido",
           action:
-            item.updatedAt && item.updatedAt !== item.createdAt
-              ? "atualizou o item"
-              : "cadastrou o item",
+            item.updatedAt && item.updatedAt !== item.createdAt ? "atualizou o item" : "cadastrou o item",
           createdAt: item.updatedAt || item.createdAt,
         })),
         ...recentMovements.map((movement) => ({
@@ -364,7 +368,9 @@ export const Dashboard: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-primary-text" />
                 Estoque dos itens atualizados recentemente
               </h3>
-              <p className="text-xs text-ink-muted mt-0.5">Comparativo de volume físico dos títulos mais recentes</p>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Comparativo de volume físico dos títulos mais recentes
+              </p>
             </div>
             <span className="text-[11px] bg-surface-muted px-2.5 py-1 rounded-full text-ink-secondary font-medium border border-line">
               Tempo real
@@ -407,7 +413,10 @@ export const Dashboard: React.FC = () => {
                   />
                   <Bar dataKey="quantidade" radius={[6, 6, 0, 0]} maxBarSize={44}>
                     {chartData.map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={chartTheme.palette[index % chartTheme.palette.length]} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={chartTheme.palette[index % chartTheme.palette.length]}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
@@ -495,7 +504,10 @@ export const Dashboard: React.FC = () => {
                 <div className="min-w-0">
                   <p className="truncate text-sm text-ink-secondary">
                     <span className="font-semibold text-ink">{entry.userName}</span> {entry.action} em{" "}
-                    <Link to={`/items/${entry.itemId}`} className="font-semibold text-primary-text hover:underline">
+                    <Link
+                      to={`/items/${entry.itemId}`}
+                      className="font-semibold text-primary-text hover:underline"
+                    >
                       {entry.itemName}
                     </Link>
                   </p>

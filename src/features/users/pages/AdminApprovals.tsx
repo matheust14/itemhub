@@ -1,23 +1,35 @@
-import React, { useEffect, useMemo, useState } from "react";
 import {
   collection,
+  type DocumentData,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
-  startAfter,
-  where,
-  type DocumentData,
   type QueryDocumentSnapshot,
-  Timestamp
+  startAfter,
+  Timestamp,
+  where,
 } from "firebase/firestore";
 import { Check, Mail, Search, ShieldCheck, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  Tabs,
+  Textarea,
+  useConfirm,
+  useToast,
+} from "@/components/UI.js";
 import { db } from "@/core/firebase";
-import { Button, Card, EmptyState, Input, Select, Skeleton, Tabs, Textarea, useConfirm, useToast } from "@/components/UI.js";
+import { APP_ROLES, type AppRole, can } from "@/core/security";
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { APP_ROLES, can, type AppRole } from "@/core/security";
 import { backendRequest, jsonBody } from "@/services/backend.js";
 
 type RequestState = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
@@ -71,10 +83,13 @@ function relativeDate(value?: Timestamp): string {
   return `há ${days} dia${days === 1 ? "" : "s"}`;
 }
 
-async function callDecision(path: string, body: Record<string, unknown>): Promise<{ alreadyDecided?: boolean; decidedByName?: string }> {
+async function callDecision(
+  path: string,
+  body: Record<string, unknown>
+): Promise<{ alreadyDecided?: boolean; decidedByName?: string }> {
   return backendRequest<{ alreadyDecided?: boolean; decidedByName?: string }>(path, {
     method: "POST",
-    body: jsonBody(body)
+    body: jsonBody(body),
   });
 }
 
@@ -131,8 +146,8 @@ export const AdminApprovals: React.FC = () => {
     if (!term) return rows;
     return rows.filter(
       (entry) =>
-        entry.displayName.toLocaleLowerCase("pt-BR").includes(term)
-        || entry.email.toLocaleLowerCase("pt-BR").includes(term)
+        entry.displayName.toLocaleLowerCase("pt-BR").includes(term) ||
+        entry.email.toLocaleLowerCase("pt-BR").includes(term)
     );
   }, [rows, search]);
 
@@ -149,13 +164,20 @@ export const AdminApprovals: React.FC = () => {
       const constraints =
         filter === "ALL"
           ? [orderBy("requestedAt", "desc"), startAfter(cursor), limit(PAGE_SIZE)]
-          : [where("status", "==", filter), orderBy("requestedAt", "desc"), startAfter(cursor), limit(PAGE_SIZE)];
+          : [
+              where("status", "==", filter),
+              orderBy("requestedAt", "desc"),
+              startAfter(cursor),
+              limit(PAGE_SIZE),
+            ];
       const page = await getDocs(query(collection(db, "accessRequests"), ...constraints));
       setRows((current) => {
         const existing = new Set(current.map((entry) => entry.id));
         return [
           ...current,
-          ...page.docs.filter((entry) => !existing.has(entry.id)).map((entry) => requestFromDoc(entry.id, entry.data())),
+          ...page.docs
+            .filter((entry) => !existing.has(entry.id))
+            .map((entry) => requestFromDoc(entry.id, entry.data())),
         ];
       });
       setCursor(page.docs[page.docs.length - 1] || cursor);
@@ -175,7 +197,8 @@ export const AdminApprovals: React.FC = () => {
       description: (
         <p>
           Aprovar <strong className="text-ink">{entry.displayName}</strong> ({entry.email}) e conceder o papel{" "}
-          <strong className="text-primary-text">{assignedRole}</strong>? A pessoa poderá acessar os recursos permitidos por esse papel.
+          <strong className="text-primary-text">{assignedRole}</strong>? A pessoa poderá acessar os recursos
+          permitidos por esse papel.
         </p>
       ),
       confirmText: "Aprovar acesso",
@@ -184,7 +207,10 @@ export const AdminApprovals: React.FC = () => {
       onConfirm: async () => {
         setBusy(true);
         try {
-          const result = await callDecision("/api/approve-access", { userId: entry.userId, role: assignedRole });
+          const result = await callDecision("/api/approve-access", {
+            userId: entry.userId,
+            role: assignedRole,
+          });
           showToast(
             result.alreadyDecided
               ? `Já decidido por ${result.decidedByName || "outro administrador"}.`
@@ -258,7 +284,8 @@ export const AdminApprovals: React.FC = () => {
       title: "Aprovar solicitações selecionadas",
       description: (
         <>
-          Aprovar {entries.length} pessoas com o papel inicial <strong className="text-primary-text">USER</strong>?
+          Aprovar {entries.length} pessoas com o papel inicial{" "}
+          <strong className="text-primary-text">USER</strong>?
         </>
       ),
       confirmText: "Aprovar selecionadas",
@@ -288,7 +315,9 @@ export const AdminApprovals: React.FC = () => {
   };
 
   const toggleSelected = (id: string) => {
-    setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+    setSelected((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id]
+    );
   };
 
   const renderActions = (entry: AccessRequest) =>
@@ -298,7 +327,9 @@ export const AdminApprovals: React.FC = () => {
           aria-label={`Papel inicial para ${entry.displayName}`}
           className="w-auto min-w-[130px]"
           value={roles[entry.id] || "USER"}
-          onChange={(event) => setRoles((current) => ({ ...current, [entry.id]: event.target.value as AppRole }))}
+          onChange={(event) =>
+            setRoles((current) => ({ ...current, [entry.id]: event.target.value as AppRole }))
+          }
           options={roleOptions}
         />
         <Button size="sm" variant="success" disabled={busy} onClick={() => void approve(entry)}>
@@ -310,8 +341,8 @@ export const AdminApprovals: React.FC = () => {
       </div>
     ) : (
       <p className="text-xs text-ink-secondary">
-        {entry.status === "APPROVED" ? "Aprovado" : "Rejeitado"} por {entry.decidedByName || "administrador"} em{" "}
-        {fullDate(entry.decidedAt)}
+        {entry.status === "APPROVED" ? "Aprovado" : "Rejeitado"} por {entry.decidedByName || "administrador"}{" "}
+        em {fullDate(entry.decidedAt)}
         {entry.decisionNote ? ` · ${entry.decisionNote}` : ""}
       </p>
     );
@@ -322,7 +353,12 @@ export const AdminApprovals: React.FC = () => {
         {entry.photoURL ? (
           <img src={entry.photoURL} alt="" className="h-full w-full object-cover" />
         ) : (
-          entry.displayName.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase()
+          entry.displayName
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0] || "")
+            .join("")
+            .toUpperCase()
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -402,7 +438,9 @@ export const AdminApprovals: React.FC = () => {
               <td className="px-4 py-3.5 text-ink-secondary" title={fullDate(entry.requestedAt)}>
                 {relativeDate(entry.requestedAt)}
               </td>
-              <td className="px-4 py-3.5 text-right font-medium text-ink tabular-nums">{entry.requestCount}</td>
+              <td className="px-4 py-3.5 text-right font-medium text-ink tabular-nums">
+                {entry.requestCount}
+              </td>
               <td className="px-4 py-3.5">{renderActions(entry)}</td>
             </tr>
           ))}
@@ -420,7 +458,9 @@ export const AdminApprovals: React.FC = () => {
             <span className="text-[11px] font-semibold uppercase tracking-wider">Administração</span>
           </div>
           <h1 className="font-display text-2xl font-bold text-ink">Aprovação de acessos</h1>
-          <p className="mt-1 text-xs text-ink-secondary">Revise pedidos antes de liberar o acesso ao sistema.</p>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Revise pedidos antes de liberar o acesso ao sistema.
+          </p>
         </div>
         {filter === "PENDING" && selected.length > 0 && (
           <div className="flex gap-2">
@@ -431,7 +471,12 @@ export const AdminApprovals: React.FC = () => {
               size="sm"
               variant="danger"
               disabled={busy}
-              onClick={() => void reject(rows.filter((entry) => selected.includes(entry.id) && entry.status === "PENDING"), true)}
+              onClick={() =>
+                void reject(
+                  rows.filter((entry) => selected.includes(entry.id) && entry.status === "PENDING"),
+                  true
+                )
+              }
             >
               Rejeitar ({selected.length})
             </Button>
@@ -462,7 +507,12 @@ export const AdminApprovals: React.FC = () => {
       {error && (
         <Card className="border-danger/30 bg-danger/5 p-5 text-sm text-danger">
           <p role="alert">{error}</p>
-          <Button size="sm" className="mt-3" variant="secondary" onClick={() => setReloadVersion((current) => current + 1)}>
+          <Button
+            size="sm"
+            className="mt-3"
+            variant="secondary"
+            onClick={() => setReloadVersion((current) => current + 1)}
+          >
             Tentar novamente
           </Button>
         </Card>

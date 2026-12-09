@@ -1,21 +1,23 @@
-import React, { useRef } from "react";
-import { Card, Button, useConfirm, useToast } from "../components/UI.js";
 import {
-  Shield,
   AppWindow,
+  CheckCircle2,
   Database,
   Download,
-  Upload,
-  Trash2,
-  CheckCircle2,
-  Sun,
+  Monitor,
   Moon,
-  Monitor
+  Shield,
+  Sun,
+  Trash2,
+  Upload,
 } from "lucide-react";
-import { coreStore } from "../services/api.js";
-import { useAuth } from "../hooks/useAuth.js";
+import React, { useRef } from "react";
+
 import { usePermission } from "@/core/security/usePermission.js";
+
+import { Button, Card, useConfirm, useToast } from "../components/UI.js";
 import { useTheme } from "../contexts/ThemeContext.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { coreStore } from "../services/api.js";
 import type { ThemeMode } from "../theme/tokens.js";
 
 export const Profile: React.FC = () => {
@@ -24,7 +26,9 @@ export const Profile: React.FC = () => {
   const userRole = role;
   const userEmail = user?.email || "";
   const userPicture = user?.photoURL;
-  const authProvider = user?.providerData.some((provider) => provider.providerId === "google.com") ? "GOOGLE" : "FIREBASE";
+  const authProvider = user?.providerData.some((provider) => provider.providerId === "google.com")
+    ? "GOOGLE"
+    : "FIREBASE";
   const isAdministrator = usePermission("managePermissions");
   const accessLabel = isAdministrator
     ? "Acesso administrativo"
@@ -165,8 +169,9 @@ export const Settings: React.FC = () => {
       title: "Confirmar redefinição do sistema",
       description: (
         <>
-          Esta ação apagará permanentemente as publicações, movimentações, categorias, estantes e notificações; a auditoria será preservada. Digite{" "}
-          <strong className="text-ink">REDEFINIR</strong> para continuar.
+          Esta ação apagará permanentemente as publicações, movimentações, categorias, estantes e
+          notificações; a auditoria será preservada. Digite <strong className="text-ink">REDEFINIR</strong>{" "}
+          para continuar.
         </>
       ),
       confirmText: "Redefinir sistema",
@@ -194,16 +199,24 @@ export const Settings: React.FC = () => {
             <AppWindow className="w-4 h-4 text-primary-text" />
             Preferências da interface
           </h2>
-          <p className="text-xs text-ink-secondary mt-0.5">Personalize a aparência e o comportamento do sistema.</p>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Personalize a aparência e o comportamento do sistema.
+          </p>
         </div>
 
         <div className="space-y-3 max-w-xl">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-surface-muted/50 rounded-xl border border-line">
             <div>
               <span className="text-sm font-semibold block text-ink">Aparência</span>
-              <span className="text-xs text-ink-muted">Escolha entre modo claro, escuro ou do dispositivo</span>
+              <span className="text-xs text-ink-muted">
+                Escolha entre modo claro, escuro ou do dispositivo
+              </span>
             </div>
-            <div className="inline-flex rounded-xl bg-surface p-1 border border-line gap-1" role="group" aria-label="Selecionar tema">
+            <div
+              className="inline-flex rounded-xl bg-surface p-1 border border-line gap-1"
+              role="group"
+              aria-label="Selecionar tema"
+            >
               {themeOptions.map((opt) => {
                 const active = mode === opt.value;
                 return (
@@ -229,7 +242,9 @@ export const Settings: React.FC = () => {
           <div className="flex justify-between items-center p-4 bg-surface-muted/50 rounded-xl border border-line">
             <div>
               <span className="text-sm font-semibold block text-ink">Sincronização em tempo real</span>
-              <span className="text-xs text-ink-muted">Atualizações sincronizadas em tempo real pelo Firestore</span>
+              <span className="text-xs text-ink-muted">
+                Atualizações sincronizadas em tempo real pelo Firestore
+              </span>
             </div>
             <span className="px-2.5 py-1 bg-success/10 border border-success/20 text-success font-semibold rounded-full text-xs">
               Ativo
@@ -244,7 +259,9 @@ export const Settings: React.FC = () => {
             <Database className="w-4 h-4 text-primary-text" />
             Gestão de dados &amp; backup
           </h2>
-          <p className="text-xs text-ink-secondary mt-0.5">Exporte ou importe seus dados para manter cópias de segurança.</p>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Exporte ou importe seus dados para manter cópias de segurança.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -282,7 +299,12 @@ export const Settings: React.FC = () => {
                   onChange={handleImportBackup}
                   className="hidden"
                 />
-                <Button variant="primary" size="sm" className="w-full" onClick={() => fileInputRef.current?.click()}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => fileInputRef.current?.click()}
+                >
                   Importar backup JSON
                 </Button>
               </>

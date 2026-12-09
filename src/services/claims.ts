@@ -1,4 +1,5 @@
 import type { User } from "firebase/auth";
+
 import { can, normalizeRole } from "@/core/security";
 
 export interface UserClaims {
@@ -19,7 +20,7 @@ export async function getUserClaims(user: User, forceRefresh = false): Promise<U
     role,
     admin: token.claims.admin === true && can(role, "managePermissions"),
     blocked: token.claims.blocked === true,
-    approved: token.claims.approved === true
+    approved: token.claims.approved === true,
   };
 }
 

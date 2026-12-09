@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { coreStore, type Category, type Location } from "../services/api.js";
+
 import { useAuth } from "../hooks/useAuth.js";
+import { type Category, coreStore, type Location } from "../services/api.js";
 
 interface TaxonomyContextValue {
   categories: Category[];
@@ -69,13 +70,16 @@ export const TaxonomyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, [authLoading, user, approved, revision]);
 
-  const value = useMemo(() => ({
-    categories,
-    locations,
-    loading: authLoading || pending.size > 0,
-    error,
-    retry: () => setRevision((value) => value + 1)
-  }), [authLoading, categories, locations, pending, error]);
+  const value = useMemo(
+    () => ({
+      categories,
+      locations,
+      loading: authLoading || pending.size > 0,
+      error,
+      retry: () => setRevision((value) => value + 1),
+    }),
+    [authLoading, categories, locations, pending, error]
+  );
 
   return <TaxonomyContext.Provider value={value}>{children}</TaxonomyContext.Provider>;
 };

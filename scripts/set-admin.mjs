@@ -45,18 +45,21 @@ async function main() {
     role,
     admin: isAdmin,
     approved: true,
-    blocked: false
+    blocked: false,
   });
   const db = getFirestore();
-  await db.collection("users").doc(user.uid).set({
-    role,
-    active: true,
-    status: "APPROVED",
-    decidedAt: FieldValue.serverTimestamp(),
-    decidedByName: "Configuração inicial",
-    papelAlteradoPorNome: "Configuração inicial",
-    papelAlteradoEm: FieldValue.serverTimestamp()
-  }, { merge: true });
+  await db.collection("users").doc(user.uid).set(
+    {
+      role,
+      active: true,
+      status: "APPROVED",
+      decidedAt: FieldValue.serverTimestamp(),
+      decidedByName: "Configuração inicial",
+      papelAlteradoPorNome: "Configuração inicial",
+      papelAlteradoEm: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
   await auth.revokeRefreshTokens(user.uid);
   console.log(`Papel ${role} atribuído a ${email}. A pessoa deve entrar novamente no app.`);
 }

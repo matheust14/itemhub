@@ -8,9 +8,11 @@ import {
   signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
-  type User
+  type User,
 } from "firebase/auth";
+
 import { auth } from "@/core/firebase";
+
 import { detectDevice } from "../device/DeviceContext.js";
 
 export function getAuthErrorMessage(error: unknown): string {
@@ -26,9 +28,11 @@ export function getAuthErrorMessage(error: unknown): string {
     "auth/too-many-requests": "Muitas tentativas. Aguarde um pouco e tente novamente.",
     "auth/network-request-failed": "Falha de conexão. Verifique sua internet e tente novamente.",
     "auth/popup-closed-by-user": "A janela de login do Google foi fechada antes da conclusão.",
-    "auth/popup-blocked": "O navegador bloqueou a janela de login. Permita pop-ups para este site ou entre com e-mail e senha.",
+    "auth/popup-blocked":
+      "O navegador bloqueou a janela de login. Permita pop-ups para este site ou entre com e-mail e senha.",
     "auth/cancelled-popup-request": "O login foi cancelado. Tente novamente.",
-    "auth/account-exists-with-different-credential": "Não foi possível entrar com esse método. Tente outra opção."
+    "auth/account-exists-with-different-credential":
+      "Não foi possível entrar com esse método. Tente outra opção.",
   };
 
   if (code && messages[code]) return messages[code];

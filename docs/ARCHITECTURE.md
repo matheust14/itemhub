@@ -1,0 +1,141 @@
+# Architecture and module conventions
+
+## Current application shape
+
+ItemHub is a React 18 + TypeScript SPA built with Vite. React Router owns route
+composition; Firebase Auth, Firestore, and Storage are accessed by the client.
+Vite aliases `@` to `src`, and TypeScript exposes `@/core`, `@/shared`, and
+`@/features`. The project remains on its current stack; this refactor does not
+change runtime behavior or service contracts.
+
+The current domain entry points are:
+
+| Domain     | Public entry                       | Responsibility                                                    |
+| ---------- | ---------------------------------- | ----------------------------------------------------------------- |
+| Calculator | `src/features/calculator/index.ts` | Calculator screen, expression logic, and calculation history      |
+| Dashboard  | `src/features/dashboard/index.ts`  | Dashboard screen, detail view, and charts                         |
+| Items      | `src/features/items/index.ts`      | Item list/detail and stock-movement history                       |
+| Users      | `src/features/users/index.ts`      | User administration, approval UI, and user-administration service |
+| Taxonomy   | `src/features/taxonomy/index.ts`   | Category and location administration                              |
+| Reports    | `src/features/reports/index.ts`    | Inventory report screen and export flow                           |
+| Audit      | `src/features/audit/index.ts`      | Audit-log screen and export flow                                  |
+
+`src/routes/AppRoutes.tsx` lazy-loads feature public entries. The old
+`src/pages/OperationalPages.tsx` is now a compatibility re-export only; new
+callers must use the feature barrels.
+
+## Migration map
+
+| Before                                                                                       | After                      |
+| -------------------------------------------------------------------------------------------- | -------------------------- |
+| `src/pages/Calculator.tsx` and calculator helpers                                            | `src/features/calculator/` |
+| `src/pages/Dashboard.tsx` and dashboard detail                                               | `src/features/dashboard/`  |
+| `src/pages/Items.tsx`, item details, and movement screen                                     | `src/features/items/`      |
+| `src/pages/AdminUsers.tsx`, `src/pages/AdminApprovals.tsx`, and `src/services/adminUsers.ts` | `src/features/users/`      |
+| Category/location screen in `src/pages/OperationalPages.tsx`                                 | `src/features/taxonomy/`   |
+| Inventory report screen in `src/pages/OperationalPages.tsx`                                  | `src/features/reports/`    |
+| Audit-log screen in `src/pages/OperationalPages.tsx`                                         | `src/features/audit/`      |
+| Firebase config in the old Firebase module                                                   | `src/core/firebase/`       |
+| Scattered role policy                                                                        | `src/core/security/`       |
+
+## Dependency direction
+
+The intended dependency direction is:
+
+```text
+src/app and src/routes -> feature public entries -> src/shared and src/core
+src/core and src/shared -> no feature imports
+```
+
+Feature internals should use relative imports within their own feature. Other
+features and the app should import only the feature's `index.ts` public entry.
+ESLint enforces import ordering and disallows imports through feature
+subdirectories. Firebase client configuration belongs in
+`src/core/firebase`; permission policy belongs in `src/core/security`.
+
+The app's current components, hooks, contexts, services, and PDF code still
+include legacy top-level folders. Avoid expanding those folders: when changing
+one of these areas, move the related code behind a domain or core public API
+and update consumers in the same change.
+
+## Where new code belongs
+
+- **`src/core/config`**: environment/configuration parsing and application-wide
+  constants that do not depend on a feature.
+- **`src/core/firebase`**: Firebase initialization and SDK-specific client
+  configuration. Domain reads/writes should be owned by the relevant feature
+  service, not by a presentational component.
+- **`src/core/security`**: role normalization, permission policy, and reusable
+  permission guards/hooks.
+- **`src/shared/components`, `hooks`, `utils`, `types`, `styles`**: reusable,
+  domain-neutral building blocks only.
+- **`src/features/<domain>/pages` and `components`**: route-level composition
+  and UI.
+- **`src/features/<domain>/hooks`**: UI state orchestration and service calls.
+- **`src/features/<domain>/services`**: Firebase or backend I/O and data
+  conversion for that domain.
+- **`src/features/<domain>/domain` and `types`**: pure business rules and
+  domain models.
+- **`tests`**: focused characterization and regression tests.
+
+Every feature should expose a single `index.ts` barrel and keep implementation
+details private. Do not import from another feature's `pages`, `services`,
+`hooks`, or other internal directories.
+
+## Gradual migration status
+
+Completed slices: source aliases and Firebase configuration foundation;
+calculator, dashboard, items, users, taxonomy, reports, and audit route modules;
+centralized permission policy; and feature entry points for those domains.
+
+Remaining coupling to address in follow-up slices:
+
+- `src/services/api.ts` is still a large legacy facade for item, taxonomy,
+  movement, audit, and backup operations.
+- Authentication state remains in `src/contexts/AuthContext.tsx` and
+  `src/hooks/useAuth.ts`; auth screens and profile/settings are still top-level
+  pages.
+- Firebase SDK imports remain in several domain screens/services and auth
+  context; migrate these into typed domain repositories incrementally.
+- Large modules remain, including item administration, audit, shared UI,
+  dashboard detail, PDF generation, and layout composition. Split these by
+  cohesive UI/service responsibilities when touching the corresponding domain.
+- The new import rule protects feature-alias subpaths; relative cross-feature
+  imports should still be reviewed during code review and must be replaced by
+  public-barrel imports.
+
+## Validation and contribution workflow
+
+Before opening a change, run:
+
+```sh
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+```
+
+Run `npm run test:security:rules` when changing Firebase rules or repository
+authorization. Keep moves and behavior-preserving changes in separate,
+reviewable commits. Preserve route behavior, access checks, Firebase document
+shapes, realtime subscriptions, and export behavior when extracting a domain.
+
+## Manual regression checklist
+
+Run on desktop and a mobile viewport (including touch interaction). Use
+accounts with admin, editor, and viewer roles:
+
+- Sign in, sign out, reload, and confirm the account returns to the same
+  approved/pending/blocked state.
+- Open the dashboard and every detail card; check chart data, filters, close
+  button, outside click, Escape, and browser back.
+- Open item list and details. Confirm role-appropriate create/edit/delete and
+  stock movement controls, search, pagination, images, and realtime updates.
+- Open category/location management and the movement history. Confirm
+  unauthorized controls stay unavailable and existing data remains readable
+  according to the assigned role.
+- Generate an inventory PDF and CSV; for admin, also export and inspect audit
+  logs and test user approval/role management. Confirm non-admin accounts
+  cannot open protected admin routes directly.
+- Check navigation, responsive drawer/sidebar, confirmations, toast messages,
+  theme, and loading/error/empty states.

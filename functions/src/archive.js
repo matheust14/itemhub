@@ -4,7 +4,7 @@ export async function archiveAuditRecord({ bucket, auditId, eventId, eventTime, 
     auditId,
     eventId,
     eventTime,
-    data
+    data,
   });
 
   try {
@@ -15,9 +15,9 @@ export async function archiveAuditRecord({ bucket, auditId, eventId, eventTime, 
       metadata: {
         metadata: {
           firebaseAuditId: auditId,
-          firebaseEventId: eventId
-        }
-      }
+          firebaseEventId: eventId,
+        },
+      },
     });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && Number(error.code) === 412) {

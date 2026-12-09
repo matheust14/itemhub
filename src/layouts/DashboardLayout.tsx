@@ -1,39 +1,41 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { coreStore, Notification } from "../services/api.js";
-import { Logo } from "../components/Logo.js";
-import { useAuth } from "../hooks/useAuth.js";
-import { useDevice } from "../device/DeviceContext.js";
-import { logout } from "../services/auth.js";
-import { ThemeToggle, useConfirm, useToast } from "../components/UI.js";
-import { useSyncStatus } from "../hooks/useSyncStatus.js";
+import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  LayoutDashboard,
-  Package,
-  Tags,
-  MapPin,
-  History,
+  ArrowLeft,
+  Bell,
   Calculator,
   FileText,
-  ShieldAlert,
-  Bell,
+  History,
+  LayoutDashboard,
+  Loader2,
   LogOut,
+  MapPin,
   Menu,
-  X,
-  User,
-  Settings as SettingsIcon,
-  ArrowLeft,
-  Users,
+  Package,
   Search,
+  Settings as SettingsIcon,
+  ShieldAlert,
+  Tags,
+  User,
   UserCheck,
+  Users,
   Wifi,
   WifiOff,
-  Loader2
+  X,
 } from "lucide-react";
-import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import { db } from "@/core/firebase";
 import { can } from "@/core/security";
+
+import { Logo } from "../components/Logo.js";
+import { ThemeToggle, useConfirm, useToast } from "../components/UI.js";
+import { useDevice } from "../device/DeviceContext.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { useSyncStatus } from "../hooks/useSyncStatus.js";
+import { coreStore, Notification } from "../services/api.js";
+import { logout } from "../services/auth.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -60,11 +62,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const { isDesktop, isCompact, isMobile } = useDevice();
   const syncStatus = useSyncStatus();
   const isAdmin = can(userRole, "approveUsers");
-  const syncStatusLabel = syncStatus === "offline"
-    ? "Sem conexão de rede."
-    : syncStatus === "syncing"
-      ? "Há alterações aguardando confirmação do servidor."
-      : "Conectado; sem operações pendentes.";
+  const syncStatusLabel =
+    syncStatus === "offline"
+      ? "Sem conexão de rede."
+      : syncStatus === "syncing"
+        ? "Há alterações aguardando confirmação do servidor."
+        : "Conectado; sem operações pendentes.";
 
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
@@ -74,8 +77,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     if (!isMobile) return;
     const handleFocusIn = (event: FocusEvent) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement)
-        || !target.matches("input, textarea, select, [contenteditable='true']")) return;
+      if (
+        !(target instanceof HTMLElement) ||
+        !target.matches("input, textarea, select, [contenteditable='true']")
+      )
+        return;
       window.setTimeout(() => {
         if (document.activeElement !== target) return;
         target.scrollIntoView({
@@ -146,31 +152,35 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       orderBy("requestedAt", "desc"),
       limit(50)
     );
-    const unsubscribe = onSnapshot(requestsQuery, (snapshot) => {
-      setPendingApprovals(snapshot.size);
-      if (!initialized) {
-        snapshot.docs.forEach((entry) => seen.add(entry.id));
-        initialized = true;
-      } else {
-        snapshot.docChanges().forEach((change) => {
-          if (change.type !== "added" || seen.has(change.doc.id)) return;
-          seen.add(change.doc.id);
-          const name = String(change.doc.data().displayName || "Uma pessoa");
-          showToast(`${name} pediu acesso ao ItemHub`, "info", {
-            label: "Revisar",
-            onClick: () => navigate("/admin/approvals"),
+    const unsubscribe = onSnapshot(
+      requestsQuery,
+      (snapshot) => {
+        setPendingApprovals(snapshot.size);
+        if (!initialized) {
+          snapshot.docs.forEach((entry) => seen.add(entry.id));
+          initialized = true;
+        } else {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type !== "added" || seen.has(change.doc.id)) return;
+            seen.add(change.doc.id);
+            const name = String(change.doc.data().displayName || "Uma pessoa");
+            showToast(`${name} pediu acesso ao ItemHub`, "info", {
+              label: "Revisar",
+              onClick: () => navigate("/admin/approvals"),
+            });
           });
-        });
+        }
+        try {
+          sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-200)));
+        } catch (error) {
+          console.warn("Não foi possível salvar as solicitações já vistas:", error);
+        }
+        document.title = snapshot.size > 0 ? `(${snapshot.size}) ItemHub` : originalTitle;
+      },
+      (error) => {
+        console.error("Não foi possível acompanhar as solicitações de acesso:", error);
       }
-      try {
-        sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-200)));
-      } catch (error) {
-        console.warn("Não foi possível salvar as solicitações já vistas:", error);
-      }
-      document.title = snapshot.size > 0 ? `(${snapshot.size}) ItemHub` : originalTitle;
-    }, (error) => {
-      console.error("Não foi possível acompanhar as solicitações de acesso:", error);
-    });
+    );
 
     return () => {
       unsubscribe();
@@ -258,7 +268,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   const adminItems = [
     { label: "Aprovações", path: "/admin/approvals", icon: UserCheck, permission: "approveUsers" as const },
-    { label: "Usuários e permissões", path: "/admin/users", icon: Users, permission: "managePermissions" as const },
+    {
+      label: "Usuários e permissões",
+      path: "/admin/users",
+      icon: Users,
+      permission: "managePermissions" as const,
+    },
     { label: "Auditoria & Logs", path: "/admin/logs", icon: ShieldAlert, permission: "viewAudit" as const },
   ];
   const permittedAdminItems = adminItems.filter((item) => can(userRole, item.permission));
@@ -361,7 +376,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                         : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`}
+                    />
                     <span className="truncate">{item.label}</span>
                     {item.path === "/admin/approvals" && pendingApprovals > 0 && (
                       <span className="ml-auto min-w-5 rounded-full bg-danger-solid px-1.5 py-0.5 text-center text-[10px] font-bold text-white tabular-nums">
@@ -518,7 +535,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span className="hidden md:inline">
-                {syncStatus === "offline" ? "Offline" : syncStatus === "syncing" ? "Sincronizando" : "Sincronizado"}
+                {syncStatus === "offline"
+                  ? "Offline"
+                  : syncStatus === "syncing"
+                    ? "Sincronizando"
+                    : "Sincronizado"}
               </span>
             </span>
 
@@ -565,11 +586,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                       <div className="flex gap-3">
                         {notifications.length > 0 && (
                           <>
-                            <button type="button" onClick={handleMarkAllRead} className="text-[11px] font-medium text-primary-text hover:underline">
+                            <button
+                              type="button"
+                              onClick={handleMarkAllRead}
+                              className="text-[11px] font-medium text-primary-text hover:underline"
+                            >
                               Marcar lidas
                             </button>
                             {isAdmin && (
-                              <button type="button" onClick={handleClearNotifications} className="text-[11px] font-medium text-danger hover:underline">
+                              <button
+                                type="button"
+                                onClick={handleClearNotifications}
+                                className="text-[11px] font-medium text-danger hover:underline"
+                              >
                                 Limpar
                               </button>
                             )}
@@ -596,7 +625,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                           </button>
                         </div>
                       ) : notifications.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-ink-muted">Nenhuma notificação no momento.</div>
+                        <div className="p-6 text-center text-xs text-ink-muted">
+                          Nenhuma notificação no momento.
+                        </div>
                       ) : (
                         notifications.map((n) => {
                           const isCritical = n.type === "CRITICAL";
@@ -649,7 +680,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
             <div className="w-px h-5 bg-line hidden sm:block mx-0.5" />
 
-            <Link to="/profile" className="hidden sm:flex items-center gap-2.5 rounded-xl py-1 px-1.5 hover:bg-surface-muted motion-fast">
+            <Link
+              to="/profile"
+              className="hidden sm:flex items-center gap-2.5 rounded-xl py-1 px-1.5 hover:bg-surface-muted motion-fast"
+            >
               <div className="text-right">
                 <span className="text-xs font-semibold text-ink block leading-none mb-0.5">{userName}</span>
                 <span className="text-[10px] text-ink-muted font-medium tracking-wide">{userRole}</span>
