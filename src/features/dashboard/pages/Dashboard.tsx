@@ -1,22 +1,12 @@
 import { AnimatePresence } from "framer-motion";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
-  CheckCircle2,
-  Layers,
-  Package,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
+import { ArrowUpRight, Layers, RefreshCw } from "lucide-react";
 import React, { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, Input, MetricSquareCard, PageHeader, Skeleton } from "@/shared/components";
+import { Button, Card, Input, KpiCard, PageHeader, Skeleton } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import { AiStockAnalysisCard } from "../components/AiStockAnalysisCard.js";
@@ -66,7 +56,6 @@ export const Dashboard: React.FC = () => {
     chartsLoading,
     loadError,
     metrics,
-    movementSummary,
     trendData,
     statusDistribution,
     topItems,
@@ -162,12 +151,6 @@ export const Dashboard: React.FC = () => {
     );
   }
 
-  const delta = movementSummary.deltaPercent;
-  const movementTrendText =
-    delta === null
-      ? `${movementSummary.previousCount.toLocaleString("pt-BR")} no período ant.`
-      : `${delta >= 0 ? "↑ +" : "↓ "}${delta}% vs. período ant.`;
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -242,80 +225,50 @@ export const Dashboard: React.FC = () => {
         </Card>
       )}
 
-      {/* Linha superior: 5 KPIs principais */}
+      {/* Linha de KPIs: publicações, exemplares, disponíveis, alerta mínimo e esgotadas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <MetricSquareCard
-          title="Publicações"
+        <KpiCard
+          label="Publicações"
           value={metrics.totalItems}
-          badgeText="Estoque"
-          badgeVariant="primary"
-          icon={<Package className="w-4 h-4" />}
+          tone="primary"
           subtitle="Títulos catalogados"
-          progressPercent={100}
           onClick={() => openDetail("items")}
-          trendText="100% cadastrados"
-          footerActionText="Explorar →"
         />
-
-        <MetricSquareCard
-          title="Disponíveis"
+        <KpiCard
+          label="Exemplares"
+          value={metrics.totalStockQuantity}
+          tone="neutral"
+          subtitle="Unidades em estoque"
+          onClick={() => openDetail("stock")}
+        />
+        <KpiCard
+          label="Disponíveis"
           value={metrics.disponivel}
-          badgeText="Regular"
-          badgeVariant="success"
-          icon={<CheckCircle2 className="w-4 h-4" />}
-          subtitle="Acima do mínimo"
-          progressPercent={pctDisponivel}
+          tone="success"
+          subtitle={`${pctDisponivel}% das publicações`}
           onClick={() => openDetail("items", "DISPONIVEL")}
-          trendText={`${pctDisponivel}% das publicações`}
-          footerActionText="Ver itens →"
         />
-
-        <MetricSquareCard
-          title="Abaixo do mínimo"
+        <KpiCard
+          label="Em alerta mínimo"
           value={metrics.estoqueBaixo}
-          badgeText="Alerta"
-          badgeVariant="warning"
-          icon={<AlertTriangle className="w-4 h-4" />}
-          subtitle="Abaixo do mínimo"
-          progressPercent={pctBaixo}
+          tone="warning"
+          subtitle={`${pctBaixo}% das publicações`}
           onClick={() => openDetail("items", "ESTOQUE_BAIXO")}
-          trendText={`${pctBaixo}% em alerta`}
-          footerActionText="Repor →"
         />
-
-        <MetricSquareCard
-          title="Esgotados"
+        <KpiCard
+          label="Esgotadas"
           value={metrics.indisponivel}
-          badgeText="Zerado"
-          badgeVariant="danger"
-          icon={<XCircle className="w-4 h-4" />}
-          subtitle="Sem exemplares"
-          progressPercent={pctIndisponivel}
+          tone="danger"
+          subtitle={`${pctIndisponivel}% zeradas`}
+          invertDelta
           onClick={() => openDetail("items", "INDISPONIVEL")}
-          trendText={`${pctIndisponivel}% zerados`}
-          footerActionText="Ver zerados →"
         />
+      </div>
 
-        <div className="sm:col-span-2 lg:col-span-1">
-          <MetricSquareCard
-            title="Movimentações"
-            value={movementSummary.currentCount}
-            badgeText={period === "custom" ? "Período" : period}
-            badgeVariant="accent"
-            icon={
-              delta !== null && delta < 0 ? (
-                <ArrowDownRight className="w-4 h-4" />
-              ) : (
-                <Activity className="w-4 h-4" />
-              )
-            }
-            subtitle={`Quantidade em estoque: ${metrics.totalStockQuantity.toLocaleString("pt-BR")} un.`}
-            progressPercent={Math.min(100, movementSummary.currentCount * 4)}
-            trendText={movementTrendText}
-            onClick={() => openDetail("movements")}
-            footerActionText="Analisar →"
-          />
-        </div>
+      {/* Atenção necessária + Atividade recente */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <DashboardAttentionList items={attentionItems} loading={chartsLoading} />
+        <DashboardRecentActivity activity={activity} />
       </div>
 
       {/* Grade hierárquica de gráficos: principal (2 cols) + distribuição de status (1 col) */}
@@ -335,12 +288,6 @@ export const Dashboard: React.FC = () => {
         <DashboardCategoryChart data={categoryDistribution} chartTheme={chartTheme} loading={chartsLoading} />
       </div>
 
-      {/* Atenção necessária + Atividade recente */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <DashboardAttentionList items={attentionItems} loading={chartsLoading} />
-        <DashboardRecentActivity activity={activity} />
-      </div>
-
       {/* Card compacto de atalho para análise e métricas */}
       <div className="grid grid-cols-1 gap-4">
         <AiStockAnalysisCard />
@@ -353,10 +300,18 @@ export const Dashboard: React.FC = () => {
           <strong className="text-ink tabular-nums">{locations.length}</strong> estantes mapeadas
         </span>
         <div className="flex gap-3">
-          <button type="button" onClick={() => openDetail("categories")} className="text-primary-text hover:underline font-medium">
+          <button
+            type="button"
+            onClick={() => openDetail("categories")}
+            className="text-primary-text hover:underline font-medium"
+          >
             Ver categorias
           </button>
-          <button type="button" onClick={() => openDetail("locations")} className="text-primary-text hover:underline font-medium">
+          <button
+            type="button"
+            onClick={() => openDetail("locations")}
+            className="text-primary-text hover:underline font-medium"
+          >
             Ver estantes
           </button>
         </div>

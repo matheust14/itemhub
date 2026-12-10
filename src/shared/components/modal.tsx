@@ -41,19 +41,43 @@ export const Modal: React.FC<ModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isOpen && confirmVariant === "danger") {
-      dialogRef.current?.querySelector<HTMLButtonElement>("[data-modal-cancel]")?.focus();
-    }
-  }, [confirmVariant, isOpen]);
-
-  useEffect(() => {
     if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const focusableSelector =
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusableElements = Array.from(dialog?.querySelectorAll<HTMLElement>(focusableSelector) || []);
+    const initialFocus =
+      confirmVariant === "danger"
+        ? dialog?.querySelector<HTMLElement>("[data-modal-cancel]")
+        : focusableElements[0];
+    initialFocus?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !isLoading) onClose();
+      if (event.key !== "Tab" || !dialog) return;
+      const elements = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector));
+      if (!elements.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isLoading, isOpen, onClose]);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [confirmVariant, isLoading, isOpen, onClose]);
 
   return (
     <AnimatePresence>
@@ -85,6 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={title}
+            tabIndex={-1}
             className="bg-surface border border-line w-full max-w-lg rounded-2xl overflow-hidden shadow-ih-lg relative z-10 my-8"
           >
             <div className="px-6 py-4 border-b border-line flex justify-between items-center bg-surface-muted/50">

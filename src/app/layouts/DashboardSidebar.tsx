@@ -9,6 +9,7 @@ export interface DashboardNavItem {
   label: string;
   path: string;
   icon: LucideIcon;
+  section?: string;
 }
 
 export interface DashboardAdminNavItem extends DashboardNavItem {
@@ -39,7 +40,16 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   onToggleCollapse,
   onNavigate,
   onLogout,
-}) => (
+}) => {
+  const navSections = navItems.reduce<Array<{ title: string; items: DashboardNavItem[] }>>((sections, item) => {
+    const title = item.section || "Geral";
+    const existing = sections.find((section) => section.title === title);
+    if (existing) existing.items.push(item);
+    else sections.push({ title, items: [item] });
+    return sections;
+  }, []);
+
+  return (
   <div className="flex flex-col h-full bg-surface border-r border-line">
     <div
       className={`h-16 border-b border-line flex items-center shrink-0 ${
@@ -95,45 +105,49 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
     )}
 
     <div className={`flex-1 overflow-y-auto py-4 space-y-6 ${collapsed ? "px-2" : "px-3"}`}>
-      <div>
-        {!collapsed && (
-          <span className="px-3 text-[11px] font-medium text-ink-muted uppercase tracking-wider block mb-2">
-            Menu Geral
-          </span>
-        )}
-        <nav className="space-y-1" aria-label="Navegação lateral">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePath === item.path;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={onNavigate}
-                title={collapsed ? item.label : undefined}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-                className={`relative flex items-center rounded-xl text-[13px] font-medium motion-fast ${
-                  collapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2.5"
-                } ${
-                  isActive
-                    ? "bg-primary/10 text-primary-text font-semibold"
-                    : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-                }`}
-              >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
-                  />
-                )}
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} strokeWidth={2.5} />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+      <nav className="space-y-5" aria-label="Navegação lateral">
+        {navSections.map((section) => (
+          <div key={section.title}>
+            {!collapsed && (
+              <span className="px-3 text-[11px] font-medium text-ink-muted uppercase tracking-wider block mb-2">
+                {section.title}
+              </span>
+            )}
+            <div className="space-y-1">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activePath === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={onNavigate}
+                    title={collapsed ? item.label : undefined}
+                    aria-label={item.label}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`relative flex items-center rounded-lg text-[13px] font-medium motion-fast ${
+                      collapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2"
+                    } ${
+                      isActive
+                        ? "bg-primary/10 text-primary-text font-semibold"
+                        : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
+                      />
+                    )}
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} strokeWidth={2} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
 
       {adminItems.length > 0 && (
         <div>
@@ -156,8 +170,8 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                   title={collapsed ? item.label : undefined}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative flex items-center rounded-xl text-[13px] font-medium motion-fast ${
-                    collapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2.5"
+                  className={`relative flex items-center rounded-lg text-[13px] font-medium motion-fast ${
+                    collapsed ? "justify-center h-10 px-0" : "gap-3 px-3 py-2"
                   } ${
                     isActive
                       ? "bg-primary/10 text-primary-text font-semibold"
@@ -252,4 +266,5 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
       </button>
     </div>
   </div>
-);
+  );
+};

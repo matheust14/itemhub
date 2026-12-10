@@ -15,14 +15,14 @@ import {
 import type { DashboardAdminNavItem, DashboardNavItem } from "./DashboardSidebar.js";
 
 export const dashboardNavItems: DashboardNavItem[] = [
-  { label: "Dashboard", path: "/", icon: LayoutDashboard },
-  { label: "Publicações", path: "/items", icon: Package },
-  { label: "Categorias", path: "/categories", icon: Tags },
-  { label: "Estantes", path: "/locations", icon: MapPin },
-  { label: "Movimentações", path: "/movements", icon: History },
-  { label: "Calculadora", path: "/calculator", icon: Calculator },
-  { label: "Relatórios", path: "/reports", icon: FileText },
-  { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2 },
+  { label: "Dashboard", path: "/", icon: LayoutDashboard, section: "Principal" },
+  { label: "Publicações", path: "/items", icon: Package, section: "Estoque" },
+  { label: "Movimentações", path: "/movements", icon: History, section: "Estoque" },
+  { label: "Categorias", path: "/categories", icon: Tags, section: "Estoque" },
+  { label: "Estantes", path: "/locations", icon: MapPin, section: "Estoque" },
+  { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2, section: "Análise" },
+  { label: "Relatórios", path: "/reports", icon: FileText, section: "Análise" },
+  { label: "Calculadora", path: "/calculator", icon: Calculator, section: "Análise" },
 ];
 
 export const dashboardAdminNavItems: DashboardAdminNavItem[] = [

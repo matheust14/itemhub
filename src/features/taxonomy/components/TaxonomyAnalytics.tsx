@@ -145,9 +145,18 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
           delayIndex={0}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={categoryChartData} layout="vertical" margin={{ top: 4, right: 12, left: 6, bottom: 0 }}>
+            <BarChart
+              data={categoryChartData}
+              layout="vertical"
+              margin={{ top: 4, right: 12, left: 6, bottom: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
-              <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <XAxis
+                type="number"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <YAxis
                 type="category"
                 dataKey="name"
@@ -193,7 +202,10 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
               />
               <Bar dataKey="exemplares" radius={[6, 6, 0, 0]} maxBarSize={36}>
                 {locationChartData.map((_, index) => (
-                  <Cell key={`tax-loc-${index}`} fill={chartTheme.palette[index % chartTheme.palette.length]} />
+                  <Cell
+                    key={`tax-loc-${index}`}
+                    fill={chartTheme.palette[index % chartTheme.palette.length]}
+                  />
                 ))}
               </Bar>
             </BarChart>

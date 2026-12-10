@@ -3,6 +3,7 @@ import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } fr
 import { coreStore } from "@/services/api.js";
 import type { ConfirmOptions, ToastItem } from "@/shared/components";
 import type { Item } from "@/shared/types";
+import { calculateItemStatus } from "@/shared/utils/itemStatus.js";
 
 interface UseItemsMovementActionsOptions {
   items: Item[];
@@ -58,12 +59,7 @@ export function useItemsMovementActions({
       }
 
       const optimisticQuantity = type === "ENTRADA" ? item.quantity + quantity : item.quantity - quantity;
-      const nextStatus: Item["status"] =
-        optimisticQuantity <= 0
-          ? "INDISPONIVEL"
-          : optimisticQuantity <= item.minQuantity
-            ? "ESTOQUE_BAIXO"
-            : "DISPONIVEL";
+      const nextStatus = calculateItemStatus(optimisticQuantity, item.minQuantity, item.status);
       setItems((current) =>
         current.map((entry) =>
           entry.id === item.id ? { ...entry, quantity: optimisticQuantity, status: nextStatus } : entry

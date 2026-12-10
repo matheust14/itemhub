@@ -4,7 +4,16 @@ import { useEffect, useState } from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { Button, Card, EmptyState, Input, PageHeader, Select, TableSkeleton, UserByline } from "@/shared/components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Select,
+  TableSkeleton,
+  UserByline,
+} from "@/shared/components";
 import type { StockMovement } from "@/shared/types";
 
 import { MovementsAnalytics } from "../components/MovementsAnalytics.js";
@@ -99,9 +108,7 @@ export const MovementsHistory: React.FC = () => {
               <Layers className="w-4 h-4 text-primary-text" />
               Livro de registro
             </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Filtre por publicação ou tipo de operação.
-            </p>
+            <p className="text-xs text-ink-secondary mt-0.5">Filtre por publicação ou tipo de operação.</p>
           </div>
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">

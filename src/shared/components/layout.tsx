@@ -52,8 +52,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   return (
     <header className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}>
       <div className="min-w-0">
-        <h1 className="text-xl sm:text-2xl font-semibold text-ink tracking-tight">{title}</h1>
-        {description && <p className="text-xs sm:text-sm text-ink-secondary mt-1">{description}</p>}
+        <h1 className="text-[28px] leading-8 font-bold text-ink tracking-tight">{title}</h1>
+        {description && <p className="text-sm text-ink-secondary mt-1.5">{description}</p>}
       </div>
 
       {(primaryAction || secondaryActions || (overflowActions && overflowActions.length > 0)) && (
@@ -162,14 +162,7 @@ interface DrawerProps {
 }
 
 /** Painel lateral deslizante (Drawer) para filtros ou detalhes secundários. */
-export const Drawer: React.FC<DrawerProps> = ({
-  isOpen,
-  onClose,
-  title,
-  description,
-  children,
-  footer,
-}) => {
+export const Drawer: React.FC<DrawerProps> = ({ isOpen, onClose, title, description, children, footer }) => {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {

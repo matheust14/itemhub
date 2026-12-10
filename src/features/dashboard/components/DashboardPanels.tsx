@@ -237,7 +237,12 @@ export function DashboardTopItemsChart({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, left: 6, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
-          <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+          <XAxis
+            type="number"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+          />
           <YAxis
             type="category"
             dataKey="name"
@@ -304,13 +309,7 @@ export function DashboardCategoryChart({
   );
 }
 
-export function DashboardAttentionList({
-  items,
-  loading,
-}: {
-  items: Item[];
-  loading: boolean;
-}) {
+export function DashboardAttentionList({ items, loading }: { items: Item[]; loading: boolean }) {
   return (
     <Card>
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -319,9 +318,14 @@ export function DashboardAttentionList({
             <AlertTriangle className="w-4 h-4 text-warning" />
             Atenção necessária
           </h3>
-          <p className="text-xs text-ink-muted mt-0.5">Publicações esgotadas ou abaixo do mínimo de exemplares</p>
+          <p className="text-xs text-ink-muted mt-0.5">
+            Publicações esgotadas ou abaixo do mínimo de exemplares
+          </p>
         </div>
-        <Link to="/items?status=ESTOQUE_BAIXO" className="text-xs text-primary-text hover:underline font-medium shrink-0">
+        <Link
+          to="/items?status=ESTOQUE_BAIXO"
+          className="text-xs text-primary-text hover:underline font-medium shrink-0"
+        >
           Ver todos →
         </Link>
       </div>
@@ -351,8 +355,9 @@ export function DashboardAttentionList({
                   {item.name}
                 </Link>
                 <span className="text-xs text-ink-muted tabular-nums">
-                  Quantidade: <strong className="text-ink-secondary">{item.quantity.toLocaleString("pt-BR")}</strong> / Mín:{" "}
-                  {item.minQuantity.toLocaleString("pt-BR")}
+                  Quantidade:{" "}
+                  <strong className="text-ink-secondary">{item.quantity.toLocaleString("pt-BR")}</strong> /
+                  Mín: {item.minQuantity.toLocaleString("pt-BR")}
                 </span>
               </div>
               <Badge status={item.status} />
@@ -391,7 +396,10 @@ export function DashboardRecentActivity({ activity }: { activity: DashboardActiv
               <div className="min-w-0">
                 <p className="truncate text-sm text-ink-secondary">
                   <span className="font-semibold text-ink">{entry.userName}</span> {entry.action} em{" "}
-                  <Link to={`/items/${entry.itemId}`} className="font-semibold text-primary-text hover:underline">
+                  <Link
+                    to={`/items/${entry.itemId}`}
+                    className="font-semibold text-primary-text hover:underline"
+                  >
                     {entry.itemName}
                   </Link>
                 </p>

@@ -223,9 +223,13 @@ O comando usa a mesma credencial Firebase Admin e pode levar alguns minutos em b
 
 ```bash
 cp .env.example .env.local   # preencha com os valores do app web (Configurações do projeto)
-npm install
+npm install                   # Node.js 24.x LTS
 npm run dev                  # http://localhost:3000
 ```
+
+Antes de abrir um pull request, execute `npm run typecheck`, `npm run lint`,
+`npm run format:check`, `npm test` e `npm run build`. A CI também executa os testes
+específicos de IA e análise de estoque.
 
 ## 4. Publicar na Vercel
 
@@ -233,6 +237,7 @@ npm run dev                  # http://localhost:3000
 2. Na Vercel: **Add New → Project →** importe o repositório. O `vercel.json` já define framework
    Vite, build `npm run build`, saída `dist`, fallback de rotas do React Router, cabeçalhos de
    segurança (CSP, HSTS...) e cache de `/assets`.
+   O projeto usa Node.js 24.x LTS, compatível com o runtime atual da Vercel.
 3. **Settings → Environment Variables**: cadastre as variáveis web do `.env.example`
    (`VITE_FIREBASE_*`, `VITE_API_BASE_URL` e, se usar, `VITE_FIREBASE_APPCHECK_SITE_KEY`) para
    *Production* e *Preview*. `VITE_API_BASE_URL` deve conter a origem HTTPS do Cloud Run, sem

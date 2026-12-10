@@ -1,5 +1,16 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { AnimatedNumber, ChartCard } from "@/shared/components";
@@ -75,20 +86,30 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Pendentes</span>
-          <span className={`text-xl font-semibold mt-1 block ${kpis.pending > 0 ? "text-warning" : "text-ink"}`}>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Pendentes
+          </span>
+          <span
+            className={`text-xl font-semibold mt-1 block ${kpis.pending > 0 ? "text-warning" : "text-ink"}`}
+          >
             <AnimatedNumber value={kpis.pending} />
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Aprovados</span>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Aprovados
+          </span>
           <span className="text-xl font-semibold text-success mt-1 block">
             <AnimatedNumber value={kpis.approved} />
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Rejeitados</span>
-          <span className={`text-xl font-semibold mt-1 block ${kpis.rejected > 0 ? "text-danger" : "text-ink"}`}>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Rejeitados
+          </span>
+          <span
+            className={`text-xl font-semibold mt-1 block ${kpis.rejected > 0 ? "text-danger" : "text-ink"}`}
+          >
             <AnimatedNumber value={kpis.rejected} />
           </span>
         </div>
@@ -135,7 +156,14 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
             <div className="h-28">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={providerData} dataKey="value" nameKey="name" innerRadius={28} outerRadius={46} paddingAngle={2}>
+                  <Pie
+                    data={providerData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={28}
+                    outerRadius={46}
+                    paddingAngle={2}
+                  >
                     {providerData.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} stroke="transparent" />
                     ))}
@@ -149,7 +177,10 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
             </div>
             <div className="flex justify-center gap-4 pt-2 border-t border-line">
               {providerData.map((entry) => (
-                <span key={entry.name} className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                <span
+                  key={entry.name}
+                  className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary"
+                >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: entry.color }}

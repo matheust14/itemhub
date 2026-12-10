@@ -52,11 +52,11 @@ Confirme o registro e mantenha fora do cliente qualquer permissão de escrita em
 
 ## CSP, cabeçalhos e código cliente
 
-`vercel.json` entrega CSP em `Content-Security-Policy-Report-Only` e relata em `/api/csp-report`. O endpoint limita payloads a 8 KiB, aceita os formatos CSP/Reporting API, registra apenas diretivas e origens e não guarda URLs com query string. Fontes foram hospedadas localmente; Vite já gera build sem source maps públicos. HSTS evita `preload` por enquanto porque a propriedade e todos os subdomínios ainda precisam ser confirmados.
+`vercel.json` entrega `Content-Security-Policy` em enforcement e mantém `Content-Security-Policy-Report-Only` como fallback de observação, ambas relatando em `/api/csp-report`. O endpoint limita payloads a 8 KiB, aceita os formatos CSP/Reporting API, registra apenas diretivas e origens e não guarda URLs com query string. Fontes foram hospedadas localmente; Vite já gera build sem source maps públicos. HSTS evita `preload` por enquanto porque a propriedade e todos os subdomínios ainda precisam ser confirmados.
 
 - Inspecione as violações em **Vercel → Logs** e classifique origem/diretiva antes de alterar a política.
-- Esta configuração não usa `unsafe-inline` nem `unsafe-eval`, mas ainda pode registrar estilos inline usados pela aplicação; mantenha Report-Only até substituir/autorizar somente o necessário.
-- Não promova para `Content-Security-Policy` de bloqueio sem um ciclo de testes de login Google, App Check, gráficos, PDF e tema.
+- `style-src` autoriza `'unsafe-inline'` porque Framer Motion aplica estilos inline e Tailwind/Vite usa estilos gerados em tempo de execução. Não há `unsafe-eval`.
+- Antes de remover o fallback Report-Only, teste login Google, App Check, gráficos, PDF e tema em produção.
 - Scripts dinâmicos geridos pelos SDKs Firebase/reCAPTCHA não são tags CDN estáticas onde seja possível aplicar SRI. Não acrescente tags externas sem revisar CSP/SRI.
 - Trusted Types ainda não foi ativado; valide compatibilidade com Firebase, geração de PDF e bibliotecas antes de impor.
 

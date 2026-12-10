@@ -6,7 +6,16 @@ import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
 import type { AuditLogFilters } from "@/services/audit.js";
-import { Button, Card, EmptyState, Input, PageHeader, Skeleton, useConfirm, useToast } from "@/shared/components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Skeleton,
+  useConfirm,
+  useToast,
+} from "@/shared/components";
 
 import { AuditAnalytics } from "../components/AuditAnalytics.js";
 import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
@@ -225,61 +234,61 @@ export const AdminLogs: React.FC = () => {
           />
         </div>
 
-      {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
-        </div>
-      ) : loadError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
-          <p className="text-sm text-danger font-medium">{loadError}</p>
-          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
-            Tentar novamente
-          </Button>
-        </div>
-      ) : searchFilteredLogs.length === 0 ? (
-        <EmptyState
-          icon={<Filter className="w-5 h-5" />}
-          title="Nenhum registro de auditoria encontrado"
-          description="Ajuste o período ou os filtros selecionados."
-        />
-      ) : (
-        <DeviceSwitch
-          mobile={
-            <AuditLogResults
-              logs={searchFilteredLogs}
-              compact
-              expandedLogId={expandedLogId}
-              existingTargets={existingTargets}
-              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
-            />
-          }
-          desktop={
-            <AuditLogResults
-              logs={searchFilteredLogs}
-              compact={false}
-              expandedLogId={expandedLogId}
-              existingTargets={existingTargets}
-              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
-            />
-          }
-        />
-      )}
+        {loading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </div>
+        ) : loadError ? (
+          <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
+            <p className="text-sm text-danger font-medium">{loadError}</p>
+            <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : searchFilteredLogs.length === 0 ? (
+          <EmptyState
+            icon={<Filter className="w-5 h-5" />}
+            title="Nenhum registro de auditoria encontrado"
+            description="Ajuste o período ou os filtros selecionados."
+          />
+        ) : (
+          <DeviceSwitch
+            mobile={
+              <AuditLogResults
+                logs={searchFilteredLogs}
+                compact
+                expandedLogId={expandedLogId}
+                existingTargets={existingTargets}
+                onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+              />
+            }
+            desktop={
+              <AuditLogResults
+                logs={searchFilteredLogs}
+                compact={false}
+                expandedLogId={expandedLogId}
+                existingTargets={existingTargets}
+                onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+              />
+            }
+          />
+        )}
 
-      {!loading && !loadError && hasMore && (
-        <div className="flex justify-center border-t border-line pt-4">
-          <Button variant="outline" onClick={handleLoadMore} isLoading={loadingMore} className="min-w-44">
-            Carregar mais registros
-          </Button>
-        </div>
-      )}
+        {!loading && !loadError && hasMore && (
+          <div className="flex justify-center border-t border-line pt-4">
+            <Button variant="outline" onClick={handleLoadMore} isLoading={loadingMore} className="min-w-44">
+              Carregar mais registros
+            </Button>
+          </div>
+        )}
 
-      <AuditFilterSheet isOpen={isFilterSheetOpen} onClose={() => setIsFilterSheetOpen(false)}>
-        {filterControls}
-      </AuditFilterSheet>
-      {dialog}
-    </Card>
+        <AuditFilterSheet isOpen={isFilterSheetOpen} onClose={() => setIsFilterSheetOpen(false)}>
+          {filterControls}
+        </AuditFilterSheet>
+        {dialog}
+      </Card>
     </div>
   );
 };

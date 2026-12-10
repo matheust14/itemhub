@@ -242,11 +242,7 @@ export async function createItem(input: ItemInput): Promise<Item> {
   }
 }
 
-export async function updateItem(
-  id: string,
-  input: ItemInput,
-  expectedRevision?: string
-): Promise<void> {
+export async function updateItem(id: string, input: ItemInput, expectedRevision?: string): Promise<void> {
   try {
     requireUser();
     validateItemInput(input);

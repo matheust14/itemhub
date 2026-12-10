@@ -112,7 +112,7 @@ export const Items: React.FC = () => {
     isSaving,
     modalTitle,
     onChange,
-  } = useItemForm({ categories, locations, confirm, showToast });
+  } = useItemForm({ categories, locations, items, confirm, showToast });
   const { handleDuplicate, requestDeleteItem } = useItemsManagementActions({ confirm, showToast });
 
   useEffect(() => {

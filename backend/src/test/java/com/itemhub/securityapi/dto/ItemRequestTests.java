@@ -3,6 +3,8 @@ package com.itemhub.securityapi.dto;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,5 +48,23 @@ class ItemRequestTests {
                   "unexpected": true
                 }
                 """, ItemRequest.class));
+    }
+
+    @Test
+    void rejectsNegativeAndOversizedQuantities() throws Exception {
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+        ItemRequest request = objectMapper.readValue("""
+                {
+                  "name": "Publicação",
+                  "code": "PUB-1",
+                  "categoryId": "category-1",
+                  "locationId": "location-1",
+                  "quantity": -1,
+                  "minQuantity": 1000000001,
+                  "unit": "exemplares"
+                }
+                """, ItemRequest.class);
+
+        assertFalse(validator.validate(request).isEmpty());
     }
 }

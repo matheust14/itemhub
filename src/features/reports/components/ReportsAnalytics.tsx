@@ -1,5 +1,16 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { AnimatedNumber, ChartCard } from "@/shared/components";
@@ -31,7 +42,9 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
   const kpis = useMemo(() => {
     const titles = items.length;
     const units = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
-    const alerts = items.filter((item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL").length;
+    const alerts = items.filter(
+      (item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL"
+    ).length;
     const activeLocs = new Set(items.map((item) => item.locationId).filter(Boolean)).size;
     return { titles, units, alerts, activeLocs };
   }, [items]);
@@ -96,7 +109,9 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Em alerta / zerados
           </span>
-          <span className={`text-lg font-semibold mt-1 block ${kpis.alerts > 0 ? "text-warning" : "text-success"}`}>
+          <span
+            className={`text-lg font-semibold mt-1 block ${kpis.alerts > 0 ? "text-warning" : "text-success"}`}
+          >
             <AnimatedNumber value={kpis.alerts} />
           </span>
         </div>
@@ -123,7 +138,14 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
             <div className="h-36">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={36} outerRadius={58} paddingAngle={2}>
+                  <Pie
+                    data={statusData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={36}
+                    outerRadius={58}
+                    paddingAngle={2}
+                  >
                     {statusData.map((entry) => (
                       <Cell key={entry.status} fill={STATUS_COLORS[entry.status]} stroke="transparent" />
                     ))}
@@ -137,7 +159,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
             </div>
             <div className="flex flex-wrap justify-center gap-3 pt-2 border-t border-line">
               {statusData.map((entry) => (
-                <span key={entry.status} className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                <span
+                  key={entry.status}
+                  className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary"
+                >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: STATUS_COLORS[entry.status] }}
@@ -177,7 +202,10 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
               />
               <Bar dataKey="quantidade" radius={[6, 6, 0, 0]} maxBarSize={36}>
                 {locationData.map((_, index) => (
-                  <Cell key={`rep-loc-${index}`} fill={chartTheme.palette[index % chartTheme.palette.length]} />
+                  <Cell
+                    key={`rep-loc-${index}`}
+                    fill={chartTheme.palette[index % chartTheme.palette.length]}
+                  />
                 ))}
               </Bar>
             </BarChart>

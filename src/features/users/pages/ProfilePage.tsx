@@ -3,7 +3,7 @@ import React from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Card } from "@/shared/components";
+import { Card, PageHeader } from "@/shared/components";
 
 export const Profile: React.FC = () => {
   const { user, role } = useAuth();
@@ -31,7 +31,9 @@ export const Profile: React.FC = () => {
         : "Sua conta pode consultar os dados, sem permissões para alterá-los.";
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="space-y-6">
+      <PageHeader title="Perfil" description="Seus dados de conta e nível de acesso no ItemHub." />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <Card className="md:col-span-1 text-center flex flex-col items-center justify-center p-8">
         {userPicture ? (
           <img
@@ -88,6 +90,7 @@ export const Profile: React.FC = () => {
           {accessDescription}
         </p>
       </Card>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,16 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { AnimatedNumber, ChartCard } from "@/shared/components";
@@ -45,7 +56,9 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
   const kpis = useMemo(() => {
     const totalTitles = items.length;
     const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
-    const alertCount = items.filter((item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL").length;
+    const alertCount = items.filter(
+      (item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL"
+    ).length;
     const avgUnits = totalTitles > 0 ? Math.round(totalUnits / totalTitles) : 0;
     return { totalTitles, totalUnits, alertCount, avgUnits };
   }, [items]);
@@ -72,7 +85,10 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
 
   const categoryData = useMemo(() => {
     const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
-    const groups = new Map<string, { categoryId: string; name: string; fullName: string; quantidade: number }>();
+    const groups = new Map<
+      string,
+      { categoryId: string; name: string; fullName: string; quantidade: number }
+    >();
 
     for (const item of items) {
       const fullName = categoryNames.get(item.categoryId) || item.category?.name || "Geral";
@@ -117,14 +133,17 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
             Volume físico
           </span>
           <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.totalUnits} /> <span className="text-xs font-normal text-ink-muted">un</span>
+            <AnimatedNumber value={kpis.totalUnits} />{" "}
+            <span className="text-xs font-normal text-ink-muted">un</span>
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Em alerta / zerados
           </span>
-          <span className={`text-xl font-semibold mt-1 block ${kpis.alertCount > 0 ? "text-warning" : "text-success"}`}>
+          <span
+            className={`text-xl font-semibold mt-1 block ${kpis.alertCount > 0 ? "text-warning" : "text-success"}`}
+          >
             <AnimatedNumber value={kpis.alertCount} />
           </span>
         </div>
@@ -133,7 +152,8 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
             Média por título
           </span>
           <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.avgUnits} /> <span className="text-xs font-normal text-ink-muted">un</span>
+            <AnimatedNumber value={kpis.avgUnits} />{" "}
+            <span className="text-xs font-normal text-ink-muted">un</span>
           </span>
         </div>
       </div>
@@ -188,7 +208,9 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
                   type="button"
                   onClick={() => onToggleStatus(selectedStatus === entry.status ? "" : entry.status)}
                   className={`inline-flex items-center gap-1.5 text-[11px] motion-fast ${
-                    selectedStatus === entry.status ? "font-semibold text-ink" : "text-ink-secondary hover:text-ink"
+                    selectedStatus === entry.status
+                      ? "font-semibold text-ink"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
                   <span

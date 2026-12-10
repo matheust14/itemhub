@@ -1,3 +1,5 @@
+export type ItemStatus = "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
+
 export interface Item {
   id: string;
   name: string;
@@ -8,7 +10,7 @@ export interface Item {
   quantity: number;
   minQuantity: number;
   unit: string;
-  status: "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
+  status: ItemStatus;
   supplier?: string;
   createdBy?: string;
   createdByName?: string;

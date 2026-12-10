@@ -1,6 +1,7 @@
 import { type DocumentData, Timestamp } from "firebase/firestore";
 
 import type { Item, StockMovement } from "@/shared/types";
+import { calculateItemStatus } from "@/shared/utils/itemStatus.js";
 
 function asDate(value: unknown): Date {
   if (value instanceof Timestamp) return value.toDate();
@@ -11,13 +12,6 @@ function asDate(value: unknown): Date {
 
 function timestampRevision(value: unknown): string | undefined {
   return value instanceof Timestamp ? `${value.seconds}:${value.nanoseconds}` : undefined;
-}
-
-function calculateStatus(quantity: number, minimum: number, storedStatus?: string): Item["status"] {
-  if (storedStatus === "INATIVO") return "INATIVO";
-  if (quantity <= 0) return "INDISPONIVEL";
-  if (quantity <= minimum) return "ESTOQUE_BAIXO";
-  return "DISPONIVEL";
 }
 
 export function toItem(id: string, data: DocumentData): Item {
@@ -40,7 +34,7 @@ export function toItem(id: string, data: DocumentData): Item {
     quantity,
     minQuantity,
     unit: String(data.unidade ?? "exemplares"),
-    status: calculateStatus(quantity, minQuantity, data.status),
+    status: calculateItemStatus(quantity, minQuantity, data.status),
     supplier: typeof data.fornecedor === "string" ? data.fornecedor : undefined,
     createdBy: String(data.criadoPor ?? ""),
     createdByName: typeof data.criadoPorNome === "string" ? data.criadoPorNome : undefined,

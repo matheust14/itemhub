@@ -13,6 +13,7 @@ type ShowToast = ReturnType<typeof useToast>["showToast"];
 interface UseItemFormOptions {
   categories: Category[];
   locations: Location[];
+  items: Item[];
   confirm: Confirm;
   showToast: ShowToast;
 }
@@ -30,7 +31,7 @@ const emptyForm: ItemFormValues = {
   supplier: "Betel",
 };
 
-export function useItemForm({ categories, locations, confirm, showToast }: UseItemFormOptions) {
+export function useItemForm({ categories, locations, items, confirm, showToast }: UseItemFormOptions) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [modalTitle, setModalTitle] = useState("Registrar Nova Publicação");
@@ -103,6 +104,15 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     const errors: Record<string, string> = {};
     if (!form.name.trim()) errors.name = "O título é obrigatório.";
     if (!form.code.trim()) errors.code = "O código/símbolo é obrigatório.";
+    const normalizedCode = form.code.trim().toLocaleLowerCase("pt-BR");
+    if (
+      normalizedCode &&
+      items.some(
+        (item) => item.id !== form.id && item.code.trim().toLocaleLowerCase("pt-BR") === normalizedCode
+      )
+    ) {
+      errors.code = "Este código/símbolo já está em uso.";
+    }
     if (!form.categoryId) {
       errors.categoryId =
         categories.length === 0
@@ -115,8 +125,12 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
           ? "Cadastre ao menos uma estante antes de criar uma publicação."
           : "Selecione uma localização.";
     }
-    if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
-    if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
+    if (!Number.isSafeInteger(form.quantity) || form.quantity < 0 || form.quantity > 1_000_000_000) {
+      errors.quantity = "Informe uma quantidade inteira entre 0 e 1.000.000.000.";
+    }
+    if (!Number.isSafeInteger(form.minQuantity) || form.minQuantity < 0 || form.minQuantity > 1_000_000_000) {
+      errors.minQuantity = "Informe um alerta inteiro entre 0 e 1.000.000.000.";
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };

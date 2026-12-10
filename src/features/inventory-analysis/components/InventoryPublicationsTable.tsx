@@ -133,7 +133,7 @@ export const InventoryPublicationsTable: React.FC<InventoryPublicationsTableProp
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-page text-xs uppercase text-ink-muted">
+            <thead className="bg-surface-muted text-xs uppercase text-ink-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">
                   Publicação

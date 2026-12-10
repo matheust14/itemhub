@@ -72,5 +72,7 @@ export interface InventoryAnalysisSnapshot {
   top10Criticas: StockPublication[];
   analiseIA: AiStockAnalysis | null;
   analiseGeradaEm: string | null;
+  /** Identificador do modelo Gemini usado na última análise (ex.: "gemini-3.5-flash-lite"). */
+  analiseModelo?: string | null;
   cache?: boolean;
 }

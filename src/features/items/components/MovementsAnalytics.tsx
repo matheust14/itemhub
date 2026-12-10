@@ -173,8 +173,22 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
                   name === "entradas" ? "Entradas" : "Saídas",
                 ]}
               />
-              <Area type="monotone" dataKey="entradas" stroke="#10B981" strokeWidth={2} fill="#10B981" fillOpacity={0.14} />
-              <Area type="monotone" dataKey="saidas" stroke="#DC2626" strokeWidth={2} fill="#DC2626" fillOpacity={0.12} />
+              <Area
+                type="monotone"
+                dataKey="entradas"
+                stroke="#10B981"
+                strokeWidth={2}
+                fill="#10B981"
+                fillOpacity={0.14}
+              />
+              <Area
+                type="monotone"
+                dataKey="saidas"
+                stroke="#DC2626"
+                strokeWidth={2}
+                fill="#DC2626"
+                fillOpacity={0.12}
+              />
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>

@@ -49,11 +49,7 @@ export const CategoriesAndLocations: React.FC = () => {
         description="Organização temática e mapeamento físico das publicações no Salão do Reino."
       />
 
-      <TaxonomyAnalytics
-        categories={categories}
-        locations={locations}
-        taxonomyLoading={loading}
-      />
+      <TaxonomyAnalytics categories={categories} locations={locations} taxonomyLoading={loading} />
 
       {error && (
         <div

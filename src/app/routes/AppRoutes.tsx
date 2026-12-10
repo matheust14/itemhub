@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { TaxonomyProvider } from "@/contexts/TaxonomyContext.js";
 
+import { RouteErrorBoundary } from "./RouteErrorBoundary.js";
 import {
   AdminMfaRoute,
   AuthStatusRoute,
@@ -59,192 +60,194 @@ export const AppRoutes: React.FC = () => {
     <BrowserRouter>
       <TaxonomyProvider>
         <Suspense fallback={<RouteSkeleton />}>
-          <Routes>
-            {/* Rotas Públicas */}
-            <Route
-              path="/login"
-              element={
-                <PublicRoute>
-                  <Login />
-                </PublicRoute>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <PublicRoute>
-                  <Register />
-                </PublicRoute>
-              }
-            />
-            <Route
-              path="/forgot-password"
-              element={
-                <PublicRoute>
-                  <ForgotPassword />
-                </PublicRoute>
-              }
-            />
-            <Route
-              path="/verify-email"
-              element={
-                <AuthStatusRoute screen="verify">
-                  <VerifyEmail />
-                </AuthStatusRoute>
-              }
-            />
-            <Route
-              path="/pending"
-              element={
-                <AuthStatusRoute screen="pending">
-                  <PendingAccess />
-                </AuthStatusRoute>
-              }
-            />
-            <Route
-              path="/access-denied"
-              element={
-                <AuthStatusRoute screen="denied">
-                  <AccessDenied />
-                </AuthStatusRoute>
-              }
-            />
-            <Route
-              path="/security/mfa"
-              element={
-                <AdminMfaRoute>
-                  <AdminMfa />
-                </AdminMfaRoute>
-              }
-            />
+          <RouteErrorBoundary>
+            <Routes>
+              {/* Rotas Públicas */}
+              <Route
+                path="/login"
+                element={
+                  <PublicRoute>
+                    <Login />
+                  </PublicRoute>
+                }
+              />
+              <Route
+                path="/register"
+                element={
+                  <PublicRoute>
+                    <Register />
+                  </PublicRoute>
+                }
+              />
+              <Route
+                path="/forgot-password"
+                element={
+                  <PublicRoute>
+                    <ForgotPassword />
+                  </PublicRoute>
+                }
+              />
+              <Route
+                path="/verify-email"
+                element={
+                  <AuthStatusRoute screen="verify">
+                    <VerifyEmail />
+                  </AuthStatusRoute>
+                }
+              />
+              <Route
+                path="/pending"
+                element={
+                  <AuthStatusRoute screen="pending">
+                    <PendingAccess />
+                  </AuthStatusRoute>
+                }
+              />
+              <Route
+                path="/access-denied"
+                element={
+                  <AuthStatusRoute screen="denied">
+                    <AccessDenied />
+                  </AuthStatusRoute>
+                }
+              />
+              <Route
+                path="/security/mfa"
+                element={
+                  <AdminMfaRoute>
+                    <AdminMfa />
+                  </AdminMfaRoute>
+                }
+              />
 
-            {/* Rotas Protegidas de Negócio */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/items"
-              element={
-                <ProtectedRoute>
-                  <Items />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/items/:id"
-              element={
-                <ProtectedRoute>
-                  <ItemDetails />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/categories"
-              element={
-                <ProtectedRoute>
-                  <CategoriesAndLocations />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/locations"
-              element={
-                <ProtectedRoute>
-                  <CategoriesAndLocations />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/movements"
-              element={
-                <ProtectedRoute>
-                  <MovementsHistory />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/calculator"
-              element={
-                <ProtectedRoute>
-                  <Calculator />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/reports"
-              element={
-                <ProtectedRoute>
-                  <Reports />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/inventory-analysis"
-              element={
-                <PermissionRoute action="view" label="visualizar a análise de exemplares">
-                  <InventoryAnalysis />
-                </PermissionRoute>
-              }
-            />
+              {/* Rotas Protegidas de Negócio */}
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/items"
+                element={
+                  <ProtectedRoute>
+                    <Items />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/items/:id"
+                element={
+                  <ProtectedRoute>
+                    <ItemDetails />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/categories"
+                element={
+                  <ProtectedRoute>
+                    <CategoriesAndLocations />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/locations"
+                element={
+                  <ProtectedRoute>
+                    <CategoriesAndLocations />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/movements"
+                element={
+                  <ProtectedRoute>
+                    <MovementsHistory />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/calculator"
+                element={
+                  <ProtectedRoute>
+                    <Calculator />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute>
+                    <Reports />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/inventory-analysis"
+                element={
+                  <PermissionRoute action="view" label="visualizar a análise de exemplares">
+                    <InventoryAnalysis />
+                  </PermissionRoute>
+                }
+              />
 
-            {/* Administração & Configurações */}
-            <Route
-              path="/admin/logs"
-              element={
-                <PermissionRoute action="viewAudit" label="visualizar a auditoria">
-                  <AdminLogs />
-                </PermissionRoute>
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <PermissionRoute action="managePermissions" label="gerenciar permissões">
-                  <AdminUsers />
-                </PermissionRoute>
-              }
-            />
-            <Route
-              path="/admin/approvals"
-              element={
-                <PermissionRoute action="approveUsers" label="aprovar usuários">
-                  <AdminApprovals />
-                </PermissionRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <Settings />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/forbidden"
-              element={
-                <ProtectedRoute>
-                  <PermissionDeniedPage />
-                </ProtectedRoute>
-              }
-            />
+              {/* Administração & Configurações */}
+              <Route
+                path="/admin/logs"
+                element={
+                  <PermissionRoute action="viewAudit" label="visualizar a auditoria">
+                    <AdminLogs />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="/admin/users"
+                element={
+                  <PermissionRoute action="managePermissions" label="gerenciar permissões">
+                    <AdminUsers />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="/admin/approvals"
+                element={
+                  <PermissionRoute action="approveUsers" label="aprovar usuários">
+                    <AdminApprovals />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <Settings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/forbidden"
+                element={
+                  <ProtectedRoute>
+                    <PermissionDeniedPage />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </RouteErrorBoundary>
         </Suspense>
       </TaxonomyProvider>
     </BrowserRouter>

@@ -49,23 +49,28 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     confirmText="Salvar publicação"
     isLoading={isSaving}
   >
-    <div className="space-y-4">
-      <Input
-        label="Título da publicação *"
-        value={form.name}
-        onChange={(event) => onChange({ name: event.target.value })}
-        placeholder="Ex: O que a Bíblia ensina?"
-        error={errors.name}
-      />
-      <Input
-        label="Símbolo / Código *"
-        value={form.code}
-        onChange={(event) => onChange({ code: event.target.value })}
-        placeholder="Ex: bh"
-        error={errors.code}
-      />
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Identificação</h4>
+        <Input
+          label="Título da publicação *"
+          value={form.name}
+          onChange={(event) => onChange({ name: event.target.value })}
+          placeholder="Ex: O que a Bíblia ensina?"
+          error={errors.name}
+        />
+        <Input
+          label="Símbolo / Código *"
+          value={form.code}
+          onChange={(event) => onChange({ code: event.target.value })}
+          placeholder="Ex: bh"
+          error={errors.code}
+        />
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <section className="space-y-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Classificação</h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Select
           label="Categoria *"
           value={form.categoryId}
@@ -99,9 +104,12 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             ))
           )}
         </Select>
-      </div>
+        </div>
+      </section>
 
-      <div className="grid grid-cols-3 gap-3">
+      <section className="space-y-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Estoque</h4>
+        <div className="grid grid-cols-3 gap-3">
         <Input
           label="Quantidade em estoque *"
           type="number"
@@ -128,22 +136,26 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           onChange={(event) => onChange({ unit: event.target.value })}
           placeholder="exemplares"
         />
-      </div>
+        </div>
+      </section>
 
-      <Input
-        label="Origem / Fornecedor"
-        value={form.supplier}
-        onChange={(event) => onChange({ supplier: event.target.value })}
-        placeholder="Ex: Betel"
-      />
+      <section className="space-y-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Detalhes</h4>
+        <Input
+          label="Origem / Fornecedor"
+          value={form.supplier}
+          onChange={(event) => onChange({ supplier: event.target.value })}
+          placeholder="Ex: Betel"
+        />
 
-      <Textarea
-        label="Observações / Idioma"
-        rows={2}
-        value={form.description}
-        onChange={(event) => onChange({ description: event.target.value })}
-        placeholder="Idiomas ou detalhes específicos..."
-      />
+        <Textarea
+          label="Observações / Idioma"
+          rows={2}
+          value={form.description}
+          onChange={(event) => onChange({ description: event.target.value })}
+          placeholder="Idiomas ou detalhes específicos..."
+        />
+      </section>
     </div>
   </Modal>
 );

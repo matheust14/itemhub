@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Card, useToast } from "@/shared/components";
+import { Card, PageHeader, useToast } from "@/shared/components";
 
 import { CalculatorHistoryPanel } from "../components/CalculatorHistoryPanel.js";
 import { CalculatorKeypad } from "../components/CalculatorKeypad.js";
@@ -161,7 +161,12 @@ export const Calculator: React.FC = () => {
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+    <div className="space-y-6">
+      <PageHeader
+        title="Calculadora"
+        description="Aritmética básica e fórmulas científicas com histórico local."
+      />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
       <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
         <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
           Motor Matemático
@@ -201,6 +206,7 @@ export const Calculator: React.FC = () => {
           />
         )}
       </Card>
+      </div>
     </div>
   );
 };

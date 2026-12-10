@@ -1,5 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
+import { createError, requestGeminiText } from "./stock-analysis-common.js";
 import { parseStockAnalysisResponse } from "./stock-analysis-validation.js";
 
 const SYSTEM_INSTRUCTION =
@@ -29,35 +28,37 @@ ${JSON.stringify({ indicadores: indicators, publicacoesCriticas: criticalPublica
 
 export async function generateGeminiStockAnalysis({ indicators, criticalPublications, signal }) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw Object.assign(new Error("gemini_not_configured"), { code: "gemini_not_configured" });
+  if (!apiKey) throw createError("gemini_not_configured");
 
-  const client = new GoogleGenerativeAI(apiKey);
   const configuredModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
   const modelNames = [...new Set([configuredModel, DEFAULT_MODEL])];
 
   for (const modelName of modelNames) {
-    const model = client.getGenerativeModel({
-      model: modelName,
-      systemInstruction: SYSTEM_INSTRUCTION,
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 1_600,
-        responseMimeType: "application/json",
-      },
-    });
-
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        const result = await model.generateContent(
-          analysisPrompt(indicators, criticalPublications, attempt > 0),
-          { signal }
-        );
-        return parseStockAnalysisResponse(result.response.text());
+        const text = await requestGeminiText({
+          apiKey,
+          model: modelName,
+          prompt: analysisPrompt(indicators, criticalPublications, attempt > 0),
+          systemInstruction: SYSTEM_INSTRUCTION,
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 1_600,
+            responseMimeType: "application/json",
+          },
+          signal,
+        });
+        return { analysis: parseStockAnalysisResponse(text), model: modelName };
       } catch (error) {
         if (error.status === 404 && modelName !== DEFAULT_MODEL) break;
-        if (error.message !== "invalid_ai_response" || attempt === 1) throw error;
+        if (
+          (error.code !== "invalid_ai_response" && error.message !== "invalid_ai_response") ||
+          attempt === 1
+        ) {
+          throw error;
+        }
       }
     }
   }
-  throw Object.assign(new Error("invalid_ai_response"), { code: "invalid_ai_response" });
+  throw createError("invalid_ai_response");
 }

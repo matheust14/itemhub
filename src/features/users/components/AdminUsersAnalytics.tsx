@@ -1,5 +1,16 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { AnimatedNumber, ChartCard } from "@/shared/components";
@@ -78,14 +89,20 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Ativos</span>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Ativos
+          </span>
           <span className="text-xl font-semibold text-success mt-1 block">
             <AnimatedNumber value={kpis.active} />
           </span>
         </div>
         <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Bloqueados</span>
-          <span className={`text-xl font-semibold mt-1 block ${kpis.blocked > 0 ? "text-danger" : "text-ink"}`}>
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Bloqueados
+          </span>
+          <span
+            className={`text-xl font-semibold mt-1 block ${kpis.blocked > 0 ? "text-danger" : "text-ink"}`}
+          >
             <AnimatedNumber value={kpis.blocked} />
           </span>
         </div>

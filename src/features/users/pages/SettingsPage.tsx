@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { coreStore } from "@/services/api.js";
-import { Button, Card, useConfirm, useToast } from "@/shared/components";
+import { Button, Card, PageHeader, useConfirm, useToast } from "@/shared/components";
 import type { ThemeMode } from "@/theme/tokens.js";
 
 export const Settings: React.FC = () => {
@@ -93,6 +93,10 @@ export const Settings: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="Configurações"
+        description="Preferências da interface, backup de dados e opções administrativas."
+      />
       <Card className="space-y-5">
         <div>
           <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">

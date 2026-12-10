@@ -69,14 +69,21 @@ export const designTokens = {
     sansFamily: "'Inter', system-ui, -apple-system, sans-serif",
     monoFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     scale: {
-      xs: "0.75rem", // 12px
+      xs: "0.75rem", // 12px — legenda
       sm: "0.8125rem", // 13px
-      base: "0.875rem", // 14px
-      md: "1rem", // 16px
+      base: "0.875rem", // 14px — corpo
+      md: "1rem", // 16px — subtítulo
       lg: "1.125rem", // 18px
-      xl: "1.25rem", // 20px
+      xl: "1.25rem", // 20px — seção
       "2xl": "1.5rem", // 24px
-      "3xl": "1.875rem", // 30px
+      "3xl": "1.75rem", // 28px — título de página
+    },
+    semantic: {
+      pageTitle: "1.75rem", // 28px / 700
+      sectionTitle: "1.25rem", // 20px / 600
+      subtitle: "1rem", // 16px / 600
+      body: "0.875rem", // 14px / 400
+      caption: "0.75rem", // 12px / 500
     },
     lineHeight: {
       tight: 1.25,
@@ -88,7 +95,7 @@ export const designTokens = {
       regular: 400,
       medium: 500,
       semibold: 600,
-      bold: 600,
+      bold: 700,
     },
   },
 
@@ -103,18 +110,18 @@ export const designTokens = {
   },
 
   radius: {
-    sm: "0.5rem", // 8px
-    md: "0.625rem", // 10px
-    lg: "0.75rem", // 12px
-    xl: "0.75rem", // 12px
+    sm: "0.5rem", // 8px — inputs e botões
+    md: "0.75rem", // 12px — cards
+    lg: "1rem", // 16px — modais
+    xl: "1rem", // 16px
     full: "9999px",
   },
 
   motion: {
-    fastMs: 200,
-    baseMs: 300,
-    slowMs: 400,
-    easing: [0.4, 0, 0.2, 1] as const,
+    fastMs: 150,
+    baseMs: 200,
+    slowMs: 250,
+    easing: [0.22, 1, 0.36, 1] as const,
   },
 
   icons: {

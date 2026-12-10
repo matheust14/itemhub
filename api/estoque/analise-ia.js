@@ -2,6 +2,14 @@ import { createHash } from "node:crypto";
 
 import { authorizeFirebaseUser } from "../_lib/firebase-identity.js";
 import { generateGeminiStockAnalysis } from "../_lib/gemini-stock-analysis.js";
+import {
+  bodyTooLarge,
+  createRequestTimeout,
+  createRateLimiter,
+  getBearerToken,
+  getClientIp,
+  respond,
+} from "../_lib/stock-analysis-common.js";
 import { loadStockSnapshot } from "../_lib/stock-indicators.js";
 
 const RATE_LIMIT = 10;
@@ -10,8 +18,12 @@ const ANALYSIS_CACHE_MS = 5 * 60_000;
 const MAX_RATE_ENTRIES = 5_000;
 const MAX_CACHE_ENTRIES = 500;
 const MAX_BODY_BYTES = 1_024;
-const rateWindows = new Map();
 const analysisCache = new Map();
+const isRateLimited = createRateLimiter({
+  limit: RATE_LIMIT,
+  windowMs: RATE_WINDOW_MS,
+  maxEntries: MAX_RATE_ENTRIES,
+});
 
 export const config = {
   api: {
@@ -22,41 +34,6 @@ export const config = {
 };
 
 export const maxDuration = 45;
-
-function respond(res, status, body, headers = {}) {
-  res.setHeader("Cache-Control", "no-store, max-age=0");
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  for (const [name, value] of Object.entries(headers)) {
-    res.setHeader(name, value);
-  }
-  return res.status(status).json(body);
-}
-
-function getClientIp(req) {
-  const directIp = req.headers["x-real-ip"];
-  if (typeof directIp === "string" && directIp.trim()) return directIp.trim();
-  const forwardedIp = req.headers["x-forwarded-for"];
-  if (typeof forwardedIp === "string" && forwardedIp.trim()) return forwardedIp.split(",")[0].trim();
-  return req.socket?.remoteAddress || "unknown";
-}
-
-function isRateLimited(ip, now = Date.now()) {
-  for (const [key, window] of rateWindows) {
-    if (now - window.startedAt >= RATE_WINDOW_MS) rateWindows.delete(key);
-  }
-  if (rateWindows.size >= MAX_RATE_ENTRIES) {
-    const oldestKey = rateWindows.keys().next().value;
-    if (oldestKey) rateWindows.delete(oldestKey);
-  }
-
-  const window = rateWindows.get(ip);
-  if (!window || now - window.startedAt >= RATE_WINDOW_MS) {
-    rateWindows.set(ip, { startedAt: now, count: 1 });
-    return false;
-  }
-  window.count += 1;
-  return window.count > RATE_LIMIT;
-}
 
 function inventoryCacheKey(projectId, snapshot) {
   const digest = createHash("sha256")
@@ -75,12 +52,12 @@ function getCachedAnalysis(key, now = Date.now()) {
   return entry;
 }
 
-function saveCachedAnalysis(key, analysis, now = Date.now()) {
+function saveCachedAnalysis(key, analysis, model, now = Date.now()) {
   if (analysisCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = analysisCache.keys().next().value;
     if (oldestKey) analysisCache.delete(oldestKey);
   }
-  const entry = { analysis, generatedAt: new Date(now).toISOString(), expiresAt: now + ANALYSIS_CACHE_MS };
+  const entry = { analysis, model, generatedAt: new Date(now).toISOString(), expiresAt: now + ANALYSIS_CACHE_MS };
   analysisCache.set(key, entry);
   return entry;
 }
@@ -203,7 +180,7 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     const body = req.body ?? {};
     if (
-      Buffer.byteLength(JSON.stringify(body), "utf8") > MAX_BODY_BYTES ||
+      bodyTooLarge(body, MAX_BODY_BYTES) ||
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
@@ -214,8 +191,8 @@ export default async function handler(req, res) {
     }
   }
 
-  const authorization = req.headers.authorization;
-  if (typeof authorization !== "string" || !/^Bearer\s+\S+$/i.test(authorization)) {
+  const token = getBearerToken(req);
+  if (!token) {
     return respond(res, 401, { code: "unauthenticated", message: "Entre novamente para continuar." });
   }
 
@@ -229,15 +206,9 @@ export default async function handler(req, res) {
     );
   }
 
-  const timeoutController = new AbortController();
-  const timeout = setTimeout(
-    () => timeoutController.abort(new DOMException("Request timed out", "TimeoutError")),
-    30_000
-  );
-  timeout.unref?.();
-  const signal = timeoutController.signal;
+  const requestTimeout = createRequestTimeout(30_000);
+  const signal = requestTimeout.signal;
   try {
-    const token = authorization.replace(/^Bearer\s+/i, "");
     const { projectId } = await authorizeFirebaseUser(token, { signal });
     const snapshot = await loadStockSnapshot({ projectId, token, signal });
     const key = inventoryCacheKey(projectId, snapshot);
@@ -248,6 +219,7 @@ export default async function handler(req, res) {
         ...snapshot,
         analiseIA: cached?.analysis || null,
         analiseGeradaEm: cached?.generatedAt || null,
+        analiseModelo: cached?.model || null,
       });
     }
 
@@ -256,20 +228,22 @@ export default async function handler(req, res) {
         ...snapshot,
         analiseIA: cached.analysis,
         analiseGeradaEm: cached.generatedAt,
+        analiseModelo: cached.model,
         cache: true,
       });
     }
 
-    const analysis = await generateGeminiStockAnalysis({
+    const { analysis, model } = await generateGeminiStockAnalysis({
       indicators: snapshot.indicadores,
       criticalPublications: snapshot.publicacoesCriticas,
       signal,
     });
-    const saved = saveCachedAnalysis(key, analysis);
+    const saved = saveCachedAnalysis(key, analysis, model);
     return respond(res, 200, {
       ...snapshot,
       analiseIA: saved.analysis,
       analiseGeradaEm: saved.generatedAt,
+      analiseModelo: saved.model,
       cache: false,
     });
   } catch (error) {
@@ -286,6 +260,6 @@ export default async function handler(req, res) {
     }
     return respond(res, failure.status, { code: failure.code, message: failure.message });
   } finally {
-    clearTimeout(timeout);
+    requestTimeout.clear();
   }
 }

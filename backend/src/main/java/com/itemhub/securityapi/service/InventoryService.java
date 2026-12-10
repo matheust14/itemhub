@@ -58,6 +58,12 @@ public class InventoryService {
             if (transaction.get(itemRef).get().exists()) {
                 throw new ApiException(HttpStatus.CONFLICT, "item_exists", "Já existe um item com este identificador.");
             }
+            var codeMatches = transaction.get(firebase.firestore().collection("items")
+                    .whereEqualTo("code", request.code().trim()).limit(1)).get();
+            if (!codeMatches.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "duplicate_code",
+                        "Já existe uma publicação com este código.");
+            }
             DocumentSnapshot category = transaction.get(categoryRef).get();
             DocumentSnapshot location = transaction.get(locationRef).get();
             if (!category.exists() || !location.exists()) {
@@ -95,6 +101,13 @@ public class InventoryService {
                     && !revisionMatches(previousSnapshot.getTimestamp("atualizadoEm"), request.expectedRevision())) {
                 throw new ApiException(HttpStatus.CONFLICT, "stale_item",
                         "Este item foi alterado por outra pessoa. Reabra o formulário antes de salvar.");
+            }
+            var codeMatches = transaction.get(firebase.firestore().collection("items")
+                    .whereEqualTo("code", request.code().trim()).limit(1)).get();
+            if (codeMatches.getDocuments().stream()
+                    .anyMatch(document -> !document.getId().equals(id))) {
+                throw new ApiException(HttpStatus.CONFLICT, "duplicate_code",
+                        "Já existe uma publicação com este código.");
             }
             DocumentSnapshot category = transaction.get(categoryRef).get();
             DocumentSnapshot location = transaction.get(locationRef).get();

@@ -33,9 +33,12 @@ export const AiStockAnalysisCard: React.FC = () => {
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-base font-semibold text-ink">Análise inteligente de exemplares</h2>
+            <h2 className="font-display text-base font-semibold text-ink">
+              Análise inteligente de exemplares
+            </h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Gere observações a partir dos indicadores agregados do Estoque e das movimentações de exemplares.
+              Gere observações a partir dos indicadores agregados do Estoque e das movimentações de
+              exemplares.
             </p>
           </div>
         </div>

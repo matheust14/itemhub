@@ -10,13 +10,14 @@
     "lint": "eslint src tests api scripts functions eslint.config.js",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.mjs\" \"api/**/*.js\" \"scripts/**/*.mjs\" \"functions/**/*.{js,mjs}\" docs/ARCHITECTURE.md package.json .prettierrc.json eslint.config.js vite.config.ts",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.mjs\" \"api/**/*.js\" \"scripts/**/*.mjs\" \"functions/**/*.{js,mjs}\" docs/ARCHITECTURE.md package.json .prettierrc.json eslint.config.js vite.config.ts",
-    "test": "npm run test:calculator && npm run test:permissions && npm run test:csp && npm run test:ai-api && npm run test:inventory-analysis",
+    "test": "npm run test:calculator && npm run test:permissions && npm run test:csp && npm run test:ai-api && npm run test:inventory-analysis && npm run test:item-status",
     "preview": "vite preview",
     "test:calculator": "node --test tests/calculator-expression.test.mjs",
     "test:permissions": "node --test tests/permissions.test.mjs",
     "test:csp": "node --test tests/csp-report.test.mjs",
     "test:ai-api": "node --test tests/ai-stock-analysis-api.test.mjs",
     "test:inventory-analysis": "node --test tests/inventory-analysis.test.mjs",
+    "test:item-status": "node --experimental-strip-types --test tests/item-status.test.mjs",
     "test:security:rules": "firebase emulators:exec --project demo-itemhub-rules --only firestore,storage \"node --test tests/firebase-rules.test.mjs\"",
     "admin:promote": "node scripts/set-admin.mjs",
     "data:backfill-approved": "node scripts/backfill-approved.mjs",
@@ -69,6 +70,6 @@
     "protobufjs@7.6.6": true
   },
   "engines": {
-    "node": "26.x"
+    "node": "24.x"
   }
 }
