@@ -141,7 +141,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
         <div className="min-w-0">
           <p className="text-xs font-medium text-ink-secondary truncate">{label}</p>
           <p
-            className={`mt-1.5 text-[28px] leading-8 font-bold tracking-tight tabular-nums ${toneText[tone]}`}
+            className={`mt-1.5 text-2xl sm:text-[28px] leading-8 font-bold tracking-tight tabular-nums ${toneText[tone]}`}
           >
             {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
           </p>
@@ -168,7 +168,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     </>
   );
 
-  const baseClass = `block w-full rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
+  const baseClass = `ih-card block w-full rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
 
   if (onClick) {
     return (

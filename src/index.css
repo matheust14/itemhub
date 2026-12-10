@@ -135,26 +135,54 @@
 
 @media (max-width: 900px) {
   .dashboard {
-    padding: 24px 20px 40px;
-    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 16px 32px;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dashboard-header {
+    margin-bottom: 20px;
+  }
+
+  .dashboard-title {
+    font-size: 26px;
+  }
+
+  .dashboard-summary {
+    gap: 12px;
   }
 
   .dashboard-card {
     min-height: 0;
-    padding: 20px;
+    padding: 16px;
+    border-radius: 14px;
   }
 
   .dashboard-card-value {
-    font-size: 44px;
-    margin-top: 10px;
+    font-size: 40px;
+    margin-top: 8px;
+  }
+
+  .dashboard-analyses {
+    margin-top: 28px;
+    padding-top: 20px;
   }
 
   .dashboard-panel {
-    padding: 18px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .dashboard-panel-head {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
   }
 
   .dashboard-panel-title {
-    font-size: 18px;
+    font-size: 17px;
+  }
+
+  .dashboard-panel-desc {
+    font-size: 12px;
   }
 }
 
@@ -2091,5 +2119,13 @@ select,
     border-bottom: 1px solid #cbd5e1 !important;
     color: #0f172a !important;
     padding: 8px 10px !important;
+  }
+}
+
+/* Compactação de cards no mobile — mesma lógica do dashboard */
+@media (max-width: 639px) {
+  .ih-card {
+    padding: 14px;
+    gap: 12px;
   }
 }
