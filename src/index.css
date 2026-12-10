@@ -43,7 +43,7 @@
   --ih-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
   --ih-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
   --ih-shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
-  --ih-shadow-lg: 0 12px 24px -8px rgba(15, 23, 42, 0.10), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
+  --ih-shadow-lg: 0 12px 24px -8px rgba(15, 23, 42, 0.1), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
 
   --transition-fast: 150ms;
   --transition-base: 200ms;
@@ -53,7 +53,7 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --ih-bg: 11 15 23;
+  --ih-bg: 20 20 20;
   --ih-surface: 17 24 39;
   --ih-surface-elevated: 23 32 51;
   --ih-surface-muted: 14 20 32;
@@ -94,10 +94,48 @@
   --ih-shadow-lg: 0 12px 28px -8px rgba(2, 6, 23, 0.55), 0 4px 8px -4px rgba(2, 6, 23, 0.3);
 }
 
+:root {
+  --bg-page: #141414;
+  --bg-panel: #1e1e1e;
+  --border-panel: #3a3a3a;
+  --divider: #333333;
+  --text-primary: #f2f2f2;
+  --text-secondary: #9e9e9e;
+  --blue: #2b7de0;
+  --blue-text: #5b9ef0;
+  --green: #4cc15a;
+  --green-bar: #1db528;
+  --green-bg: #1a2a1c;
+  --amber: #e8a010;
+  --amber-bg: #2a2218;
+  --red: #e53935;
+  --neutral-bg: #2a2a2a;
+  --orange-line: #f26b2a;
+  --badge-red-bg: #4a2528;
+  --badge-red-text: #ee6b75;
+  --badge-amber-bg: #3a3017;
+  --badge-amber-text: #e8a820;
+  --radius-card: 16px;
+}
+
+.dashboard-overview {
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    Roboto,
+    sans-serif;
+  color: var(--text-primary);
+}
+
 @layer base {
   body {
     margin: 0;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family:
+      "Inter",
+      system-ui,
+      -apple-system,
+      sans-serif;
     font-size: 0.875rem;
     line-height: 1.5;
     background-color: rgb(var(--ih-bg));
@@ -107,8 +145,15 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4 {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family:
+      "Inter",
+      system-ui,
+      -apple-system,
+      sans-serif;
     font-weight: 600;
     letter-spacing: -0.015em;
   }
@@ -157,7 +202,8 @@
 }
 
 .motion-fast {
-  transition: transform var(--transition-fast) var(--ease-standard),
+  transition:
+    transform var(--transition-fast) var(--ease-standard),
     opacity var(--transition-fast) var(--ease-standard),
     background-color var(--transition-fast) var(--ease-standard),
     border-color var(--transition-fast) var(--ease-standard),
@@ -165,7 +211,8 @@
 }
 
 .motion-base {
-  transition: transform var(--transition-base) var(--ease-standard),
+  transition:
+    transform var(--transition-base) var(--ease-standard),
     opacity var(--transition-base) var(--ease-standard),
     background-color var(--transition-base) var(--ease-standard),
     border-color var(--transition-base) var(--ease-standard),
@@ -174,7 +221,8 @@
 }
 
 .motion-slow {
-  transition: transform var(--transition-slow) var(--ease-standard),
+  transition:
+    transform var(--transition-slow) var(--ease-standard),
     opacity var(--transition-slow) var(--ease-standard);
 }
 
@@ -265,7 +313,13 @@ select,
     user-select: text !important;
   }
 
-  nav, .no-print, button, .modal, .sidebar, aside, header {
+  nav,
+  .no-print,
+  button,
+  .modal,
+  .sidebar,
+  aside,
+  header {
     display: none !important;
   }
 
@@ -275,7 +329,8 @@ select,
     border-collapse: collapse !important;
   }
 
-  th, td {
+  th,
+  td {
     border-bottom: 1px solid #cbd5e1 !important;
     color: #0f172a !important;
     padding: 8px 10px !important;

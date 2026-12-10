@@ -165,7 +165,7 @@ export const designTokens = {
     } satisfies ThemePalette,
 
     dark: {
-      bg: "#0B0F17",
+      bg: "#141414",
       surface: "#111827",
       surfaceElevated: "#172033",
       surfaceMuted: "#0E1420",

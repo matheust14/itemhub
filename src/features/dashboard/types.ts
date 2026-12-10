@@ -79,5 +79,9 @@ export interface DashboardMetrics {
 export interface DashboardPeriodMovementsSummary {
   currentCount: number;
   previousCount: number;
+  currentQuantity: number;
+  previousQuantity: number;
+  entradas: number;
+  saidas: number;
   deltaPercent: number | null;
 }

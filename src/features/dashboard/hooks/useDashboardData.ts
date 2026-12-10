@@ -39,9 +39,9 @@ function dayKey(date: Date): string {
 export function useDashboardData(
   refreshKey: number,
   period: DashboardOverviewPeriod,
-  customStart: string,
-  customEnd: string,
-  categories: Category[]
+  categories: Category[],
+  customStart = "",
+  customEnd = ""
 ) {
   const [loading, setLoading] = useState(true);
   const [chartsLoading, setChartsLoading] = useState(true);
@@ -242,11 +242,26 @@ export function useDashboardData(
   }, [allItems, recentItems]);
 
   const movementSummary = useMemo<DashboardPeriodMovementsSummary>(() => {
-    const currentCount = periodMovements.length;
-    const previousCount = previousPeriodMovements.length;
+    const quantityFor = (movements: StockMovement[], type: StockMovement["type"]) =>
+      movements.reduce((total, movement) => (movement.type === type ? total + movement.quantity : total), 0);
+    const currentEntradas = quantityFor(periodMovements, "ENTRADA");
+    const currentSaidas = quantityFor(periodMovements, "SAIDA");
+    const currentQuantity = currentEntradas + currentSaidas;
+    const previousQuantity =
+      quantityFor(previousPeriodMovements, "ENTRADA") + quantityFor(previousPeriodMovements, "SAIDA");
     const deltaPercent =
-      previousCount > 0 ? Math.round(((currentCount - previousCount) / previousCount) * 100) : null;
-    return { currentCount, previousCount, deltaPercent };
+      previousQuantity > 0
+        ? Math.round(((currentQuantity - previousQuantity) / previousQuantity) * 100)
+        : null;
+    return {
+      currentCount: periodMovements.length,
+      previousCount: previousPeriodMovements.length,
+      currentQuantity,
+      previousQuantity,
+      entradas: currentEntradas,
+      saidas: currentSaidas,
+      deltaPercent,
+    };
   }, [periodMovements, previousPeriodMovements]);
 
   const activity = useMemo<DashboardActivity[]>(
@@ -292,5 +307,6 @@ export function useDashboardData(
     categoryDistribution,
     attentionItems,
     activity,
+    recentMovements,
   };
 }
