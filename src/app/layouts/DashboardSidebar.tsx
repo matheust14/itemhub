@@ -53,7 +53,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         title="ItemHub — Início"
         aria-label="ItemHub — Início"
       >
-        <div className="w-9 h-9 rounded-xl bg-surface-muted border border-line flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-surface-muted flex items-center justify-center shrink-0">
           <Logo className="w-6 h-6" />
         </div>
         {!collapsed && (
@@ -87,7 +87,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           onClick={onToggleCollapse}
           aria-label="Expandir menu lateral"
           title="Expandir menu"
-          className="w-10 h-9 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-muted border border-transparent hover:border-line motion-fast"
+          className="w-10 h-9 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
         >
           <PanelLeftOpen className="w-4 h-4" strokeWidth={2.5} />
         </button>
@@ -195,7 +195,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
       className={`p-3 border-t border-line bg-surface-muted/40 flex flex-col gap-2 shrink-0 ${collapsed ? "items-center" : ""}`}
     >
       {!collapsed ? (
-        <div className="flex items-center justify-between p-2 rounded-xl bg-surface border border-line">
+        <div className="flex items-center justify-between p-2 rounded-xl bg-surface">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary-text flex items-center justify-center font-semibold text-xs shrink-0">
               {userName[0]?.toUpperCase()}
@@ -232,7 +232,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           onClick={onNavigate}
           title={`${userName} (${userRole})`}
           aria-label="Perfil"
-          className="w-10 h-10 rounded-xl bg-surface border border-line flex items-center justify-center text-primary-text font-semibold text-xs hover:bg-surface-muted motion-fast"
+          className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center text-primary-text font-semibold text-xs hover:bg-surface-muted motion-fast"
         >
           {userName[0]?.toUpperCase()}
         </Link>
@@ -243,7 +243,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         onClick={onLogout}
         title={collapsed ? "Sair do sistema" : undefined}
         aria-label="Sair do sistema"
-        className={`flex items-center justify-center gap-2 bg-danger/10 hover:bg-danger/15 text-danger text-xs font-medium rounded-xl motion-fast border border-danger/20 ${
+        className={`flex items-center justify-center gap-2 bg-danger/10 hover:bg-danger/15 text-danger text-xs font-medium rounded-xl motion-fast ${
           collapsed ? "w-10 h-10 p-0" : "w-full px-3 py-2"
         }`}
       >

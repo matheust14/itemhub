@@ -47,7 +47,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenMenu}
-          className="w-10 h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink border border-line motion-fast shrink-0"
+          className="w-10 h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink motion-fast shrink-0"
           aria-label="Abrir menu"
         >
           <Menu className="w-4 h-4" strokeWidth={2.5} />
@@ -58,7 +58,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="w-9 h-9 bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink rounded-xl border border-line motion-fast flex items-center justify-center shrink-0"
+          className="w-9 h-9 bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink rounded-xl motion-fast flex items-center justify-center shrink-0"
           title="Voltar para a tela anterior"
           aria-label="Voltar"
         >
@@ -101,7 +101,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink border border-line inline-flex items-center gap-2"
+        className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center gap-2"
         aria-label="Buscar itens"
         title="Buscar (Ctrl+K)"
       >

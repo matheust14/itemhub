@@ -198,7 +198,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Fechar menu"
-                className="absolute top-3 -right-12 w-10 h-10 flex items-center justify-center bg-surface text-ink rounded-xl border border-line shadow-ih-md"
+                className="absolute top-3 -right-12 w-10 h-10 flex items-center justify-center bg-surface text-ink rounded-xl shadow-ih-md"
               >
                 <X className="w-4 h-4" strokeWidth={2.5} />
               </button>
