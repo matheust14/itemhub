@@ -121,7 +121,6 @@
 /* Dashboard — tema escuro navy dedicado (rota "/" apenas) */
 .dashboard {
   width: 100%;
-  max-width: 1240px;
   margin: 0;
   padding: 32px 40px 48px;
   padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
@@ -138,6 +137,24 @@
   .dashboard {
     padding: 24px 20px 40px;
     padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dashboard-card {
+    min-height: 0;
+    padding: 20px;
+  }
+
+  .dashboard-card-value {
+    font-size: 44px;
+    margin-top: 10px;
+  }
+
+  .dashboard-panel {
+    padding: 18px;
+  }
+
+  .dashboard-panel-title {
+    font-size: 18px;
   }
 }
 
@@ -269,9 +286,9 @@
 }
 
 .dashboard-card {
-  min-height: 268px;
+  min-height: 240px;
   border-radius: 16px;
-  padding: 24px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
 }
@@ -283,8 +300,8 @@
 }
 
 .dashboard-card-value {
-  margin: 14px 0 0;
-  font-size: 52px;
+  margin: 12px 0 0;
+  font-size: 48px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -756,7 +773,7 @@ a.dashboard-movement-name:hover {
 }
 
 .dashboard-skeleton-card {
-  min-height: 268px;
+  min-height: 240px;
   border-radius: 16px;
 }
 
