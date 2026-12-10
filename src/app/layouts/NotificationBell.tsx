@@ -88,7 +88,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
         aria-expanded={isOpen}
         className="w-9 h-9 bg-surface hover:bg-surface-muted rounded-xl relative motion-fast text-ink-secondary hover:text-ink border border-line inline-flex items-center justify-center"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-4 h-4" strokeWidth={2.5} />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-solid ring-2 ring-surface" />
         )}

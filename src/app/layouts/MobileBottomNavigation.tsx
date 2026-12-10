@@ -37,7 +37,7 @@ export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ 
             isActive ? "text-primary-text" : "text-ink-muted active:text-ink"
           }`}
         >
-          <Icon className="w-5 h-5" />
+          <Icon className="w-5 h-5" strokeWidth={2.5} />
           <span>{tab.label}</span>
         </Link>
       );
@@ -47,7 +47,7 @@ export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ 
       onClick={onOpenMore}
       className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-ink-muted active:text-ink motion-fast"
     >
-      <Menu className="w-5 h-5" />
+      <Menu className="w-5 h-5" strokeWidth={2.5} />
       <span>Mais</span>
     </button>
   </nav>

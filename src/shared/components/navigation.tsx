@@ -71,7 +71,7 @@ export const ThemeToggle: React.FC<{ compact?: boolean }> = ({ compact = false }
         compact ? "w-10 h-10" : "h-9 px-3 text-xs font-medium"
       }`}
     >
-      {isDark ? <Sun className="w-4 h-4 text-warning" /> : <Moon className="w-4 h-4 text-primary-text" />}
+      {isDark ? <Sun className="w-4 h-4 text-warning" strokeWidth={2.5} /> : <Moon className="w-4 h-4 text-primary-text" strokeWidth={2.5} />}
       {!compact && <span>{isDark ? "Claro" : "Escuro"}</span>}
     </button>
   );

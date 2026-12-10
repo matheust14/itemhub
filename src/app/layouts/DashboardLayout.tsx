@@ -162,7 +162,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       {isDesktop && (
-        <aside className={`${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}>
+        <aside
+          className={`${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}
+        >
           <DashboardSidebar
             {...sidebarProps}
             collapsed={isSidebarCollapsed}
@@ -198,7 +200,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 aria-label="Fechar menu"
                 className="absolute top-3 -right-12 w-10 h-10 flex items-center justify-center bg-surface text-ink rounded-xl border border-line shadow-ih-md"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={2.5} />
               </button>
             </motion.div>
           </motion.div>

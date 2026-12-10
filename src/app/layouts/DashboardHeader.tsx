@@ -50,7 +50,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           className="w-10 h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink border border-line motion-fast shrink-0"
           aria-label="Abrir menu"
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="w-4 h-4" strokeWidth={2.5} />
         </button>
       )}
 
@@ -62,7 +62,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           title="Voltar para a tela anterior"
           aria-label="Voltar"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" strokeWidth={2.5} />
         </button>
       )}
 
@@ -87,11 +87,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         }`}
       >
         {syncStatus === "offline" ? (
-          <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+          <WifiOff className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
         ) : syncStatus === "syncing" ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.5} aria-hidden="true" />
         ) : (
-          <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+          <Wifi className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
         )}
         <span className="hidden md:inline">
           {syncStatus === "offline" ? "Offline" : syncStatus === "syncing" ? "Sincronizando" : "Sincronizado"}
@@ -105,7 +105,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         aria-label="Buscar itens"
         title="Buscar (Ctrl+K)"
       >
-        <Search className="w-4 h-4" />
+        <Search className="w-4 h-4" strokeWidth={2.5} />
         <kbd className="hidden lg:inline-block text-[10px] font-mono text-ink-muted bg-surface-muted px-1.5 py-0.5 rounded border border-line">
           Ctrl K
         </kbd>
@@ -170,7 +170,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
           transition={{ duration: 0.18 }}
           className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 shadow-ih-lg"
         >
-          <Search className="ml-2 h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+          <Search className="ml-2 h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2.5} aria-hidden="true" />
           <input
             autoFocus
             value={value}
@@ -191,7 +191,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
             className="min-h-10 min-w-10 rounded-xl text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast inline-flex items-center justify-center"
             aria-label="Fechar busca"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={2.5} />
           </button>
         </motion.form>
       </motion.div>

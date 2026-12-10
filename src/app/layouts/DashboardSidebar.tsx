@@ -3,7 +3,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon, User }
 import React from "react";
 import { Link } from "react-router-dom";
 
-import { Logo } from "@/components/Logo.js";
+import { Logo } from "@/shared/components/Logo.js";
 
 export interface DashboardNavItem {
   label: string;
@@ -75,7 +75,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           title="Recolher menu"
           className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast shrink-0"
         >
-          <PanelLeftClose className="w-4 h-4" />
+          <PanelLeftClose className="w-4 h-4" strokeWidth={2.5} />
         </button>
       )}
     </div>
@@ -89,7 +89,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           title="Expandir menu"
           className="w-10 h-9 inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-muted border border-transparent hover:border-line motion-fast"
         >
-          <PanelLeftOpen className="w-4 h-4" />
+          <PanelLeftOpen className="w-4 h-4" strokeWidth={2.5} />
         </button>
       </div>
     )}
@@ -127,7 +127,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                     className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
                   />
                 )}
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} strokeWidth={2.5} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
@@ -170,7 +170,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                       className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
                     />
                   )}
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-primary-text" : "text-ink-muted"}`} strokeWidth={2.5} />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                   {item.path === "/admin/approvals" && pendingApprovals > 0 && (
                     <span
@@ -191,7 +191,9 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
       )}
     </div>
 
-    <div className={`p-3 border-t border-line bg-surface-muted/40 flex flex-col gap-2 shrink-0 ${collapsed ? "items-center" : ""}`}>
+    <div
+      className={`p-3 border-t border-line bg-surface-muted/40 flex flex-col gap-2 shrink-0 ${collapsed ? "items-center" : ""}`}
+    >
       {!collapsed ? (
         <div className="flex items-center justify-between p-2 rounded-xl bg-surface border border-line">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -211,7 +213,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               title="Perfil"
               aria-label="Perfil"
             >
-              <User className="w-3.5 h-3.5" />
+              <User className="w-3.5 h-3.5" strokeWidth={2.5} />
             </Link>
             <Link
               to="/settings"
@@ -220,7 +222,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               title="Configurações"
               aria-label="Configurações"
             >
-              <SettingsIcon className="w-3.5 h-3.5" />
+              <SettingsIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
             </Link>
           </div>
         </div>
@@ -245,7 +247,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           collapsed ? "w-10 h-10 p-0" : "w-full px-3 py-2"
         }`}
       >
-        <LogOut className="w-3.5 h-3.5 shrink-0" />
+        <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
         {!collapsed && <span>Sair do sistema</span>}
       </button>
     </div>
