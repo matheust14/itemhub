@@ -73,30 +73,26 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     </div>
 
     <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-      <span
-        role="status"
-        aria-live="polite"
+      <button
+        type="button"
         aria-label={syncStatusLabel}
         title={syncStatusLabel}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border ${
+        className={`w-9 h-9 inline-flex items-center justify-center rounded-full text-white motion-fast shrink-0 ${
           syncStatus === "offline"
-            ? "bg-warning/10 text-warning border-warning/20"
+            ? "bg-warning"
             : syncStatus === "syncing"
-              ? "bg-primary/10 text-primary-text border-primary/20"
-              : "bg-success/10 text-success border-success/20"
+              ? "bg-primary"
+              : "bg-success"
         }`}
       >
         {syncStatus === "offline" ? (
-          <WifiOff className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+          <WifiOff className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
         ) : syncStatus === "syncing" ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.5} aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} aria-hidden="true" />
         ) : (
-          <Wifi className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+          <Wifi className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
         )}
-        <span className="hidden md:inline">
-          {syncStatus === "offline" ? "Offline" : syncStatus === "syncing" ? "Sincronizando" : "Sincronizado"}
-        </span>
-      </span>
+      </button>
 
       <button
         type="button"
