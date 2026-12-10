@@ -7,7 +7,10 @@ import { Button, Card, Skeleton } from "@/shared/components";
 
 import { DashboardLayout } from "../layouts/DashboardLayout.js";
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ProtectedRoute: React.FC<{ children: React.ReactNode; standalone?: boolean }> = ({
+  children,
+  standalone = false,
+}) => {
   const { user, loading, approved, status } = useAuth();
   if (loading) {
     return (
@@ -35,17 +38,18 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
       />
     );
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return standalone ? <>{children}</> : <DashboardLayout>{children}</DashboardLayout>;
 };
 
 export const PermissionRoute: React.FC<{
   action: PermissionAction;
   label: string;
   children: React.ReactNode;
-}> = ({ action, label, children }) => {
+  standalone?: boolean;
+}> = ({ action, label, children, standalone = false }) => {
   const { role } = useAuth();
   return (
-    <ProtectedRoute>
+    <ProtectedRoute standalone={standalone}>
       {can(role, action) ? (
         children
       ) : (

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { authorizeFirebaseUser } from "../_lib/firebase-identity.js";
-import { generateGeminiStockAnalysis } from "../_lib/gemini-stock-analysis.js";
+import { generateGeminiStockAnalysis, generateGeminiStockChat } from "../_lib/gemini-stock-analysis.js";
 import {
   bodyTooLarge,
   createRequestTimeout,
@@ -17,7 +17,10 @@ const RATE_WINDOW_MS = 60_000;
 const ANALYSIS_CACHE_MS = 5 * 60_000;
 const MAX_RATE_ENTRIES = 5_000;
 const MAX_CACHE_ENTRIES = 500;
-const MAX_BODY_BYTES = 1_024;
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_PROMPT_LENGTH = 2_000;
+const MAX_HISTORY_MESSAGES = 12;
+const MAX_HISTORY_CONTENT_LENGTH = 2_000;
 const analysisCache = new Map();
 const isRateLimited = createRateLimiter({
   limit: RATE_LIMIT,
@@ -28,7 +31,7 @@ const isRateLimited = createRateLimiter({
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: "1kb",
+      sizeLimit: "32kb",
     },
   },
 };
@@ -57,9 +60,32 @@ function saveCachedAnalysis(key, analysis, model, now = Date.now()) {
     const oldestKey = analysisCache.keys().next().value;
     if (oldestKey) analysisCache.delete(oldestKey);
   }
-  const entry = { analysis, model, generatedAt: new Date(now).toISOString(), expiresAt: now + ANALYSIS_CACHE_MS };
+  const entry = {
+    analysis,
+    model,
+    generatedAt: new Date(now).toISOString(),
+    expiresAt: now + ANALYSIS_CACHE_MS,
+  };
   analysisCache.set(key, entry);
   return entry;
+}
+
+function parseChatRequest(body) {
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > MAX_PROMPT_LENGTH) return null;
+
+  const history = [];
+  if (body.history !== undefined) {
+    if (!Array.isArray(body.history) || body.history.length > MAX_HISTORY_MESSAGES) return null;
+    for (const entry of body.history) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+      const role = entry.role === "user" || entry.role === "assistant" ? entry.role : null;
+      const content = typeof entry.content === "string" ? entry.content.trim() : "";
+      if (!role || !content || content.length > MAX_HISTORY_CONTENT_LENGTH) return null;
+      history.push({ role, content });
+    }
+  }
+  return { prompt, history };
 }
 
 function requestError(error) {
@@ -177,6 +203,7 @@ export default async function handler(req, res) {
     return respond(res, 405, { code: "method_not_allowed", message: "Use GET ou POST." });
   }
 
+  let chatRequest = null;
   if (req.method === "POST") {
     const body = req.body ?? {};
     if (
@@ -184,10 +211,16 @@ export default async function handler(req, res) {
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).some((key) => key !== "force") ||
+      Object.keys(body).some((key) => !["force", "prompt", "history"].includes(key)) ||
       (body.force !== undefined && typeof body.force !== "boolean")
     ) {
       return respond(res, 400, { code: "invalid_request", message: "Solicitação inválida." });
+    }
+    if (body.prompt !== undefined || body.history !== undefined) {
+      chatRequest = parseChatRequest(body);
+      if (!chatRequest) {
+        return respond(res, 400, { code: "invalid_request", message: "Solicitação inválida." });
+      }
     }
   }
 
@@ -211,6 +244,17 @@ export default async function handler(req, res) {
   try {
     const { projectId } = await authorizeFirebaseUser(token, { signal });
     const snapshot = await loadStockSnapshot({ projectId, token, signal });
+
+    if (chatRequest) {
+      const { reply, model } = await generateGeminiStockChat({
+        snapshot,
+        prompt: chatRequest.prompt,
+        history: chatRequest.history,
+        signal,
+      });
+      return respond(res, 200, { reply, model, generatedAt: new Date().toISOString() });
+    }
+
     const key = inventoryCacheKey(projectId, snapshot);
     const cached = getCachedAnalysis(key);
 

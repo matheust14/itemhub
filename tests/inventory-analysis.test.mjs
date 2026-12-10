@@ -260,6 +260,102 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
   }
 });
 
+test("responde perguntas de chat com o snapshot de estoque e valida o corpo", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousProjectId = process.env.FIREBASE_PROJECT_ID;
+  const previousApiKey = process.env.GEMINI_API_KEY;
+  const previousModel = process.env.GEMINI_MODEL;
+  process.env.FIREBASE_PROJECT_ID = PROJECT_ID;
+  process.env.GEMINI_API_KEY = "test-key";
+  delete process.env.GEMINI_MODEL;
+  const fixture = createFixture();
+  const geminiBodies = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const urlString = String(url);
+    if (urlString.includes("securetoken@system.gserviceaccount.com")) {
+      return new Response(JSON.stringify({ [fixture.kid]: fixture.certificate }), {
+        status: 200,
+        headers: { "cache-control": "public, max-age=3600" },
+      });
+    }
+    if (urlString.includes(`/documents/users/${fixture.uid}`)) {
+      return Response.json({
+        fields: {
+          role: { stringValue: "VIEWER" },
+          status: { stringValue: "APPROVED" },
+          active: { booleanValue: true },
+          removido: { booleanValue: false },
+        },
+      });
+    }
+    if (urlString.includes("/documents/items")) {
+      return Response.json({
+        documents: [
+          itemDocument("out", "Publicação esgotada", 0, 4),
+          itemDocument("normal", "Publicação normal", 8, 2),
+        ],
+      });
+    }
+    if (urlString.includes("/documents/stockMovements")) return Response.json({ documents: [] });
+    if (urlString.includes("generativelanguage.googleapis.com")) {
+      geminiBodies.push(JSON.parse(init.body));
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: "Há 1 publicação esgotada no estoque." }] } }],
+      });
+    }
+    throw new Error(`Unexpected request: ${urlString}`);
+  };
+
+  const ip = "198.51.100.200";
+  try {
+    for (const body of [
+      { prompt: 123 },
+      { prompt: "oi", extra: true },
+      { prompt: "oi", history: [{ role: "system", content: "x" }] },
+      { prompt: "oi", history: "não-lista" },
+    ]) {
+      const invalid = createResponse();
+      await handler(makeRequest("POST", fixture.token, body, ip), invalid);
+      assert.equal(invalid.statusCode, 400);
+    }
+    assert.equal(geminiBodies.length, 0);
+
+    const chatResponse = createResponse();
+    await handler(
+      makeRequest(
+        "POST",
+        fixture.token,
+        {
+          prompt: "Quantas publicações estão esgotadas?",
+          history: [
+            { role: "user", content: "Oi" },
+            { role: "assistant", content: "Olá!" },
+          ],
+        },
+        ip
+      ),
+      chatResponse
+    );
+    assert.equal(chatResponse.statusCode, 200);
+    assert.equal(chatResponse.body.reply, "Há 1 publicação esgotada no estoque.");
+    assert.equal(chatResponse.body.model, "gemini-3.5-flash-lite");
+
+    const sentPrompt = geminiBodies.at(-1).contents[0].parts[0].text;
+    assert.match(sentPrompt, /Quantas publicações estão esgotadas/);
+    assert.match(sentPrompt, /Publicação esgotada/);
+    assert.match(sentPrompt, /Usuário: Oi/);
+    assert.match(sentPrompt, /Assistente: Olá!/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = previousProjectId;
+    if (previousApiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousApiKey;
+    if (previousModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = previousModel;
+  }
+});
+
 test("returns safe errors for missing authentication and unsupported methods", async () => {
   const unauthenticated = createResponse();
   await handler(makeRequest("GET", ""), unauthenticated);

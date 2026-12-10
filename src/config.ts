@@ -6,6 +6,9 @@
  */
 export const AI_MODEL_FALLBACK_LABEL = "Gemini 3.5 Flash";
 
+/** Rótulo exibido no chat de análise de IA (informativo, não clicável). */
+export const AI_CHAT_MODEL_LABEL = "Gemini 3.5 Flash Lite";
+
 /** Converte o identificador do modelo (ex.: "gemini-3.5-flash-lite") em nome amigável. */
 export function formatAiModelName(modelId: string | null | undefined): string {
   if (!modelId) return AI_MODEL_FALLBACK_LABEL;
