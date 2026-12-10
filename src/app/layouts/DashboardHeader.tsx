@@ -97,14 +97,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center gap-2"
+        className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
         aria-label="Buscar itens"
-        title="Buscar (Ctrl+K)"
+        title="Buscar"
       >
         <Search className="w-4 h-4" strokeWidth={2.5} />
-        <kbd className="hidden lg:inline-block text-[10px] font-mono text-ink-muted bg-surface-muted px-1.5 py-0.5 rounded border border-line">
-          Ctrl K
-        </kbd>
       </button>
 
       <ThemeToggle compact />
