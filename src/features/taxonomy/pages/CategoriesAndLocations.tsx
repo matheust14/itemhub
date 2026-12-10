@@ -8,11 +8,13 @@ import {
   Card,
   EmptyState,
   Input,
+  PageHeader,
   Skeleton,
   useConfirm,
   useToast,
 } from "@/shared/components";
 
+import { TaxonomyAnalytics } from "../components/TaxonomyAnalytics.js";
 import { useTaxonomyActions } from "../hooks/useTaxonomyActions.js";
 
 // 1. Categorias & Localizações Integradas
@@ -42,6 +44,17 @@ export const CategoriesAndLocations: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="Categorias & Estantes"
+        description="Organização temática e mapeamento físico das publicações no Salão do Reino."
+      />
+
+      <TaxonomyAnalytics
+        categories={categories}
+        locations={locations}
+        taxonomyLoading={loading}
+      />
+
       {error && (
         <div
           role="alert"

@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { Button, Card, EmptyState, Input, Select, TableSkeleton, UserByline } from "@/shared/components";
+import { Button, Card, EmptyState, Input, PageHeader, Select, TableSkeleton, UserByline } from "@/shared/components";
 import type { StockMovement } from "@/shared/types";
 
+import { MovementsAnalytics } from "../components/MovementsAnalytics.js";
 import { subscribeStockMovementsPage } from "../services/items.js";
 
 // 2. Histórico Completo de Movimentações com Filtro
@@ -69,23 +70,41 @@ export const MovementsHistory: React.FC = () => {
   });
 
   return (
-    <div {...pullHandlers}>
+    <div className="space-y-6" {...pullHandlers}>
+      <PageHeader
+        title="Movimentações de exemplares"
+        description="Histórico detalhado de entradas, saídas e reposições de publicações."
+        secondaryActions={
+          <Button variant="outline" size="md" onClick={refreshPage} aria-label="Atualizar movimentações">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        }
+      />
+
+      <MovementsAnalytics
+        movements={filteredMovements}
+        loading={loading}
+        selectedType={selectedType}
+        onToggleType={(type) => {
+          setSelectedType(type);
+          setCursor(null);
+          setPageCursors([]);
+        }}
+      />
+
       <Card className="space-y-5">
         <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4">
           <div>
-            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
+            <h2 className="text-base font-semibold text-ink flex items-center gap-2">
               <Layers className="w-4 h-4 text-primary-text" />
-              Livro de registro de publicações
+              Livro de registro
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Histórico detalhado de carrinhos, envios e reposições do estoque.
+              Filtre por publicação ou tipo de operação.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
-            <Button variant="outline" size="md" onClick={refreshPage} aria-label="Atualizar movimentações">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
             <div className="sm:w-56">
               <Input
                 type="text"

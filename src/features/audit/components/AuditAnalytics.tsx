@@ -1,0 +1,164 @@
+import React, { useMemo } from "react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import { useTheme } from "@/contexts/ThemeContext.js";
+import { ChartCard } from "@/shared/components";
+import type { AuditLog } from "@/shared/types";
+import { designTokens } from "@/theme/tokens.js";
+
+interface AuditAnalyticsProps {
+  logs: AuditLog[];
+  loading: boolean;
+  selectedAction: string;
+  onToggleAction: (action: string) => void;
+}
+
+export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
+  logs,
+  loading,
+  selectedAction,
+  onToggleAction,
+}) => {
+  const { resolvedTheme } = useTheme();
+  const chartTheme = designTokens.charts[resolvedTheme];
+
+  const timelineData = useMemo(() => {
+    const groups = new Map<string, { key: string; label: string; eventos: number }>();
+    const ordered = [...logs].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    for (const log of ordered) {
+      const d = new Date(log.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = d.toISOString().slice(0, 10);
+      const current = groups.get(key) || {
+        key,
+        label: d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+        eventos: 0,
+      };
+      current.eventos += 1;
+      groups.set(key, current);
+    }
+    return Array.from(groups.values());
+  }, [logs]);
+
+  const actionData = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const log of logs) {
+      if (!log.action) continue;
+      counts.set(log.action, (counts.get(log.action) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([action, count]) => ({
+        action,
+        label: action.replace(/_/g, " "),
+        count,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  }, [logs]);
+
+  const tooltipStyle: React.CSSProperties = {
+    backgroundColor: chartTheme.tooltipBg,
+    border: `1px solid ${chartTheme.tooltipBorder}`,
+    borderRadius: "10px",
+    fontSize: "12px",
+    color: chartTheme.tooltipText,
+    boxShadow: "var(--ih-shadow-md)",
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <ChartCard
+        title="Atividade ao longo do tempo"
+        subtitle="Quantidade de eventos registrados por dia"
+        loading={loading}
+        empty={timelineData.length === 0}
+        heightClass="h-48"
+        delayIndex={0}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+            <XAxis
+              dataKey="label"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+            />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Eventos"]}
+            />
+            <Area
+              type="monotone"
+              dataKey="eventos"
+              stroke={chartTheme.palette[0]}
+              strokeWidth={2}
+              fill={chartTheme.palette[0]}
+              fillOpacity={0.14}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </ChartCard>
+
+      <ChartCard
+        title="Eventos por ação"
+        subtitle="Clique em uma barra para filtrar por ação"
+        loading={loading}
+        empty={actionData.length === 0}
+        heightClass="h-48"
+        delayIndex={1}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={actionData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+            <XAxis
+              dataKey="label"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 10 }}
+            />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              cursor={{ fill: chartTheme.cursorFill }}
+              formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Registros"]}
+            />
+            <Bar
+              dataKey="count"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={36}
+              className="cursor-pointer"
+              onClick={(_, index) => {
+                const row = actionData[index];
+                if (!row) return;
+                onToggleAction(selectedAction === row.action ? "" : row.action);
+              }}
+            >
+              {actionData.map((entry, index) => (
+                <Cell
+                  key={entry.action}
+                  fill={chartTheme.palette[index % chartTheme.palette.length]}
+                  opacity={selectedAction && selectedAction !== entry.action ? 0.35 : 1}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartCard>
+    </div>
+  );
+};

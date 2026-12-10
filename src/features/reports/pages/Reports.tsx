@@ -1,14 +1,15 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Download, FileText, Printer, RefreshCw, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { subscribeItemsPage } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Badge, Button, Card, EmptyState, Input, TableSkeleton } from "@/shared/components";
+import { Badge, Button, Card, EmptyState, Input, PageHeader, TableSkeleton } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
+import { ReportsAnalytics } from "../components/ReportsAnalytics.js";
 import { useReportExports } from "../hooks/useReportExports.js";
 
 // 3. Relatórios Estruturados com PDF & CSV
@@ -62,14 +63,6 @@ export const Reports: React.FC = () => {
 
   const filteredItems = items;
 
-  const pageSummary = useMemo(() => {
-    const units = filteredItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
-    const alerts = filteredItems.filter(
-      (item) => item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL"
-    ).length;
-    return { titles: filteredItems.length, units, alerts };
-  }, [filteredItems]);
-
   const changePage = (direction: "next" | "previous") => {
     if (direction === "next" && lastVisible && hasMore) {
       setPageCursors((previous) => [...previous, lastVisible]);
@@ -81,27 +74,23 @@ export const Reports: React.FC = () => {
     }
   };
   return (
-    <Card className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
-            <FileText className="w-4 h-4 text-primary-text" />
-            Inventário do Salão do Reino
-          </h2>
-          <p className="text-xs text-ink-secondary mt-0.5">
-            Gere relatórios executivos em PDF ou planilhas CSV com os dados consolidados.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)}>
-            <RefreshCw className="w-3.5 h-3.5" />
-            Atualizar
-          </Button>
-          <Button variant="accent" size="sm" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
-            <Printer className="w-3.5 h-3.5" />
-            Gerar PDF
-          </Button>
+    <div className="space-y-6">
+      <PageHeader
+        title="Relatórios & Inventário"
+        description="Gere relatórios executivos em PDF ou planilhas CSV com os dados consolidados."
+        secondaryActions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)}>
+              <RefreshCw className="w-3.5 h-3.5" />
+              Atualizar
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
+              <Printer className="w-3.5 h-3.5" />
+              Gerar PDF
+            </Button>
+          </div>
+        }
+        primaryAction={
           <Button
             variant="primary"
             size="sm"
@@ -111,55 +100,32 @@ export const Reports: React.FC = () => {
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Títulos nesta página
-          </span>
-          <span className="font-display text-lg font-bold text-ink tabular-nums">
-            {pageSummary.titles.toLocaleString("pt-BR")}
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Exemplares somados
-          </span>
-          <span className="font-display text-lg font-bold text-ink tabular-nums">
-            {pageSummary.units.toLocaleString("pt-BR")}
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Itens em alerta / zerados
-          </span>
-          <span
-            className={`font-display text-lg font-bold tabular-nums ${pageSummary.alerts > 0 ? "text-warning" : "text-success"}`}
-          >
-            {pageSummary.alerts.toLocaleString("pt-BR")}
-          </span>
-        </div>
-      </div>
+      <ReportsAnalytics items={filteredItems} locations={locations} loading={loading} />
 
-      <div className="max-w-sm">
-        <Input
-          type="text"
-          placeholder="Buscar pelo início do título..."
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          aria-label="Filtrar publicações do relatório"
-          icon={<Search className="w-4 h-4" />}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setCursor(null);
-            setPageCursors([]);
-          }}
-        />
-      </div>
+      <Card className="space-y-5">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+          <h2 className="text-sm font-semibold text-ink">Prévia do inventário</h2>
+          <div className="w-full sm:w-72">
+            <Input
+              type="text"
+              placeholder="Buscar pelo início do título..."
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Filtrar publicações do relatório"
+              icon={<Search className="w-4 h-4" />}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCursor(null);
+                setPageCursors([]);
+              }}
+            />
+          </div>
+        </div>
 
       {loading ? (
         <TableSkeleton rows={6} columns={5} />
@@ -213,7 +179,7 @@ export const Reports: React.FC = () => {
                     <th className="px-4 py-3">Símbolo</th>
                     <th className="px-4 py-3">Publicação</th>
                     <th className="px-4 py-3">Estante / Local</th>
-                    <th className="px-4 py-3 text-right">Estoque</th>
+                    <th className="px-4 py-3 text-right">Quantidade em estoque</th>
                     <th className="px-4 py-3">Situação</th>
                   </tr>
                 </thead>
@@ -259,5 +225,6 @@ export const Reports: React.FC = () => {
         </>
       )}
     </Card>
+    </div>
   );
 };

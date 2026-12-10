@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Inbox } from "lucide-react";
 import React from "react";
 
+import { AnimatedNumber } from "./charts.js";
+
 // 5. Card Superfície Limpa
 export const Card: React.FC<{ children: React.ReactNode; className?: string; hoverEffect?: boolean }> = ({
   children,
@@ -13,8 +15,8 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string; hov
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className={`bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-ih-sm ${
-        hoverEffect ? "hover:border-line-strong hover:shadow-ih-md motion-base" : ""
+      className={`bg-surface border border-line rounded-xl p-5 sm:p-6 shadow-ih-xs ${
+        hoverEffect ? "hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 motion-base" : ""
       } ${className}`}
     >
       {children}
@@ -78,7 +80,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-sm flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <div className="flex items-center justify-between gap-2">
         <div
@@ -98,8 +100,8 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
       <div>
         <span className="text-xs font-medium text-ink-secondary block">{title}</span>
         <div className="flex items-baseline gap-1.5 mt-1">
-          <span className="text-2xl sm:text-[28px] font-display font-bold text-ink tracking-tight tabular-nums leading-none">
-            {typeof value === "number" ? value.toLocaleString("pt-BR") : value}
+          <span className="text-2xl sm:text-[26px] font-semibold text-ink tracking-tight tabular-nums leading-none">
+            {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
           </span>
           {unit && <span className="text-xs text-ink-muted font-medium">{unit}</span>}
         </div>
@@ -147,7 +149,7 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
 
   const labels: Record<string, string> = {
     DISPONIVEL: "Disponível",
-    ESTOQUE_BAIXO: "Estoque baixo",
+    ESTOQUE_BAIXO: "Abaixo do mínimo",
     INDISPONIVEL: "Indisponível",
     INATIVO: "Inativo",
   };

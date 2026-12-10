@@ -1,23 +1,44 @@
 import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Layers, Package, RefreshCw, XCircle } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Layers,
+  Package,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 import React, { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, MetricSquareCard, Skeleton } from "@/shared/components";
+import { Button, Card, Input, MetricSquareCard, PageHeader, Skeleton } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import { AiStockAnalysisCard } from "../components/AiStockAnalysisCard.js";
 import { DashboardDetail } from "../components/DashboardDetail.js";
 import {
-  DashboardInventoryChart,
-  DashboardQuickAccess,
+  DashboardAttentionList,
+  DashboardCategoryChart,
   DashboardRecentActivity,
+  DashboardStatusChart,
+  DashboardTopItemsChart,
+  DashboardTrendChart,
 } from "../components/DashboardPanels.js";
 import { useDashboardData } from "../hooks/useDashboardData.js";
-import type { DashboardDetailKind } from "../types.js";
+import type { DashboardDetailKind, DashboardOverviewPeriod } from "../types.js";
+import { dateInputValue } from "../utils/dashboardDetailRange.js";
+
+const PERIOD_OPTIONS: Array<{ id: DashboardOverviewPeriod; label: string }> = [
+  { id: "7d", label: "7d" },
+  { id: "30d", label: "30d" },
+  { id: "90d", label: "90d" },
+  { id: "custom", label: "Personalizado" },
+];
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
@@ -32,7 +53,27 @@ export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [refreshKey, setRefreshKey] = useState(0);
-  const { loading, loadError, metrics, chartData, activity } = useDashboardData(refreshKey);
+  const [period, setPeriod] = useState<DashboardOverviewPeriod>("30d");
+  const [customStart, setCustomStart] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return dateInputValue(d);
+  });
+  const [customEnd, setCustomEnd] = useState(() => dateInputValue(new Date()));
+
+  const {
+    loading,
+    chartsLoading,
+    loadError,
+    metrics,
+    movementSummary,
+    trendData,
+    statusDistribution,
+    topItems,
+    categoryDistribution,
+    attentionItems,
+    activity,
+  } = useDashboardData(refreshKey, period, customStart, customEnd, categories);
 
   const detailParam = searchParams.get("detail");
   const detailKind: DashboardDetailKind | null =
@@ -51,6 +92,7 @@ export const Dashboard: React.FC = () => {
     statusParam === "INATIVO"
       ? statusParam
       : undefined;
+
   const openDetail = (kind: DashboardDetailKind, status?: string) => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("detail", kind);
@@ -58,6 +100,7 @@ export const Dashboard: React.FC = () => {
     else nextParams.delete("detailStatus");
     setSearchParams(nextParams, { preventScrollReset: true });
   };
+
   const closeDetail = useCallback(() => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("detail");
@@ -66,6 +109,7 @@ export const Dashboard: React.FC = () => {
   }, [searchParams, setSearchParams]);
 
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
+  const chartTheme = designTokens.charts[resolvedTheme];
 
   if (loadError || taxonomyError) {
     return (
@@ -101,67 +145,116 @@ export const Dashboard: React.FC = () => {
             <Skeleton className="h-4 w-72 max-w-full" />
           </div>
           <div className="flex gap-2">
-            <Skeleton className="h-10 w-10 rounded-xl" />
+            <Skeleton className="h-10 w-52 rounded-xl" />
             <Skeleton className="h-10 w-36 rounded-xl" />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-40 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-36 w-full rounded-xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Skeleton className="h-64 lg:col-span-2 w-full rounded-2xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-72 lg:col-span-2 w-full rounded-xl" />
+          <Skeleton className="h-72 w-full rounded-xl" />
         </div>
-        <Skeleton className="h-60 w-full rounded-2xl" />
       </div>
     );
   }
 
+  const delta = movementSummary.deltaPercent;
+  const movementTrendText =
+    delta === null
+      ? `${movementSummary.previousCount.toLocaleString("pt-BR")} no período ant.`
+      : `${delta >= 0 ? "↑ +" : "↓ "}${delta}% vs. período ant.`;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink tracking-tight">
-            Olá, <span className="text-primary-text">{userName}</span>
-          </h1>
-          <p className="text-xs text-ink-secondary mt-1">
-            Visão geral da literatura teocrática e dos insumos do Salão do Reino.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setRefreshKey((current) => current + 1)}
-            aria-label="Atualizar indicadores"
-            title="Atualizar indicadores"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+      <PageHeader
+        title={`Olá, ${userName}`}
+        description="Visão geral do Estoque, das movimentações e da disponibilidade de exemplares."
+        secondaryActions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Selecionar período do dashboard"
+              className="inline-flex items-center rounded-xl border border-line bg-surface p-1 gap-0.5"
+            >
+              {PERIOD_OPTIONS.map((opt) => {
+                const active = period === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPeriod(opt.id)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium motion-fast ${
+                      active
+                        ? "bg-primary text-white shadow-ih-xs"
+                        : "text-ink-secondary hover:text-ink hover:bg-surface-muted"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setRefreshKey((current) => current + 1)}
+              aria-label="Atualizar indicadores"
+              title="Atualizar indicadores"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
+        }
+        primaryAction={
           <Link
             to="/items"
             className="h-10 px-4 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-medium motion-fast inline-flex items-center gap-2 shadow-ih-xs"
           >
-            <span>Gerenciar acervo</span>
+            <span>Gerenciar Estoque</span>
             <ArrowUpRight className="w-4 h-4" />
           </Link>
-        </div>
-      </div>
+        }
+      />
 
+      {period === "custom" && (
+        <Card className="p-4 flex flex-col sm:flex-row items-end gap-3">
+          <div className="w-full sm:w-48">
+            <Input
+              label="Data inicial"
+              type="date"
+              value={customStart}
+              onChange={(e) => setCustomStart(e.target.value)}
+            />
+          </div>
+          <div className="w-full sm:w-48">
+            <Input
+              label="Data final"
+              type="date"
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+            />
+          </div>
+        </Card>
+      )}
+
+      {/* Linha superior: 5 KPIs principais */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <MetricSquareCard
           title="Publicações"
           value={metrics.totalItems}
-          badgeText="Total"
+          badgeText="Estoque"
           badgeVariant="primary"
           icon={<Package className="w-4 h-4" />}
-          subtitle="Títulos no acervo"
+          subtitle="Títulos catalogados"
           progressPercent={100}
           onClick={() => openDetail("items")}
-          trendText="100% catalogados"
-          footerActionText="Abrir gráficos →"
+          trendText="100% cadastrados"
+          footerActionText="Explorar →"
         />
 
         <MetricSquareCard
@@ -170,15 +263,15 @@ export const Dashboard: React.FC = () => {
           badgeText="Regular"
           badgeVariant="success"
           icon={<CheckCircle2 className="w-4 h-4" />}
-          subtitle="Saldo regular"
+          subtitle="Acima do mínimo"
           progressPercent={pctDisponivel}
           onClick={() => openDetail("items", "DISPONIVEL")}
-          trendText={`${pctDisponivel}% do acervo`}
-          footerActionText="Abrir gráficos →"
+          trendText={`${pctDisponivel}% das publicações`}
+          footerActionText="Ver itens →"
         />
 
         <MetricSquareCard
-          title="Estoque baixo"
+          title="Abaixo do mínimo"
           value={metrics.estoqueBaixo}
           badgeText="Alerta"
           badgeVariant="warning"
@@ -187,7 +280,7 @@ export const Dashboard: React.FC = () => {
           progressPercent={pctBaixo}
           onClick={() => openDetail("items", "ESTOQUE_BAIXO")}
           trendText={`${pctBaixo}% em alerta`}
-          footerActionText="Abrir gráficos →"
+          footerActionText="Repor →"
         />
 
         <MetricSquareCard
@@ -200,37 +293,74 @@ export const Dashboard: React.FC = () => {
           progressPercent={pctIndisponivel}
           onClick={() => openDetail("items", "INDISPONIVEL")}
           trendText={`${pctIndisponivel}% zerados`}
-          footerActionText="Abrir gráficos →"
+          footerActionText="Ver zerados →"
         />
 
         <div className="sm:col-span-2 lg:col-span-1">
           <MetricSquareCard
-            title="Exemplares"
-            value={metrics.totalStockQuantity}
-            unit="un"
-            badgeText="Físico"
+            title="Movimentações"
+            value={movementSummary.currentCount}
+            badgeText={period === "custom" ? "Período" : period}
             badgeVariant="accent"
-            icon={<Layers className="w-4 h-4" />}
-            subtitle="Volume no salão"
-            progressPercent={Math.min(100, Math.round((metrics.totalStockQuantity / 1000) * 100))}
-            trendText="Total de cópias"
-            onClick={() => openDetail("stock")}
-            footerActionText="Abrir gráficos →"
+            icon={
+              delta !== null && delta < 0 ? (
+                <ArrowDownRight className="w-4 h-4" />
+              ) : (
+                <Activity className="w-4 h-4" />
+              )
+            }
+            subtitle={`Quantidade em estoque: ${metrics.totalStockQuantity.toLocaleString("pt-BR")} un.`}
+            progressPercent={Math.min(100, movementSummary.currentCount * 4)}
+            trendText={movementTrendText}
+            onClick={() => openDetail("movements")}
+            footerActionText="Analisar →"
           />
         </div>
       </div>
 
+      {/* Grade hierárquica de gráficos: principal (2 cols) + distribuição de status (1 col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <DashboardInventoryChart chartData={chartData} chartTheme={designTokens.charts[resolvedTheme]} />
-        <DashboardQuickAccess
-          categoryCount={categories.length}
-          locationCount={locations.length}
-          onOpenDetail={openDetail}
+        <DashboardTrendChart data={trendData} chartTheme={chartTheme} loading={chartsLoading} />
+        <DashboardStatusChart
+          data={statusDistribution}
+          chartTheme={chartTheme}
+          loading={chartsLoading}
+          onSelectStatus={(status) => navigate(`/items?status=${encodeURIComponent(status)}`)}
         />
       </div>
 
-      <DashboardRecentActivity activity={activity} />
-      <AiStockAnalysisCard />
+      {/* Gráficos secundários: Top 5 e Categorias */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <DashboardTopItemsChart data={topItems} chartTheme={chartTheme} loading={chartsLoading} />
+        <DashboardCategoryChart data={categoryDistribution} chartTheme={chartTheme} loading={chartsLoading} />
+      </div>
+
+      {/* Atenção necessária + Atividade recente */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <DashboardAttentionList items={attentionItems} loading={chartsLoading} />
+        <DashboardRecentActivity activity={activity} />
+      </div>
+
+      {/* Card compacto de atalho para análise e métricas */}
+      <div className="grid grid-cols-1 gap-4">
+        <AiStockAnalysisCard />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted/40 px-4 py-3 text-xs text-ink-secondary">
+        <span className="inline-flex items-center gap-2">
+          <Layers className="w-4 h-4 text-primary-text" />
+          <strong className="text-ink tabular-nums">{categories.length}</strong> categorias e{" "}
+          <strong className="text-ink tabular-nums">{locations.length}</strong> estantes mapeadas
+        </span>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => openDetail("categories")} className="text-primary-text hover:underline font-medium">
+            Ver categorias
+          </button>
+          <button type="button" onClick={() => openDetail("locations")} className="text-primary-text hover:underline font-medium">
+            Ver estantes
+          </button>
+        </div>
+      </div>
 
       <AnimatePresence>
         {detailKind && (

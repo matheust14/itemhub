@@ -56,7 +56,7 @@ function hexToRgbString(hex: string): string {
 export const designTokens = {
   brand: {
     name: "ItemHub",
-    tagline: "Gestão de Publicações & Acervo",
+    tagline: "Gestão de Publicações & Estoque",
     organization: "Congregação Local · Salão do Reino",
     markTop: "#38BDF8",
     markLeft: "#2563EB",
@@ -65,7 +65,7 @@ export const designTokens = {
   },
 
   typography: {
-    displayFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+    displayFamily: "'Inter', system-ui, -apple-system, sans-serif",
     sansFamily: "'Inter', system-ui, -apple-system, sans-serif",
     monoFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     scale: {
@@ -79,7 +79,7 @@ export const designTokens = {
       "3xl": "1.875rem", // 30px
     },
     lineHeight: {
-      tight: 1.2,
+      tight: 1.25,
       snug: 1.35,
       normal: 1.5,
       relaxed: 1.625,
@@ -88,7 +88,7 @@ export const designTokens = {
       regular: 400,
       medium: 500,
       semibold: 600,
-      bold: 700,
+      bold: 600,
     },
   },
 
@@ -104,9 +104,9 @@ export const designTokens = {
 
   radius: {
     sm: "0.5rem", // 8px
-    md: "0.75rem", // 12px
-    lg: "1rem", // 16px
-    xl: "1.25rem", // 20px
+    md: "0.625rem", // 10px
+    lg: "0.75rem", // 12px
+    xl: "0.75rem", // 12px
     full: "9999px",
   },
 

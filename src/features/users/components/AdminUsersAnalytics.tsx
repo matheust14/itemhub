@@ -1,0 +1,214 @@
+import React, { useMemo } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { useTheme } from "@/contexts/ThemeContext.js";
+import { AnimatedNumber, ChartCard } from "@/shared/components";
+import { designTokens } from "@/theme/tokens.js";
+
+import type { AdminUser, AppRole, UserStatusFilter } from "../services/adminUsers.js";
+import { ROLE_LABELS } from "../utils/adminUserDisplay.js";
+
+interface AdminUsersAnalyticsProps {
+  users: AdminUser[];
+  loading: boolean;
+  selectedRole: AppRole | "ALL";
+  selectedStatus: UserStatusFilter;
+  onToggleRole: (role: AppRole | "ALL") => void;
+  onToggleStatus: (status: UserStatusFilter) => void;
+}
+
+export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
+  users,
+  loading,
+  selectedRole,
+  selectedStatus,
+  onToggleRole,
+  onToggleStatus,
+}) => {
+  const { resolvedTheme } = useTheme();
+  const chartTheme = designTokens.charts[resolvedTheme];
+
+  const kpis = useMemo(() => {
+    const total = users.length;
+    const active = users.filter((u) => u.active && !u.removed).length;
+    const blocked = users.filter((u) => !u.active && !u.removed).length;
+    const elevated = users.filter((u) => ["MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(u.role)).length;
+    return { total, active, blocked, elevated };
+  }, [users]);
+
+  const roleData = useMemo(() => {
+    const counts = new Map<AppRole, number>();
+    for (const u of users) {
+      counts.set(u.role, (counts.get(u.role) || 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([role, count]) => ({
+      role,
+      name: ROLE_LABELS[role] || role,
+      count,
+    }));
+  }, [users]);
+
+  const statusData = useMemo(() => {
+    const activeCount = users.filter((u) => u.active && !u.removed).length;
+    const blockedCount = users.filter((u) => !u.active && !u.removed).length;
+    return [
+      { key: "ACTIVE" as UserStatusFilter, name: "Ativos", value: activeCount, color: "#10B981" },
+      { key: "BLOCKED" as UserStatusFilter, name: "Bloqueados", value: blockedCount, color: "#DC2626" },
+    ].filter((entry) => entry.value > 0);
+  }, [users]);
+
+  const tooltipStyle: React.CSSProperties = {
+    backgroundColor: chartTheme.tooltipBg,
+    border: `1px solid ${chartTheme.tooltipBorder}`,
+    borderRadius: "10px",
+    fontSize: "12px",
+    color: chartTheme.tooltipText,
+    boxShadow: "var(--ih-shadow-md)",
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Usuários na página
+          </span>
+          <span className="text-xl font-semibold text-ink mt-1 block">
+            <AnimatedNumber value={kpis.total} />
+          </span>
+        </div>
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Ativos</span>
+          <span className="text-xl font-semibold text-success mt-1 block">
+            <AnimatedNumber value={kpis.active} />
+          </span>
+        </div>
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">Bloqueados</span>
+          <span className={`text-xl font-semibold mt-1 block ${kpis.blocked > 0 ? "text-danger" : "text-ink"}`}>
+            <AnimatedNumber value={kpis.blocked} />
+          </span>
+        </div>
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
+            Gestão / Admins
+          </span>
+          <span className="text-xl font-semibold text-primary-text mt-1 block">
+            <AnimatedNumber value={kpis.elevated} />
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ChartCard
+          title="Usuários por papel"
+          subtitle="Clique em uma barra para filtrar por papel"
+          loading={loading}
+          empty={roleData.length === 0}
+          heightClass="h-48"
+          delayIndex={0}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={roleData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                cursor={{ fill: chartTheme.cursorFill }}
+                formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Usuários"]}
+              />
+              <Bar
+                dataKey="count"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={40}
+                className="cursor-pointer"
+                onClick={(_, index) => {
+                  const row = roleData[index];
+                  if (!row) return;
+                  onToggleRole(selectedRole === row.role ? "ALL" : row.role);
+                }}
+              >
+                {roleData.map((entry, index) => (
+                  <Cell
+                    key={entry.role}
+                    fill={chartTheme.palette[index % chartTheme.palette.length]}
+                    opacity={selectedRole !== "ALL" && selectedRole !== entry.role ? 0.35 : 1}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
+          title="Status de acesso"
+          subtitle="Clique para filtrar ativos ou bloqueados"
+          loading={loading}
+          empty={statusData.length === 0}
+          heightClass="h-48"
+          delayIndex={1}
+        >
+          <div className="h-full flex flex-col justify-between">
+            <div className="h-32">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={32}
+                    outerRadius={52}
+                    paddingAngle={2}
+                    className="cursor-pointer outline-none"
+                    onClick={(_, index) => {
+                      const slice = statusData[index];
+                      if (!slice) return;
+                      onToggleStatus(selectedStatus === slice.key ? "ALL" : slice.key);
+                    }}
+                  >
+                    {statusData.map((entry) => (
+                      <Cell
+                        key={entry.key}
+                        fill={entry.color}
+                        opacity={selectedStatus !== "ALL" && selectedStatus !== entry.key ? 0.35 : 1}
+                        stroke="transparent"
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Usuários"]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-center gap-4 pt-2 border-t border-line">
+              {statusData.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  onClick={() => onToggleStatus(selectedStatus === entry.key ? "ALL" : entry.key)}
+                  className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-ink motion-fast"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: entry.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{entry.name}</span>
+                  <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
+        </ChartCard>
+      </div>
+    </div>
+  );
+};

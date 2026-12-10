@@ -2,6 +2,7 @@ import type { Item } from "@/shared/types";
 
 export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements";
 export type DashboardDetailPeriod = "7d" | "30d" | "12m" | "custom";
+export type DashboardOverviewPeriod = "7d" | "30d" | "90d" | "custom";
 
 export interface DashboardDetailRange {
   start: Date;
@@ -27,7 +28,7 @@ export type DashboardItemStatus = Item["status"];
 
 export const DASHBOARD_STATUS_LABELS: Record<DashboardItemStatus, string> = {
   DISPONIVEL: "Disponíveis",
-  ESTOQUE_BAIXO: "Estoque baixo",
+  ESTOQUE_BAIXO: "Abaixo do mínimo",
   INDISPONIVEL: "Esgotados",
   INATIVO: "Inativos",
 };
@@ -36,6 +37,26 @@ export interface DashboardChartPoint {
   name: string;
   fullName: string;
   quantidade: number;
+}
+
+export interface DashboardTrendPoint {
+  key: string;
+  label: string;
+  entradas: number;
+  saidas: number;
+}
+
+export interface DashboardStatusSlice {
+  status: DashboardItemStatus;
+  name: string;
+  value: number;
+}
+
+export interface DashboardCategoryBar {
+  name: string;
+  fullName: string;
+  quantidade: number;
+  titulos: number;
 }
 
 export interface DashboardActivity {
@@ -53,4 +74,10 @@ export interface DashboardMetrics {
   estoqueBaixo: number;
   indisponivel: number;
   totalStockQuantity: number;
+}
+
+export interface DashboardPeriodMovementsSummary {
+  currentCount: number;
+  previousCount: number;
+  deltaPercent: number | null;
 }

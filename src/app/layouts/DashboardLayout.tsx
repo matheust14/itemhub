@@ -22,6 +22,13 @@ interface DashboardLayoutProps {
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("itemhub-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
@@ -127,6 +134,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     setGlobalSearch("");
   };
 
+  const toggleSidebarCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("itemhub-sidebar-collapsed", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const permittedAdminItems = dashboardAdminNavItems.filter((item) => can(userRole, item.permission));
   const [sectionTitle, pageTitle] = getDashboardBreadcrumb(location.pathname).split(" / ");
   const sidebarProps = {
@@ -143,8 +162,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       {isDesktop && (
-        <aside className="w-64 h-full shrink-0">
-          <DashboardSidebar {...sidebarProps} />
+        <aside className={`${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}>
+          <DashboardSidebar
+            {...sidebarProps}
+            collapsed={isSidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapse}
+          />
         </aside>
       )}
 

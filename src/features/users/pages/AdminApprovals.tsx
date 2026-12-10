@@ -17,6 +17,7 @@ import {
 
 import { AccessRequestActions } from "../components/AccessRequestActions.js";
 import { AccessRequestResults } from "../components/AccessRequestResults.js";
+import { AccessRequestsAnalytics } from "../components/AccessRequestsAnalytics.js";
 import { useAccessRequests } from "../hooks/useAccessRequests.js";
 import { callAccessDecision } from "../services/accessDecisions.js";
 import { type AccessRequest, type RequestState } from "../services/accessRequests.js";
@@ -214,6 +215,8 @@ export const AdminApprovals: React.FC = () => {
           </div>
         )}
       </header>
+
+      <AccessRequestsAnalytics entries={visibleRows} loading={loading} />
 
       <Card className="space-y-4 p-4 sm:p-5">
         <Tabs<RequestState>

@@ -6,8 +6,9 @@ import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
 import type { AuditLogFilters } from "@/services/audit.js";
-import { Button, Card, EmptyState, Input, Skeleton, useConfirm, useToast } from "@/shared/components";
+import { Button, Card, EmptyState, Input, PageHeader, Skeleton, useConfirm, useToast } from "@/shared/components";
 
+import { AuditAnalytics } from "../components/AuditAnalytics.js";
 import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
 import { AuditLogFiltersPanel, type AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
 import { AuditLogResults } from "../components/AuditLogResults.js";
@@ -169,15 +170,11 @@ export const AdminLogs: React.FC = () => {
   );
 
   return (
-    <Card className="space-y-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink">Trilha de auditoria</h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Registro somente leitura das ações realizadas no ItemHub.
-            </p>
-          </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Trilha de auditoria"
+        description="Registro somente leitura das ações realizadas no ItemHub."
+        secondaryActions={
           <div className="flex flex-wrap gap-2">
             {canClearAudit && (
               <Button variant="danger" size="sm" onClick={handleClearLogs}>
@@ -185,15 +182,31 @@ export const AdminLogs: React.FC = () => {
                 Limpar logs
               </Button>
             )}
-            <Button variant="primary" size="sm" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
+            <Button variant="secondary" size="sm" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
               <Download className="w-3.5 h-3.5" /> CSV
             </Button>
-            <Button variant="accent" size="sm" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
-              <Printer className="w-3.5 h-3.5" /> PDF
-            </Button>
           </div>
-        </div>
+        }
+        primaryAction={
+          <Button variant="primary" size="sm" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
+            <Printer className="w-3.5 h-3.5" /> Exportar PDF
+          </Button>
+        }
+      />
 
+      <AuditSummaryCards summary={summary} />
+
+      <AuditAnalytics
+        logs={searchFilteredLogs}
+        loading={loading}
+        selectedAction={actionFilter}
+        onToggleAction={(action) => {
+          resetFilteredPage();
+          setActionFilter(action);
+        }}
+      />
+
+      <Card className="space-y-5">
         <div className="flex flex-col gap-3">
           <Input
             aria-label="Buscar nos registros"
@@ -211,9 +224,6 @@ export const AdminLogs: React.FC = () => {
             desktop={filterControls}
           />
         </div>
-      </div>
-
-      <AuditSummaryCards summary={summary} />
 
       {loading ? (
         <div className="space-y-3">
@@ -270,5 +280,6 @@ export const AdminLogs: React.FC = () => {
       </AuditFilterSheet>
       {dialog}
     </Card>
+    </div>
   );
 };
