@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Logo } from "@/components/Logo.js";
 import { Card, ThemeToggle } from "@/shared/components";
+import { Logo } from "@/shared/components/Logo.tsx";
 
 export const AuthShell: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
   title,

@@ -2,11 +2,11 @@ import { Clock, MailCheck, ShieldAlert } from "lucide-react";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { Logo } from "@/components/Logo.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { requestAccess } from "@/services/access.js";
 import { getAuthErrorMessage, logout, resendVerificationEmail } from "@/services/auth.js";
 import { Button, Card, Skeleton, ThemeToggle, useToast } from "@/shared/components";
+import { Logo } from "@/shared/components/Logo.tsx";
 
 const AccessShell: React.FC<{
   title: string;

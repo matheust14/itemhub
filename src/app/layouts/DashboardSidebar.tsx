@@ -3,7 +3,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon, User }
 import React from "react";
 import { Link } from "react-router-dom";
 
-import { Logo } from "@/shared/components/Logo.js";
+import { Logo } from "@/shared/components/Logo.tsx";
 
 export interface DashboardNavItem {
   label: string;
