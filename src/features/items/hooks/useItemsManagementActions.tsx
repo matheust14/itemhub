@@ -25,8 +25,6 @@ export function useItemsManagementActions({ confirm, showToast }: UseItemsManage
         minQuantity: item.minQuantity,
         unit: item.unit,
         supplier: item.supplier,
-        price: item.price ?? null,
-        imageUrl: item.imageUrl,
       });
       showToast(`Publicação "${item.name}" duplicada!`, "success");
     } catch (error) {
@@ -47,7 +45,7 @@ export function useItemsManagementActions({ confirm, showToast }: UseItemsManage
       variant: "danger",
       onConfirm: async () => {
         await coreStore.deleteItem(item.id);
-        showToast(`Publicação "${item.name}" removida do estoque.`, "success");
+        showToast(`Publicação "${item.name}" removida do Estoque.`, "success");
       },
     });
   };

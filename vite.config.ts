@@ -26,7 +26,6 @@ export default defineConfig({
             "firebase/app",
             "firebase/auth",
             "firebase/firestore",
-            "firebase/storage",
             "firebase/app-check",
           ],
           charts: ["recharts"],

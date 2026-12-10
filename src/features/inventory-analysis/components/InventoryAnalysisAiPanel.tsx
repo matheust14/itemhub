@@ -72,7 +72,7 @@ export const InventoryAnalysisAiPanel: React.FC<InventoryAnalysisAiPanelProps> =
     )}
     {!analysis && !loading && !error && (
       <p className="mt-4 text-sm text-ink-muted">
-        Gere uma análise para receber recomendações baseadas no estoque atual.
+        Gere uma análise para receber recomendações baseadas nas quantidades atuais de exemplares.
       </p>
     )}
 

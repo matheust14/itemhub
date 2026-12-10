@@ -27,7 +27,7 @@ export const Profile: React.FC = () => {
     : role === "MODERATOR"
       ? "Sua conta pode gerenciar publicações, categorias, estantes e exclusões autorizadas."
       : role === "USER"
-        ? "Sua conta pode cadastrar e atualizar publicações e registrar movimentações de estoque."
+        ? "Sua conta pode cadastrar e atualizar publicações e registrar movimentações de exemplares."
         : "Sua conta pode consultar os dados, sem permissões para alterá-los.";
 
   return (

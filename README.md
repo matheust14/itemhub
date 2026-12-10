@@ -1,9 +1,10 @@
 # ItemHub Web
 
 Versão web do ItemHub: site estático (React + Vite + TypeScript) hospedado na **Vercel**,
-com **Firebase** (Authentication, Firestore e Storage) e uma API de segurança Spring Boot 3 / Java 25
+com **Firebase Authentication e Firestore** e uma API de segurança Spring Boot 3 / Java 25
 executada separadamente (Cloud Run recomendado). Leituras em tempo real continuam no Firestore;
-escritas sensíveis passam pela API.
+escritas sensíveis passam pela API. O Storage de imagens de publicações não é mais usado pela aplicação;
+objetos e regras já existentes são preservados para revisão manual.
 
 ## O que mudou em relação ao app original
 
@@ -118,16 +119,17 @@ documentos das consultas agregadas e das atualizações em tempo real.
 2. **Authentication → Sign-in method**: ative *E-mail/senha* e *Google*.
 3. **Authentication → Settings → Authorized domains**: adicione o domínio da Vercel
    (`seu-projeto.vercel.app`) e seu domínio próprio, se houver.
-4. **Firestore** e **Storage**: crie se ainda não existirem. Na primeira configuração do Storage,
-   abra *Storage* no Console, clique em **Get started** e conclua a criação do bucket antes do deploy.
+4. **Firestore**: crie se ainda não existir. Não é necessário criar um bucket do Firebase Storage
+   para o fluxo atual; se já houver objetos ou regras de Storage de imagens de publicações, preserve-os
+   até revisar a retenção e removê-los manualmente.
 5. Antes de publicar regras que exigem `approved: true`, execute o backfill descrito em
    [Migração de dados existentes](#migração-de-dados-existentes); isso evita bloquear contas atuais.
-6. Publique regras, índices e Storage (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
+6. Publique regras e índices (precisa do [Firebase CLI](https://firebase.google.com/docs/cli)):
    ```bash
-   firebase deploy --only firestore:rules,firestore:indexes,storage
+   firebase deploy --only firestore:rules,firestore:indexes
    ```
-   Se o Firestore já foi publicado e o comando falhar apenas porque o bucket não foi inicializado,
-   conclua o passo anterior e publique as regras de Storage com `firebase deploy --only storage`.
+   Não altere regras de Storage existentes durante esta mudança; publique-as separadamente apenas
+   se a configuração legada do projeto exigir isso.
 7. **App Check**: registre o app web com reCAPTCHA v3 e cadastre a chave em
    `VITE_FIREBASE_APPCHECK_SITE_KEY`. Comece em monitoramento; só habilite enforcement em cada
    serviço após validar o tráfego legítimo. Siga a migração gradual em
@@ -264,7 +266,7 @@ autenticação for o mesmo do site. Para isso:
 
 | Caminho | Conteúdo e acesso |
 | --- | --- |
-| `items/{id}` | Publicações compartilhadas; nome/código/categoria/estante, quantidade, preço, autoria e timestamps |
+| `items/{id}` | Publicações compartilhadas; nome/código/categoria/estante, quantidade, autoria e timestamps |
 | `categories/{id}`, `locations/{id}` | Taxonomia compartilhada e autoria; alterações via API por MODERATOR+ |
 | `stockMovements/{id}` | Histórico compartilhado, autor, tipo, motivo e quantidades antes/depois |
 | `notifications/{id}` | Notificações compartilhadas (`audience: ALL`) ou restritas a admins (`audience: ADMIN`) |

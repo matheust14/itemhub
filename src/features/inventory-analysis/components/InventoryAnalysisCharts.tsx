@@ -69,7 +69,7 @@ export const InventoryAnalysisCharts: React.FC<InventoryAnalysisChartsProps> = (
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-sm font-semibold text-ink">Situação do estoque</h2>
+        <h2 className="text-sm font-semibold text-ink">Situação das publicações</h2>
         <p className="mt-1 text-xs text-ink-muted">Distribuição das publicações por situação</p>
         <div className="mt-3 h-64">
           {situationData.length === 0 ? (
@@ -97,7 +97,7 @@ export const InventoryAnalysisCharts: React.FC<InventoryAnalysisChartsProps> = (
 
       <section className="rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-sm font-semibold text-ink">Publicações mais críticas</h2>
-        <p className="mt-1 text-xs text-ink-muted">Exemplares disponíveis comparados ao estoque mínimo</p>
+        <p className="mt-1 text-xs text-ink-muted">Exemplares disponíveis comparados ao limite mínimo</p>
         <div className="mt-3 h-64">
           {criticalData.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-ink-muted">

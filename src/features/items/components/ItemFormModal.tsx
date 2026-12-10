@@ -14,8 +14,6 @@ export interface ItemFormValues {
   minQuantity: number;
   unit: string;
   supplier: string;
-  price: string;
-  imageUrl: string;
 }
 
 interface ItemFormModalProps {
@@ -26,11 +24,9 @@ interface ItemFormModalProps {
   errors: Record<string, string>;
   categories: Category[];
   locations: Location[];
-  imagePreview: string;
   onClose: () => void;
   onSave: () => void;
   onChange: (updates: Partial<ItemFormValues>) => void;
-  onImageChange: React.ChangeEventHandler<HTMLInputElement>;
 }
 
 export const ItemFormModal: React.FC<ItemFormModalProps> = ({
@@ -41,11 +37,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   errors,
   categories,
   locations,
-  imagePreview,
   onClose,
   onSave,
   onChange,
-  onImageChange,
 }) => (
   <Modal
     isOpen={isOpen}
@@ -109,7 +103,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
       <div className="grid grid-cols-3 gap-3">
         <Input
-          label="Quantidade *"
+          label="Quantidade em estoque *"
           type="number"
           inputMode="numeric"
           enterKeyHint="next"
@@ -142,30 +136,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         onChange={(event) => onChange({ supplier: event.target.value })}
         placeholder="Ex: Betel"
       />
-
-      <Input
-        label="Preço (opcional)"
-        type="number"
-        inputMode="decimal"
-        enterKeyHint="done"
-        autoComplete="off"
-        min="0"
-        step="0.01"
-        value={form.price}
-        onChange={(event) => onChange({ price: event.target.value })}
-        error={errors.price}
-      />
-
-      <div className="space-y-2">
-        <Input label="Imagem (até 5 MB)" type="file" accept="image/*" onChange={onImageChange} />
-        {(imagePreview || form.imageUrl) && (
-          <img
-            src={imagePreview || form.imageUrl}
-            alt="Pré-visualização da publicação"
-            className="h-36 w-full rounded-xl object-cover border border-line"
-          />
-        )}
-      </div>
 
       <Textarea
         label="Observações / Idioma"

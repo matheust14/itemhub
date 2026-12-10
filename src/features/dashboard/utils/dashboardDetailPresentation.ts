@@ -37,7 +37,7 @@ export function getDashboardDetailPresentation({
             : "Movimentações";
   const totalLabel =
     kind === "items"
-      ? "Publicações no acervo"
+      ? "Publicações no Estoque"
       : kind === "stock"
         ? "Exemplares cadastrados"
         : kind === "categories"
@@ -82,7 +82,7 @@ export function getDashboardDetailPresentation({
         ? "Abrir estantes"
         : kind === "movements"
           ? "Abrir movimentações"
-          : "Abrir acervo";
+          : "Abrir Estoque";
 
   return { title, totalLabel, total, chartTitle, routePath, navLabel };
 }

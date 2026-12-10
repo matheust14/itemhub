@@ -1,7 +1,6 @@
-import { type ChangeEvent, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { coreStore } from "@/services/api.js";
-import { validateItemImage } from "@/services/storage.js";
 import { useConfirm, useToast } from "@/shared/components";
 import type { Category, Item, Location } from "@/shared/types";
 
@@ -29,8 +28,6 @@ const emptyForm: ItemFormValues = {
   minQuantity: 0,
   unit: "exemplares",
   supplier: "Betel",
-  price: "",
-  imageUrl: "",
 };
 
 export function useItemForm({ categories, locations, confirm, showToast }: UseItemFormOptions) {
@@ -41,30 +38,6 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
   const [form, setForm] = useState<ItemFormValues>(emptyForm);
   const [formBaseline, setFormBaseline] = useState(form);
   const [editRevision, setEditRevision] = useState<string | undefined>();
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState("");
-
-  useEffect(() => {
-    if (!imageFile) {
-      setImagePreview("");
-      return;
-    }
-    const preview = URL.createObjectURL(imageFile);
-    setImagePreview(preview);
-    return () => URL.revokeObjectURL(preview);
-  }, [imageFile]);
-
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] || null;
-    if (!file) return;
-    try {
-      validateItemImage(file);
-      setImageFile(file);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Arquivo de imagem inválido.", "error");
-      event.target.value = "";
-    }
-  };
 
   const handleOpenCreate = () => {
     setModalTitle("Registrar nova publicação");
@@ -80,7 +53,6 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     };
     setForm(newForm);
     setFormBaseline(newForm);
-    setImageFile(null);
     setIsModalOpen(true);
   };
 
@@ -99,18 +71,15 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
       minQuantity: item.minQuantity,
       unit: item.unit,
       supplier: item.supplier || "Betel",
-      price: item.price?.toString() || "",
-      imageUrl: item.imageUrl || "",
     };
     setForm(editForm);
     setFormBaseline(editForm);
-    setImageFile(null);
     setIsModalOpen(true);
   };
 
   const handleRequestClose = async () => {
     if (isSaving) return;
-    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline) || Boolean(imageFile);
+    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline);
     if (!hasUnsavedChanges) {
       setIsModalOpen(false);
       return;
@@ -148,9 +117,6 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     }
     if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
     if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
-    if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) {
-      errors.price = "Informe um preço válido.";
-    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -161,24 +127,10 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     setIsSaving(true);
     try {
       if (form.id) {
-        await coreStore.updateItem(
-          form.id,
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined,
-          editRevision
-        );
+        await coreStore.updateItem(form.id, form, editRevision);
         showToast("Publicação atualizada com sucesso!", "success");
       } else {
-        await coreStore.createItem(
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined
-        );
+        await coreStore.createItem(form);
         showToast("Nova publicação cadastrada no banco de dados!", "success");
       }
       setIsModalOpen(false);
@@ -192,12 +144,10 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
   return {
     form,
     formErrors,
-    handleImageChange,
     handleOpenCreate,
     handleOpenEdit,
     handleRequestClose,
     handleSave,
-    imagePreview,
     isModalOpen,
     isSaving,
     modalTitle,

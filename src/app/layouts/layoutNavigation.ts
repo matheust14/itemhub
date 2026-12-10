@@ -38,7 +38,7 @@ export const dashboardAdminNavItems: DashboardAdminNavItem[] = [
 
 export function getDashboardBreadcrumb(pathname: string): string {
   if (pathname === "/") return "Dashboard / Visão Geral";
-  if (pathname === "/items") return "Publicações / Acervo Geral";
+  if (pathname === "/items") return "Estoque / Publicações";
   if (pathname === "/categories") return "Categorias / Organização";
   if (pathname === "/locations") return "Estantes / Localização Física";
   if (pathname === "/movements") return "Movimentações / Livro de Registro";

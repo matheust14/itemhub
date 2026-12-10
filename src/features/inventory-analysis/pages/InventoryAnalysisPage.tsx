@@ -17,7 +17,7 @@ export const InventoryAnalysisPage: React.FC = () => {
   const copyReport = useCallback(async () => {
     if (!snapshot) return;
     const lines = [
-      "Análise Inteligente de Estoque de Publicações",
+      "Análise inteligente de quantidades de exemplares",
       `Gerado em: ${new Date().toLocaleString("pt-BR")}`,
       `Total de publicações: ${indicators?.totalPublicacoes ?? 0}`,
       `Total de exemplares: ${indicators?.totalExemplares ?? 0}`,
@@ -43,10 +43,10 @@ export const InventoryAnalysisPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <PackageSearch className="h-6 w-6 text-brand" aria-hidden="true" />
-            <h1 className="text-2xl font-bold text-ink">Análise Inteligente de Estoque de Publicações</h1>
+            <h1 className="text-2xl font-bold text-ink">Análise inteligente de quantidades de exemplares</h1>
           </div>
           <p className="mt-2 text-sm text-ink-muted">
-            Indicadores calculados a partir do acervo e de suas movimentações registradas.
+            Indicadores calculados a partir das publicações cadastradas e de suas movimentações.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -91,7 +91,7 @@ export const InventoryAnalysisPage: React.FC = () => {
         </div>
       ) : snapshot && indicators ? (
         <>
-          <section aria-label="Indicadores do estoque" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <section aria-label="Indicadores de exemplares" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {[
               {
                 title: "Total de publicações",
@@ -102,7 +102,7 @@ export const InventoryAnalysisPage: React.FC = () => {
               {
                 title: "Exemplares disponíveis",
                 value: indicators.exemplaresDisponiveis,
-                subtitle: "Saldo atual no acervo",
+                subtitle: "Quantidade de exemplares em estoque",
                 tone: "text-brand",
               },
               {
@@ -118,7 +118,7 @@ export const InventoryAnalysisPage: React.FC = () => {
                 tone: "text-amber-600 dark:text-amber-300",
               },
               {
-                title: "Estoque normal",
+                title: "Dentro do mínimo",
                 value: indicators.normal,
                 subtitle: `${indicators.percentuais.normal}% das publicações`,
                 tone: "text-emerald-600 dark:text-emerald-300",
@@ -157,7 +157,7 @@ export const InventoryAnalysisPage: React.FC = () => {
         !loadError && (
           <Card className="p-8 text-center">
             <PackageSearch className="mx-auto h-8 w-8 text-ink-muted" aria-hidden="true" />
-            <h2 className="mt-3 font-semibold text-ink">Estoque indisponível</h2>
+            <h2 className="mt-3 font-semibold text-ink">Análise indisponível</h2>
             <p className="mt-1 text-sm text-ink-muted">Atualize os dados para tentar novamente.</p>
             <Button className="mt-4" onClick={retryLoad}>
               Atualizar dados

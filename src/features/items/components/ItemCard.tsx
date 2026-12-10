@@ -91,18 +91,6 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         </button>
       )}
 
-      {item.imageUrl && (
-        <img
-          src={item.imageUrl}
-          alt={item.name}
-          width={256}
-          height={128}
-          loading="lazy"
-          decoding="async"
-          className="mb-3.5 h-36 w-full rounded-xl object-cover border border-line"
-        />
-      )}
-
       <div className="flex justify-between items-start gap-3 mb-3.5">
         <div className="min-w-0">
           <Link
@@ -118,7 +106,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
 
       <div className="grid grid-cols-2 gap-2.5 mb-3.5">
         <div className="bg-surface-muted/60 rounded-xl p-3 border border-line">
-          <span className="text-[11px] text-ink-muted block mb-0.5">Saldo físico</span>
+          <span className="text-[11px] text-ink-muted block mb-0.5">Quantidade em estoque</span>
           <div className="flex items-baseline gap-1">
             <span className="text-base font-bold text-ink tabular-nums">
               {item.quantity.toLocaleString("pt-BR")}
@@ -141,13 +129,13 @@ export const ItemCard: React.FC<ItemCardProps> = ({
               onClick={onToggleQuickActions}
               className="mb-2.5 min-h-11 w-full rounded-xl border border-line bg-surface-muted px-3 text-xs font-medium text-ink-secondary hover:text-ink motion-fast"
             >
-              {isQuickActionsExpanded ? "Fechar ações de estoque" : "Movimentar estoque"}
+              {isQuickActionsExpanded ? "Fechar ações de exemplares" : "Movimentar exemplares"}
             </button>
           )}
           {(!isMobile || isQuickActionsExpanded) && (
             <div
               className="mb-3.5 flex items-center gap-2"
-              aria-label={`Ações rápidas de estoque para ${item.name}`}
+              aria-label={`Ações rápidas de movimentação de exemplares para ${item.name}`}
             >
               <input
                 type="number"

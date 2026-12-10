@@ -122,7 +122,7 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
       >
         <option value="">Todos os status</option>
         <option value="DISPONIVEL">Disponível</option>
-        <option value="ESTOQUE_BAIXO">Estoque baixo</option>
+        <option value="ESTOQUE_BAIXO">Abaixo do mínimo</option>
         <option value="INDISPONIVEL">Indisponível</option>
       </Select>
     </div>

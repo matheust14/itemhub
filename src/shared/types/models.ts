@@ -9,9 +9,7 @@ export interface Item {
   minQuantity: number;
   unit: string;
   status: "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
-  price?: number | null;
   supplier?: string;
-  imageUrl?: string;
   createdBy?: string;
   createdByName?: string;
   updatedBy?: string;

@@ -8,7 +8,7 @@ import { calculateStockIndicators } from "../api/_lib/stock-indicators.js";
 
 const PROJECT_ID = "inventory-analysis-test";
 
-function itemDocument(id, name, quantity, minimum, category = "Acervo") {
+function itemDocument(id, name, quantity, minimum, category = "Geral") {
   return {
     name: `projects/${PROJECT_ID}/databases/(default)/documents/items/${id}`,
     fields: {

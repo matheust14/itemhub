@@ -304,12 +304,12 @@ class ItemHubStore {
     );
   }
 
-  // Itens (Firestore + Storage)
-  public async createItem(itemData: ItemInput, image?: File) {
-    return createFirestoreItem(this.withTaxonomyNames(itemData), image);
+  // Itens
+  public async createItem(itemData: ItemInput) {
+    return createFirestoreItem(this.withTaxonomyNames(itemData));
   }
 
-  public async updateItem(id: string, updatedData: Partial<Item>, image?: File, expectedRevision?: string) {
+  public async updateItem(id: string, updatedData: Partial<Item>, expectedRevision?: string) {
     const currentItem = await getFirestoreItem(id);
     if (!currentItem) {
       throw new Error("Publicação não encontrada para edição.");
@@ -330,42 +330,8 @@ class ItemHubStore {
       minQuantity: merged.minQuantity,
       unit: merged.unit,
       supplier: merged.supplier,
-      price: merged.price,
-      imageUrl: merged.imageUrl,
     });
-    const changeableFields: Array<keyof Item> = [
-      "name",
-      "code",
-      "categoryId",
-      "locationId",
-      "quantity",
-      "minQuantity",
-      "unit",
-      "supplier",
-      "price",
-    ];
-    const changes = changeableFields
-      .filter((field) => currentItem[field] !== merged[field])
-      .map((field) => ({
-        field,
-        before: String(currentItem[field] ?? ""),
-        after: String(merged[field] ?? ""),
-      }));
-    if (currentItem.description !== merged.description) {
-      changes.push({
-        field: "description",
-        before: currentItem.description ? "Preenchida" : "Vazia",
-        after: merged.description ? "Preenchida" : "Vazia",
-      });
-    }
-    if (currentItem.imageUrl !== merged.imageUrl) {
-      changes.push({
-        field: "imageUrl",
-        before: currentItem.imageUrl ? "Imagem definida" : "Sem imagem",
-        after: merged.imageUrl ? "Imagem definida" : "Sem imagem",
-      });
-    }
-    await updateFirestoreItem(id, input, image, changes, expectedRevision);
+    await updateFirestoreItem(id, input, expectedRevision);
   }
 
   public async deleteItem(id: string) {
@@ -600,7 +566,6 @@ class ItemHubStore {
             minQuantity: item.minQuantity,
             unit: item.unit,
             supplier: item.supplier,
-            price: item.price ?? null,
           });
         } catch (error) {
           const detail = error instanceof Error ? error.message : "erro desconhecido";

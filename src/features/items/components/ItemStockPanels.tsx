@@ -47,7 +47,7 @@ export function ItemStockActions({
             onClick={() => onOpenMovement("AJUSTE", currentQty)}
           >
             <Layers className="w-4 h-4 text-warning" />
-            Ajustar saldo
+            Ajustar quantidade
           </Button>
           <Link to="/calculator" className="block pt-2 border-t border-line">
             <Button variant="ghost" size="md" className="w-full">
@@ -131,7 +131,7 @@ export function ItemStockMovementHistory({
                   {movement.quantity.toLocaleString("pt-BR")}
                 </span>
                 <span className="text-[11px] text-ink-muted">
-                  Saldo:{" "}
+                  Quantidade após a movimentação:{" "}
                   {movement.nextQuantity !== undefined ? movement.nextQuantity.toLocaleString("pt-BR") : "—"}
                 </span>
               </div>
@@ -179,7 +179,7 @@ export function ItemStockMovementModal({
           ? "Registrar entrada (+)"
           : type === "SAIDA"
             ? "Registrar saída (−)"
-            : "Ajustar saldo"
+            : "Ajustar quantidade"
       }
       onConfirm={onConfirm}
       confirmText={
@@ -230,7 +230,7 @@ export function ItemStockMovementModal({
         </div>
 
         <Input
-          label={type === "AJUSTE" ? "Saldo após o ajuste" : "Quantidade de exemplares"}
+          label={type === "AJUSTE" ? "Quantidade após o ajuste" : "Quantidade de exemplares"}
           type="number"
           min={type === "AJUSTE" ? 0 : 1}
           value={quantity}
@@ -243,14 +243,14 @@ export function ItemStockMovementModal({
 
         <div className="p-3.5 bg-surface-muted/60 rounded-xl border border-line flex items-center justify-between text-xs">
           <div className="text-center">
-            <span className="text-ink-muted text-[11px] block">Estoque atual</span>
+            <span className="text-ink-muted text-[11px] block">Quantidade atual</span>
             <span className="font-semibold text-ink-secondary tabular-nums">
               {currentQty.toLocaleString("pt-BR")} un
             </span>
           </div>
           <ArrowRight className="w-4 h-4 text-primary-text shrink-0" />
           <div className="text-center">
-            <span className="text-ink-muted text-[11px] block">Estoque resultante</span>
+            <span className="text-ink-muted text-[11px] block">Quantidade resultante</span>
             <span className={`font-bold tabular-nums ${projectQty <= 0 ? "text-danger" : "text-success"}`}>
               {projectQty.toLocaleString("pt-BR")} un
             </span>

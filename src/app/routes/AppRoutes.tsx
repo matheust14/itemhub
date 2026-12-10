@@ -186,7 +186,7 @@ export const AppRoutes: React.FC = () => {
             <Route
               path="/inventory-analysis"
               element={
-                <PermissionRoute action="view" label="visualizar a análise de estoque">
+                <PermissionRoute action="view" label="visualizar a análise de exemplares">
                   <InventoryAnalysis />
                 </PermissionRoute>
               }

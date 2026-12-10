@@ -23,7 +23,7 @@ export function useInventoryAnalysis() {
       })
       .catch((error: unknown) => {
         if (active) {
-          setLoadError(error instanceof Error ? error.message : "Não foi possível carregar o estoque.");
+          setLoadError(error instanceof Error ? error.message : "Não foi possível carregar os dados da análise.");
         }
       })
       .finally(() => {

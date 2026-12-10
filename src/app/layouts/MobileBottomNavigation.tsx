@@ -11,7 +11,7 @@ interface MobileTab {
 const mobileTabs: MobileTab[] = [
   { label: "Início", path: "/", icon: LayoutDashboard },
   { label: "Itens", path: "/items", icon: Package },
-  { label: "Estoque", path: "/movements", icon: History },
+  { label: "Movimentações", path: "/movements", icon: History },
   { label: "Calc.", path: "/calculator", icon: Calculator },
 ];
 

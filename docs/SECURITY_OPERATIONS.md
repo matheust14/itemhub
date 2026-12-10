@@ -2,7 +2,7 @@
 
 ## Diagnóstico e estado real
 
-O ItemHub é um frontend React/Vite na Vercel, usa Firebase Auth/Firestore/Storage e possui API Java/Spring Boot. Firestore e Storage já negam gravações sensíveis diretas do cliente; a API Java verifica ID tokens com revogação, RBAC, validação de DTOs, rate limit e auditoria. As configurações deste PR acrescentam CI/CodeQL/Gitleaks, MFA TOTP administrável, validação App Check configurável no backend, reautenticação recente para ações críticas, CSP Report-Only, archive imutável acionado por evento e rotinas/documentação de continuidade.
+O ItemHub é um frontend React/Vite na Vercel, usa Firebase Auth/Firestore e possui API Java/Spring Boot. Firestore nega gravações sensíveis diretas do cliente; a API Java verifica ID tokens com revogação, RBAC, validação de DTOs, rate limit e auditoria. Uploads de imagem de publicações foram removidos; objetos e regras de Storage existentes permanecem sem alterações para revisão manual. As configurações deste PR acrescentam CI/CodeQL/Gitleaks, MFA TOTP administrável, validação App Check configurável no backend, reautenticação recente para ações críticas, CSP Report-Only, archive imutável acionado por evento e rotinas/documentação de continuidade.
 
 **Nada foi ativado remotamente.** Enforce de App Check/MFA, bucket com retenção travada, PITR, alertas, branch protection e domínio de segurança exigem configuração no Firebase, Google Cloud, Vercel ou GitHub.
 
@@ -56,7 +56,7 @@ Confirme o registro e mantenha fora do cliente qualquer permissão de escrita em
 
 - Inspecione as violações em **Vercel → Logs** e classifique origem/diretiva antes de alterar a política.
 - Esta configuração não usa `unsafe-inline` nem `unsafe-eval`, mas ainda pode registrar estilos inline usados pela aplicação; mantenha Report-Only até substituir/autorizar somente o necessário.
-- Não promova para `Content-Security-Policy` de bloqueio sem um ciclo de testes de login Google, App Check, gráficos, upload/visualização de imagem, PDF e tema.
+- Não promova para `Content-Security-Policy` de bloqueio sem um ciclo de testes de login Google, App Check, gráficos, PDF e tema.
 - Scripts dinâmicos geridos pelos SDKs Firebase/reCAPTCHA não são tags CDN estáticas onde seja possível aplicar SRI. Não acrescente tags externas sem revisar CSP/SRI.
 - Trusted Types ainda não foi ativado; valide compatibilidade com Firebase, geração de PDF e bibliotecas antes de impor.
 
@@ -104,7 +104,7 @@ Esse script pede confirmação literal, exige horário em minuto inteiro e cria 
 | Dado | Local/finalidade | Retenção proposta (decisão do controlador) |
 |---|---|---|
 | UID, e-mail, nome, papel, status e datas de acesso | Firebase Auth/`users`; identidade, autorização e suporte | Enquanto a conta estiver ativa; remover/desabilitar após solicitação/encerramento conforme obrigações e necessidade de auditoria |
-| Itens, categoria, preço, estoque, fornecedor e imagem | Firestore/Storage; inventário | Enquanto necessário ao negócio; aplicar rotina de descarte aprovada |
+| Publicações, categorias, quantidades e fornecedor | Firestore; inventário | Enquanto necessário ao negócio; preço/imagem legados podem permanecer em Firestore/Storage até revisão manual da retenção |
 | Solicitações de acesso/notificações | Firestore; aprovação e comunicação | Encerrar após decisão; reter somente o necessário para contestação/auditoria |
 | Auditoria (UID/nome, ação, recurso, diff, IP, user-agent, UTC) | Firestore e arquivo GCS imutável; segurança e responsabilização | Definir com jurídico/privacidade; proposta inicial de 365 dias; anonimizar quando legalmente possível |
 | Histórico da calculadora | Subcoleção do usuário; sincronização de dispositivo | Proposta de 90 dias ou exclusão pelo titular, se não houver necessidade superior |
@@ -128,17 +128,17 @@ Para o dashboard, crie painéis de Logs Explorer/Cloud Monitoring com séries de
 
 ## Roteiro de testes manuais
 
-1. Anônimo: ler itens, perfis, auditoria e imagens deve falhar; o endpoint API sem bearer deve responder 401.
+1. Anônimo: ler itens, perfis e auditoria deve falhar; o endpoint API sem bearer deve responder 401.
 2. Visualizador: consultar apenas recursos permitidos; tentar criar/editar/excluir e abrir admin/auditoria deve falhar na API e UI.
 3. USER/MODERATOR: conferir limite de CRUD/taxonomia previsto no papel e negar administração.
 4. ADMIN: antes do rollout TOTP, validar caminho de inscrição; depois, confirmar que API/Rules negam auditoria/admin sem TOTP e aceitam após login com código.
 5. Admin: após `auth_time` > 5 minutos, alteração de papel, aprovação/bloqueio, remoção, exportação e relatório devem responder 403 `reauthentication_required`; fazer login de novo e repetir.
 6. Injetar HTML/script em nome/descrição e verificar que conteúdo é tratado como texto, sem execução.
-7. Tentar arquivos falsos, tamanho/tipo/extensão indevidos na API de upload; confirmar 4xx e nenhum objeto criado.
+7. Confirmar que a API não expõe mais endpoint de upload de imagem e que objetos legados não são apagados pela aplicação.
 8. Repetir chamadas até rate limit: confirmar 429 e `Retry-After`, sem registrar bearer token.
 9. Enviar App Check ausente, inválido e válido; em `monitor`, verificar aceitação/contadores; em `enforce`, só token válido deve seguir.
-10. Tentar contornar regras pelo SDK direto, alterar papel próprio, escrever auditoria ou incluir campos extras; confirmar negação no Emulator/produção de teste.
-11. Verificar CSP Report-Only no login Google, gráficos, PDF, imagens e modo escuro; solucionar violações antes de promover a bloqueio.
+10. Tentar contornar regras pelo SDK direto, alterar papel próprio, escrever auditoria ou incluir um campo desconhecido; confirmar negação no Emulator/produção de teste. Os quatro nomes legados de preço/imagem são ignorados pela API de itens.
+11. Verificar CSP Report-Only no login Google, gráficos, PDF e modo escuro; solucionar violações antes de promover a bloqueio.
 12. Confirmar criação do objeto imutável e repetição idempotente; simular recuperação em banco novo sem apontar tráfego de produção.
 
 Faça os testes com usuários de teste, nunca com dados pessoais reais.
@@ -149,7 +149,7 @@ Faça os testes com usuários de teste, nunca com dados pessoais reais.
 |---|---|---|
 | A01 Broken Access Control | Rules e RBAC servidor, guards, status de conta, checagem de recursos e testes | MFA e regra administrativa só entram em enforce após rollout manual; validar IAM Admin SDK |
 | A02 Cryptographic Failures | HTTPS/HSTS, tokens Firebase, secrets fora do código | Confirmar HTTPS, secret manager, retenção e localização das cópias |
-| A03 Injection | DTO validation, unknown JSON fields, limites, sem sinks `innerHTML` identificados | Testar campos reais e uploads; XSS depende do contexto de renderização |
+| A03 Injection | DTO validation, unknown JSON fields, limites, sem sinks `innerHTML` identificados | Testar campos reais; XSS depende do contexto de renderização |
 | A04 Insecure Design | Menor privilégio, rate limit, auditoria e reauth por `auth_time` | Rate limit atual é por instância; adotar store distribuído/Cloud Armor para escala |
 | A05 Security Misconfiguration | CORS explícito, headers, CSP Report-Only, defaults configuráveis | CSP deve ser promovida só após observação; HSTS preload e App Check precisam decisão |
 | A06 Vulnerable and Outdated Components | npm audit, Maven Dependency-Check, Dependabot agrupado | Atualizar alertas continuamente e configurar `NVD_API_KEY` |

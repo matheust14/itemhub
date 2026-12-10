@@ -37,7 +37,7 @@ export function useItemsMovementActions({
       const quantity = Math.max(1, Math.floor(quickQuantities[item.id] || 1));
       if (type === "SAIDA") {
         if (quantity > item.quantity) {
-          showToast("A saída não pode ser maior que o saldo disponível.", "error");
+          showToast("A saída não pode ser maior que a quantidade disponível.", "error");
           return;
         }
         const accepted = await confirm({
