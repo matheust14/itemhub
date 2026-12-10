@@ -33,10 +33,7 @@ export function loadChatConversations(userId?: string): StoredChatConversation[]
   }
 }
 
-export function saveChatConversation(
-  userId: string | undefined,
-  conversation: StoredChatConversation
-): void {
+export function saveChatConversation(userId: string | undefined, conversation: StoredChatConversation): void {
   try {
     const next = [
       conversation,
@@ -59,10 +56,7 @@ export function deleteChatConversation(userId: string | undefined, id: string): 
   }
 }
 
-export function buildChatConversation(
-  id: string,
-  messages: AnalysisChatMessage[]
-): StoredChatConversation {
+export function buildChatConversation(id: string, messages: AnalysisChatMessage[]): StoredChatConversation {
   const firstUserMessage = messages.find((message) => message.role === "user");
   const title = firstUserMessage
     ? firstUserMessage.content.length > MAX_TITLE_LENGTH

@@ -108,7 +108,10 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className 
               {rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className={rowIndex % 2 === 1 ? "bg-surface-muted/50" : ""}>
                   {headers.map((_, cellIndex) => (
-                    <td key={cellIndex} className="border-b border-line/60 px-3 py-2 align-top text-ink-secondary">
+                    <td
+                      key={cellIndex}
+                      className="border-b border-line/60 px-3 py-2 align-top text-ink-secondary"
+                    >
                       {renderInline(row[cellIndex] ?? "", `td-${key}-${rowIndex}-${cellIndex}`)}
                     </td>
                   ))}

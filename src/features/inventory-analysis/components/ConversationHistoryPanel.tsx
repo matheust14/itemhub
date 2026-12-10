@@ -70,9 +70,7 @@ export const ConversationHistoryPanel: React.FC<ConversationHistoryPanelProps> =
                   onClick={() => onSelect(conversation)}
                 >
                   <span className="ai-chat-drawer-item-title">{conversation.title}</span>
-                  <span className="ai-chat-drawer-item-date">
-                    {formatChatDate(conversation.updatedAt)}
-                  </span>
+                  <span className="ai-chat-drawer-item-date">{formatChatDate(conversation.updatedAt)}</span>
                 </button>
                 <button
                   type="button"

@@ -56,7 +56,13 @@ const MiniStatusDonut: React.FC<{ indicators: StockIndicators }> = ({ indicators
   return (
     <div className="flex items-center gap-4">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Distribuição de publicações por situação">
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          role="img"
+          aria-label="Distribuição de publicações por situação"
+        >
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -75,7 +81,11 @@ const MiniStatusDonut: React.FC<{ indicators: StockIndicators }> = ({ indicators
       <ul className="min-w-0 flex-1 space-y-1">
         {DONUT_COLORS.map((segment) => (
           <li key={segment.key} className="flex items-center gap-2 text-xs">
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: segment.color }} aria-hidden="true" />
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: segment.color }}
+              aria-hidden="true"
+            />
             <span className="truncate text-ink-secondary">{segment.label}</span>
             <span className="ml-auto font-semibold tabular-nums text-ink">
               {indicators.percentuais[segment.key as keyof StockIndicators["percentuais"]]}%
@@ -159,9 +169,7 @@ export const AnalysisContextPanel: React.FC<AnalysisContextPanelProps> = ({
         )}
 
         <div className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Perguntas sugeridas
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Perguntas sugeridas</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {SUGGESTED_QUESTIONS.map((question) => (
               <button

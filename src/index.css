@@ -1200,8 +1200,7 @@ a.dashboard-movement-name:hover {
   flex-direction: column;
   background: #0f1526;
   border-left: 1px solid #222c47;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px
-    calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
   animation: ai-chat-drawer-in 150ms ease-out;
 }
 
