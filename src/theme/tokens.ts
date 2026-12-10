@@ -111,10 +111,10 @@ export const designTokens = {
   },
 
   motion: {
-    fastMs: 150,
-    baseMs: 200,
-    slowMs: 250,
-    easing: [0.22, 1, 0.36, 1] as const,
+    fastMs: 200,
+    baseMs: 300,
+    slowMs: 400,
+    easing: [0.4, 0, 0.2, 1] as const,
   },
 
   icons: {

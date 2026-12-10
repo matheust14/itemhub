@@ -146,7 +146,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
+        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
         className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/60 backdrop-blur-[2px] p-4 pt-[15vh]"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) onClose();
@@ -157,10 +157,10 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
           aria-modal="true"
           aria-label="Busca global de itens"
           onSubmit={onSubmit}
-          initial={{ opacity: 0, y: -10, scale: 0.98 }}
+          initial={{ opacity: 0, y: -8, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -10, scale: 0.98 }}
-          transition={{ duration: 0.18 }}
+          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+          transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
           className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 shadow-ih-lg"
         >
           <Search className="ml-2 h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2.5} aria-hidden="true" />

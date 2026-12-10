@@ -14,9 +14,9 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string; hov
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       className={`bg-surface border border-line rounded-xl p-5 sm:p-6 shadow-ih-xs ${
-        hoverEffect ? "hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 motion-base" : ""
+        hoverEffect ? "hover:border-line hover:shadow-ih-sm motion-base" : ""
       } ${className}`}
     >
       {children}
@@ -61,11 +61,11 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
   };
 
   const iconTones: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
-    primary: "bg-primary/10 text-primary-text group-hover:bg-primary group-hover:text-white",
-    success: "bg-success/10 text-success group-hover:bg-success-solid group-hover:text-white",
-    warning: "bg-warning/10 text-warning group-hover:bg-warning-solid group-hover:text-white",
-    danger: "bg-danger/10 text-danger group-hover:bg-danger-solid group-hover:text-white",
-    accent: "bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white",
+    primary: "bg-primary/10 text-primary-text",
+    success: "bg-success/10 text-success",
+    warning: "bg-warning/10 text-warning",
+    danger: "bg-danger/10 text-danger",
+    accent: "bg-accent/10 text-accent",
   };
 
   const progressFills: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
@@ -80,7 +80,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <div className="flex items-center justify-between gap-2">
         <div
@@ -122,7 +122,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
         )}
         <div className="flex justify-between items-center text-[11px] text-ink-muted">
           {trendText && <span className="text-ink-secondary font-medium tabular-nums">{trendText}</span>}
-          <span className="group-hover:text-primary-text font-medium motion-fast ml-auto">
+          <span className="text-ink-secondary font-medium ml-auto">
             {footerActionText}
           </span>
         </div>

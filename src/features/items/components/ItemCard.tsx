@@ -69,7 +69,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
     onTouchEnd={onTouchEnd}
     onTouchCancel={onTouchCancel}
     onClickCapture={onClickCapture}
-    className="group bg-surface border border-line hover:border-line-strong rounded-2xl p-5 shadow-ih-sm hover:shadow-ih-md motion-base relative overflow-hidden flex flex-col justify-between gap-4"
+    className="group bg-surface border border-line hover:border-line rounded-2xl p-5 shadow-ih-sm hover:shadow-ih-md motion-base relative overflow-hidden flex flex-col justify-between gap-4"
   >
     <div>
       {isSelectionMode && (

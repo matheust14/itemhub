@@ -152,7 +152,7 @@ export const Login: React.FC = () => {
           type="button"
           onClick={() => void completeLogin(loginWithGoogle)}
           disabled={loading}
-          className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-surface-muted hover:bg-surface-subtle text-ink font-medium py-2.5 px-4 rounded-xl motion-fast border border-line hover:border-line-strong text-sm disabled:opacity-50"
+          className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-surface-muted hover:bg-surface-subtle text-ink font-medium py-2.5 px-4 rounded-xl motion-fast border border-line text-sm disabled:opacity-50"
         >
           <GoogleMark />
           Continuar com o Google

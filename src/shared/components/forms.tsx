@@ -26,12 +26,12 @@ export const Button: React.FC<ButtonProps> = ({
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary: "bg-primary hover:bg-primary-hover text-white shadow-ih-xs hover:shadow-ih-sm",
     secondary:
-      "bg-surface-muted hover:bg-surface-subtle text-ink border border-line hover:border-line-strong",
+      "bg-surface-muted hover:bg-surface-subtle text-ink border border-line",
     danger: "bg-danger-solid hover:opacity-90 text-white shadow-ih-xs",
     success: "bg-success-solid hover:opacity-90 text-white shadow-ih-xs",
     accent: "bg-accent/10 text-accent border border-accent/25 hover:bg-accent/15 hover:border-accent/40",
     outline:
-      "bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink border border-line hover:border-line-strong",
+      "bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink border border-line",
     ghost: "bg-transparent hover:bg-surface-muted text-ink-secondary hover:text-ink",
   };
 
@@ -102,7 +102,7 @@ export const Input: React.FC<InputProps> = ({
           aria-invalid={error ? true : props["aria-invalid"]}
           aria-describedby={describedBy}
           className={`w-full min-h-[40px] bg-surface text-ink px-3.5 py-2 border rounded-xl text-sm placeholder:text-ink-muted motion-fast
-            hover:border-line-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
+            hover:border-line focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
             disabled:opacity-50 disabled:cursor-not-allowed
             ${icon ? "pl-9" : ""} ${rightElement ? "pr-9" : ""}
             ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
@@ -158,7 +158,7 @@ export const Select: React.FC<SelectProps> = ({
           aria-invalid={error ? true : props["aria-invalid"]}
           aria-describedby={describedBy}
           className={`w-full min-h-[40px] appearance-none bg-surface text-ink pl-3.5 pr-9 py-2 border rounded-xl text-sm cursor-pointer motion-fast
-            hover:border-line-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
+            hover:border-line focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
             disabled:opacity-50 disabled:cursor-not-allowed
             ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
         >
@@ -209,7 +209,7 @@ export const Textarea: React.FC<TextareaProps> = ({ label, error, className = ""
         aria-invalid={error ? true : props["aria-invalid"]}
         aria-describedby={describedBy}
         className={`w-full bg-surface text-ink px-3.5 py-2.5 border rounded-xl text-sm placeholder:text-ink-muted resize-none motion-fast
-          hover:border-line-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
+          hover:border-line focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
           disabled:opacity-50 disabled:cursor-not-allowed
           ${error ? "border-danger/70 focus:border-danger focus:ring-danger/15" : "border-line"} ${className}`}
       />

@@ -179,7 +179,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 z-50 flex overflow-hidden"
           >
             <div
@@ -190,7 +190,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
               className="relative w-64 max-w-[82vw] h-full shadow-ih-lg"
             >
               <DashboardSidebar {...sidebarProps} />
@@ -228,9 +228,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         <main className={`flex-1 overflow-y-auto min-w-0 ${isMobile ? "p-4" : "p-6 lg:p-8"}`}>
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
             className="max-w-7xl mx-auto"
           >
             {children}
