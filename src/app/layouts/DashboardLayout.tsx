@@ -34,6 +34,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [globalSearch, setGlobalSearch] = useState("");
 
   const location = useLocation();
+  const isDashboard = location.pathname === "/";
   const navigate = useNavigate();
   const { user, role } = useAuth();
   const userRole = role;
@@ -160,7 +161,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
+    <div
+      className={`flex h-dvh w-full overflow-hidden font-sans ${
+        isDashboard ? "bg-[#0a0f1f] text-[#e8ecf6]" : "bg-canvas text-ink"
+      }`}
+      data-theme={isDashboard ? "dark" : undefined}
+    >
       {isDesktop && (
         <aside
           className={`${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}
@@ -225,13 +231,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           onOpenSearch={() => setIsGlobalSearchOpen(true)}
         />
 
-        <main className={`flex-1 overflow-y-auto min-w-0 ${isMobile ? "p-4" : "p-6 lg:p-8"}`}>
+        <main
+          className={`flex-1 overflow-y-auto min-w-0 ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
+        >
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            className="max-w-7xl mx-auto"
+            className={isDashboard ? "w-full" : "max-w-7xl mx-auto"}
           >
             {children}
           </motion.div>

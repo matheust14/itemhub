@@ -1,3 +1,4 @@
+import { ArrowLeft, History } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { AI_CHAT_MODEL_LABEL } from "@/config.js";
@@ -18,11 +19,20 @@ interface AnalysisChatProps {
   generating: boolean;
   firstName: string;
   onSend: (text: string) => void;
+  onBack: () => void;
+  onOpenHistory: () => void;
 }
 
 const MAX_INPUT_HEIGHT = 140;
 
-export const AnalysisChat: React.FC<AnalysisChatProps> = ({ messages, generating, firstName, onSend }) => {
+export const AnalysisChat: React.FC<AnalysisChatProps> = ({
+  messages,
+  generating,
+  firstName,
+  onSend,
+  onBack,
+  onOpenHistory,
+}) => {
   const [draft, setDraft] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,6 +93,19 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({ messages, generating
 
   return (
     <div className="ai-chat">
+      <div className="ai-chat-topbar">
+        <button type="button" className="ai-chat-icon-btn" onClick={onBack} aria-label="Voltar">
+          <ArrowLeft size={18} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="ai-chat-icon-btn"
+          onClick={onOpenHistory}
+          aria-label="Ver conversas anteriores"
+        >
+          <History size={18} aria-hidden="true" />
+        </button>
+      </div>
       <div className="ai-chat-column">
         <div className="ai-chat-main">
           {isEmpty ? (

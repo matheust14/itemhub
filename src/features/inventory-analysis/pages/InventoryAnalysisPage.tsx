@@ -1,8 +1,17 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth.js";
 
 import { AnalysisChat, type AnalysisChatMessage } from "../components/AnalysisChat.js";
+import { ConversationHistoryPanel } from "../components/ConversationHistoryPanel.js";
+import {
+  buildChatConversation,
+  deleteChatConversation,
+  loadChatConversations,
+  saveChatConversation,
+  type StoredChatConversation,
+} from "../services/chatHistory.js";
 import { sendInventoryChatMessage } from "../services/inventoryAnalysis.js";
 
 const newMessageId = () =>
@@ -15,9 +24,33 @@ const MAX_HISTORY_MESSAGES = 12;
 
 export const InventoryAnalysisPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<AnalysisChatMessage[]>([]);
   const [generating, setGenerating] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [conversations, setConversations] = useState<StoredChatConversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const activeIdRef = useRef<string | null>(null);
   const sendingRef = useRef(false);
+
+  const userId = user?.uid;
+
+  useEffect(() => {
+    setConversations(loadChatConversations(userId));
+    activeIdRef.current = null;
+    setActiveConversationId(null);
+    setMessages([]);
+  }, [userId]);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const id = activeIdRef.current ?? newMessageId();
+    activeIdRef.current = id;
+    setActiveConversationId(id);
+    const conversation = buildChatConversation(id, messages);
+    saveChatConversation(userId, conversation);
+    setConversations(loadChatConversations(userId));
+  }, [messages, userId]);
 
   const firstName = user?.displayName?.trim().split(/\s+/).filter(Boolean)[0] || "";
 
@@ -57,12 +90,60 @@ export const InventoryAnalysisPage: React.FC = () => {
     [messages]
   );
 
+  const goBack = useCallback(() => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/");
+    }
+  }, [navigate]);
+
+  const startNewConversation = useCallback(() => {
+    activeIdRef.current = null;
+    setActiveConversationId(null);
+    setMessages([]);
+    setHistoryOpen(false);
+  }, []);
+
+  const selectConversation = useCallback((conversation: StoredChatConversation) => {
+    activeIdRef.current = conversation.id;
+    setActiveConversationId(conversation.id);
+    setMessages(conversation.messages);
+    setHistoryOpen(false);
+  }, []);
+
+  const removeConversation = useCallback(
+    (id: string) => {
+      deleteChatConversation(userId, id);
+      setConversations(loadChatConversations(userId));
+      if (activeIdRef.current === id) {
+        activeIdRef.current = null;
+        setActiveConversationId(null);
+        setMessages([]);
+      }
+    },
+    [userId]
+  );
+
   return (
-    <AnalysisChat
-      messages={messages}
-      generating={generating}
-      firstName={firstName}
-      onSend={(text) => void send(text)}
-    />
+    <>
+      <AnalysisChat
+        messages={messages}
+        generating={generating}
+        firstName={firstName}
+        onSend={(text) => void send(text)}
+        onBack={goBack}
+        onOpenHistory={() => setHistoryOpen(true)}
+      />
+      <ConversationHistoryPanel
+        open={historyOpen}
+        conversations={conversations}
+        activeId={activeConversationId}
+        onClose={() => setHistoryOpen(false)}
+        onSelect={selectConversation}
+        onNew={startNewConversation}
+        onDelete={removeConversation}
+      />
+    </>
   );
 };

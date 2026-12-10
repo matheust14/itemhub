@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -6,6 +7,7 @@ import type { Item, StockMovement } from "@/shared/types";
 import type {
   DashboardCategoryBar,
   DashboardMetrics,
+  DashboardOverviewPeriod,
   DashboardPeriodMovementsSummary,
   DashboardTrendPoint,
 } from "../types.js";
@@ -27,6 +29,24 @@ function formatRelativeShort(value: string): string {
   return new Date(timestamp).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
+interface PanelProps {
+  title: string;
+  description: string;
+  children: ReactNode;
+}
+
+function Panel({ title, description, children }: PanelProps) {
+  return (
+    <section className="dashboard-panel" aria-label={title}>
+      <header className="dashboard-panel-head">
+        <h2 className="dashboard-panel-title">{title}</h2>
+        <p className="dashboard-panel-desc">{description}</p>
+      </header>
+      <div className="dashboard-panel-body">{children}</div>
+    </section>
+  );
+}
+
 export function DashboardSummaryCards({
   metrics,
   movementSummary,
@@ -45,81 +65,80 @@ export function DashboardSummaryCards({
 
   return (
     <>
-      <article className="flex h-full flex-col rounded-2xl bg-[var(--green-bg)] p-4 text-[var(--green)]">
-        <h3 className="text-sm font-medium">Acervo em ordem</h3>
-        <p className="mt-2 text-[36px] font-semibold leading-none tabular-nums">{Math.round(okPercent)}%</p>
-        <p className="mt-2 text-[13px] leading-5">
+      <article className="dashboard-card dashboard-card-green">
+        <h3 className="dashboard-card-title">Estoque em ordem</h3>
+        <p className="dashboard-card-value">{Math.round(okPercent)}%</p>
+        <p className="dashboard-card-sub">
           {formatNumber(metrics.disponivel)} de {formatNumber(activeTotal)} títulos com exemplares suficientes
         </p>
-        <div
-          className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--neutral-bg)]"
-          aria-hidden="true"
-        >
-          <span className="h-full bg-[var(--green-bar)]" style={{ width: `${okPercent}%` }} />
-          <span className="h-full bg-[#f5b014]" style={{ width: `${lowPercent}%` }} />
-          <span className="h-full bg-[var(--red)]" style={{ width: `${emptyPercent}%` }} />
+        <div className="dashboard-progress" aria-hidden="true">
+          <span className="dashboard-progress-ok" style={{ width: `${okPercent}%` }} />
+          <span className="dashboard-progress-low" style={{ width: `${lowPercent}%` }} />
+          <span className="dashboard-progress-empty" style={{ width: `${emptyPercent}%` }} />
         </div>
-        <div className="mt-3 space-y-1 text-[12px] leading-4">
-          <span className="block">Verde: ok</span>
-          <span className="block">Amarelo: poucos</span>
-          <span className="block">Vermelho: zerado</span>
+        <div className="dashboard-legend">
+          <span className="dashboard-legend-item">
+            <i className="dashboard-dot dashboard-dot-ok" aria-hidden="true" />
+            Ok
+          </span>
+          <span className="dashboard-legend-item">
+            <i className="dashboard-dot dashboard-dot-low" aria-hidden="true" />
+            Poucos
+          </span>
+          <span className="dashboard-legend-item">
+            <i className="dashboard-dot dashboard-dot-empty" aria-hidden="true" />
+            Zerado
+          </span>
         </div>
       </article>
 
-      <article className="flex h-full flex-col rounded-2xl bg-[var(--amber-bg)] p-4 text-[var(--amber)]">
-        <h3 className="text-sm font-medium">Precisam de reposição</h3>
-        <p className="mt-2 text-[36px] font-semibold leading-none tabular-nums">
-          {formatNumber(restockCount)}
-        </p>
-        <p className="mt-2 text-[13px] leading-5">títulos para comprar ou repor</p>
-        <div className="mt-3 space-y-2 text-[13px] leading-[1.5]">
+      <article className="dashboard-card dashboard-card-amber">
+        <h3 className="dashboard-card-title">Precisam de reposição</h3>
+        <p className="dashboard-card-value">{formatNumber(restockCount)}</p>
+        <p className="dashboard-card-sub">títulos para comprar ou repor</p>
+        <div className="dashboard-card-sub dashboard-card-sub-stack">
           <p>{formatNumber(metrics.estoqueBaixo)} com poucos exemplares, abaixo do mínimo definido</p>
           <p>{formatNumber(metrics.indisponivel)} sem nenhum exemplar</p>
         </div>
-        <Link
-          to="/items"
-          className="mt-auto inline-flex pt-3 text-sm font-medium text-[var(--amber)] transition-colors duration-150 hover:text-[#f2b84b]"
-        >
+        <Link to="/items" className="dashboard-card-link">
           Ver lista de reposição →
         </Link>
       </article>
 
-      <article className="flex h-full flex-col rounded-2xl bg-[var(--neutral-bg)] p-4">
-        <h3 className="text-sm font-medium text-[var(--text-secondary)]">Movimentações</h3>
-        <p className="mt-2 text-[36px] font-semibold leading-none text-white tabular-nums">
+      <article className="dashboard-card dashboard-card-neutral">
+        <h3 className="dashboard-card-title">Movimentações</h3>
+        <p className="dashboard-card-value dashboard-card-value-white">
           {formatNumber(movementSummary.currentQuantity)}
         </p>
-        <p className="mt-2 text-[13px] leading-5 text-[var(--text-secondary)]">
+        <p className="dashboard-card-sub dashboard-card-sub-muted">
           entradas e saídas nos últimos {periodDays} dias
         </p>
-        <p className="mt-2 text-[13px] leading-5 text-[var(--text-secondary)]">
+        <p className="dashboard-card-sub dashboard-card-sub-muted">
           <span className="tabular-nums">
             {formatNumber(movementSummary.entradas)} entradas · {formatNumber(movementSummary.saidas)} saídas
           </span>
         </p>
-        <p className="mt-1 text-[13px] leading-5">
+        <p className="dashboard-delta">
           {delta === null ? (
-            <span className="text-[var(--text-secondary)]">Sem base de comparação no período anterior</span>
+            <span className="dashboard-delta-muted">Sem base de comparação no período anterior</span>
           ) : (
             <>
-              <span className={delta >= 0 ? "text-[var(--green)]" : "text-[var(--red)]"}>
+              <span className={delta >= 0 ? "dashboard-delta-pos" : "dashboard-delta-neg"}>
                 {Math.abs(delta)}% {delta >= 0 ? "a mais" : "a menos"}
               </span>{" "}
-              <span className="text-[var(--text-secondary)]">que nos {periodDays} dias anteriores</span>
+              <span>que nos {periodDays} dias anteriores</span>
             </>
           )}
         </p>
-        <p className="mt-auto pt-3 text-[13px] leading-5 text-[var(--text-secondary)]">
-          Estoque total:{" "}
-          <span className="text-[var(--text-primary)]">{formatNumber(metrics.totalStockQuantity)}</span>{" "}
-          exemplares
+        <p className="dashboard-card-foot">
+          Estoque total: <strong>{formatNumber(metrics.totalStockQuantity)}</strong> exemplares
         </p>
       </article>
     </>
   );
 }
 
-const CHART_PLOT = { left: 12, right: 98, top: 8, bottom: 92 } as const;
+const CHART_PLOT = { left: 14, right: 98, top: 8, bottom: 92 } as const;
 
 function niceStep(maxValue: number): number {
   const target = maxValue / 4;
@@ -130,192 +149,192 @@ function niceStep(maxValue: number): number {
   return steps.find((step) => step >= target) ?? 100_000;
 }
 
-export function DashboardMovementChart({ data, loading }: { data: DashboardTrendPoint[]; loading: boolean }) {
-  const weekly = useMemo(() => {
-    const buckets = new Map<number, { key: string; label: string; entradas: number; saidas: number }>();
-    data.forEach((point, index) => {
-      const weekIndex = Math.floor(index / 7);
-      const current = buckets.get(weekIndex) || {
-        key: `week-${weekIndex + 1}`,
-        label: `Semana ${weekIndex + 1}`,
-        entradas: 0,
-        saidas: 0,
-      };
-      current.entradas += point.entradas;
-      current.saidas += point.saidas;
-      buckets.set(weekIndex, current);
+function weekdayShortLabel(dayKey: string): string {
+  const [year, month, day] = dayKey.split("-").map(Number);
+  if (!year || !month || !day) return dayKey;
+  const label = new Date(year, month - 1, day).toLocaleDateString("pt-BR", { weekday: "short" });
+  return label.charAt(0).toUpperCase() + label.slice(1).replace(".", "");
+}
+
+interface ChartBucket {
+  key: string;
+  label: string;
+  entradas: number;
+  saidas: number;
+}
+
+function buildChartBuckets(data: DashboardTrendPoint[], period: DashboardOverviewPeriod): ChartBucket[] {
+  if (period === "7d") {
+    return data.map((point) => ({ ...point, label: weekdayShortLabel(point.key) }));
+  }
+  const bucketCount = period === "90d" ? 12 : 4;
+  const size = Math.max(1, Math.ceil(data.length / bucketCount));
+  const buckets: ChartBucket[] = [];
+  for (let index = 0; index < data.length; index += size) {
+    const chunk = data.slice(index, index + size);
+    const bucketIndex = buckets.length + 1;
+    buckets.push({
+      key: `bucket-${bucketIndex}`,
+      label: bucketCount > 8 ? `Sem. ${bucketIndex}` : `Semana ${bucketIndex}`,
+      entradas: chunk.reduce((total, point) => total + point.entradas, 0),
+      saidas: chunk.reduce((total, point) => total + point.saidas, 0),
     });
-    return Array.from(buckets.values());
-  }, [data]);
+  }
+  return buckets;
+}
+
+export function DashboardMovementChart({
+  data,
+  period,
+  loading,
+}: {
+  data: DashboardTrendPoint[];
+  period: DashboardOverviewPeriod;
+  loading: boolean;
+}) {
+  const buckets = useMemo(() => buildChartBuckets(data, period), [data, period]);
 
   const totals = useMemo(
     () =>
-      weekly.reduce(
+      buckets.reduce(
         (acc, point) => ({
           entradas: acc.entradas + point.entradas,
           saidas: acc.saidas + point.saidas,
         }),
         { entradas: 0, saidas: 0 }
       ),
-    [weekly]
+    [buckets]
   );
   const hasMovements = totals.entradas > 0 || totals.saidas > 0;
 
   const geometry = useMemo(() => {
-    if (!hasMovements || weekly.length === 0) return null;
-    const maxValue = Math.max(...weekly.flatMap((point) => [point.entradas, point.saidas]), 1);
+    if (!hasMovements || buckets.length === 0) return null;
+    const maxValue = Math.max(...buckets.flatMap((point) => [point.entradas, point.saidas]), 1);
     const step = niceStep(maxValue);
     const yMax = Math.max(step, Math.ceil(maxValue / step) * step);
     const ticks = Array.from({ length: Math.floor(yMax / step) + 1 }, (_, index) => index * step);
     const xFor = (index: number) =>
-      weekly.length === 1
+      buckets.length === 1
         ? (CHART_PLOT.left + CHART_PLOT.right) / 2
-        : CHART_PLOT.left + (index * (CHART_PLOT.right - CHART_PLOT.left)) / (weekly.length - 1);
+        : CHART_PLOT.left + (index * (CHART_PLOT.right - CHART_PLOT.left)) / (buckets.length - 1);
     const yFor = (value: number) => CHART_PLOT.bottom - (value / yMax) * (CHART_PLOT.bottom - CHART_PLOT.top);
     const pointsFor = (values: number[]) =>
       values.map((value, index) => ({ x: xFor(index), y: yFor(value), value }));
     return {
       ticks,
       yMax,
-      entradasPoints: pointsFor(weekly.map((point) => point.entradas)),
-      saidasPoints: pointsFor(weekly.map((point) => point.saidas)),
+      entradasPoints: pointsFor(buckets.map((point) => point.entradas)),
+      saidasPoints: pointsFor(buckets.map((point) => point.saidas)),
     };
-  }, [hasMovements, weekly]);
+  }, [hasMovements, buckets]);
 
   const lastEntradasPoint = geometry?.entradasPoints[geometry.entradasPoints.length - 1];
   const lastSaidasPoint = geometry?.saidasPoints[geometry.saidasPoints.length - 1];
 
   return (
-    <section aria-label="Exemplares que entraram e saíram">
-      <h2 className="text-base font-semibold text-white">Exemplares que entraram e saíram</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-        Total por semana. Quando a linha azul fica acima, o estoque está crescendo.
-      </p>
-
+    <Panel
+      title="Exemplares que entraram e saíram"
+      description="Total por semana. Quando a linha azul fica acima, o estoque está crescendo."
+    >
       {loading ? (
-        <div className="ih-skeleton mt-4 h-[150px] w-full rounded-lg" />
+        <div className="ih-skeleton dashboard-chart-skeleton" />
       ) : !hasMovements || !geometry ? (
-        <p className="mt-4 text-[13px] text-[var(--text-secondary)]">Sem movimentações no período.</p>
+        <p className="dashboard-empty">Sem movimentações no período.</p>
       ) : (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-2">
-              <span className="inline-block h-[3px] w-5 rounded bg-[var(--blue)]" aria-hidden="true" />
+          <div className="dashboard-legend dashboard-legend-chart">
+            <span className="dashboard-legend-item">
+              <i className="dashboard-swatch dashboard-swatch-entrada" aria-hidden="true" />
               Entradas ({formatNumber(totals.entradas)})
             </span>
-            <span className="inline-flex items-center gap-2">
-              <span
-                className="inline-block h-0 w-5 border-t-2 border-dashed border-[var(--orange-line)]"
-                aria-hidden="true"
-              />
+            <span className="dashboard-legend-item">
+              <i className="dashboard-swatch dashboard-swatch-saida" aria-hidden="true" />
               Saídas ({formatNumber(totals.saidas)})
             </span>
           </div>
 
-          <div className="mt-4">
-            <div className="relative h-[130px]">
-              <svg
-                className="absolute inset-0 h-full w-full"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label="Gráfico de exemplares que entraram e saíram por semana"
-              >
-                <title>Entradas e saídas por semana</title>
-                {geometry.ticks
-                  .filter((tick) => tick > 0)
-                  .map((tick) => {
-                    const y =
-                      CHART_PLOT.bottom - (tick / geometry.yMax) * (CHART_PLOT.bottom - CHART_PLOT.top);
-                    return (
-                      <line
-                        key={tick}
-                        x1={CHART_PLOT.left}
-                        x2={CHART_PLOT.right}
-                        y1={y}
-                        y2={y}
-                        stroke="#e6e6e6"
-                        strokeOpacity="0.9"
-                        strokeWidth="1"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    );
-                  })}
-                <polyline
-                  points={geometry.entradasPoints.map((point) => `${point.x},${point.y}`).join(" ")}
-                  fill="none"
-                  stroke="var(--blue)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <polyline
-                  points={geometry.saidasPoints.map((point) => `${point.x},${point.y}`).join(" ")}
-                  fill="none"
-                  stroke="var(--orange-line)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray="6 4"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-
-              {geometry.ticks.map((tick) => {
-                const y = CHART_PLOT.bottom - (tick / geometry.yMax) * (CHART_PLOT.bottom - CHART_PLOT.top);
-                return (
-                  <span
-                    key={tick}
-                    className="pointer-events-none absolute left-0 text-[13px] text-[var(--text-secondary)]"
-                    style={{ top: `${y}%`, transform: "translateY(-50%)" }}
-                  >
-                    {tick}
-                  </span>
-                );
-              })}
-
-              {lastEntradasPoint && (
-                <span
-                  className="pointer-events-none absolute h-3 w-3 rounded-full bg-[var(--blue)]"
-                  style={{
-                    left: `${lastEntradasPoint.x}%`,
-                    top: `${lastEntradasPoint.y}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  aria-hidden="true"
-                />
-              )}
-              {lastSaidasPoint && (
-                <span
-                  className="pointer-events-none absolute h-3 w-3 rounded-full bg-[var(--orange-line)]"
-                  style={{
-                    left: `${lastSaidasPoint.x}%`,
-                    top: `${lastSaidasPoint.y}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-
-            <div
-              className="mt-1 flex justify-between"
-              style={{ paddingLeft: `${CHART_PLOT.left}%`, paddingRight: `${100 - CHART_PLOT.right}%` }}
+          <div className="dashboard-chart-plot">
+            <svg
+              className="dashboard-chart-svg"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Gráfico de exemplares que entraram e saíram no período"
             >
-              {weekly.map((point) => (
-                <span
-                  key={point.key}
-                  className="min-w-0 text-center text-[13px] text-[var(--text-secondary)]"
-                >
-                  {point.label}
+              <title>Entradas e saídas no período</title>
+              {geometry.ticks
+                .filter((tick) => tick > 0)
+                .map((tick) => {
+                  const y = CHART_PLOT.bottom - (tick / geometry.yMax) * (CHART_PLOT.bottom - CHART_PLOT.top);
+                  return (
+                    <line
+                      key={tick}
+                      x1={CHART_PLOT.left}
+                      x2={CHART_PLOT.right}
+                      y1={y}
+                      y2={y}
+                      stroke="#26314f"
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  );
+                })}
+              <polyline
+                points={geometry.entradasPoints.map((point) => `${point.x},${point.y}`).join(" ")}
+                fill="none"
+                stroke="#4b8bf5"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <polyline
+                points={geometry.saidasPoints.map((point) => `${point.x},${point.y}`).join(" ")}
+                fill="none"
+                stroke="#ff7a3d"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="6 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+
+            {geometry.ticks.map((tick) => {
+              const y = CHART_PLOT.bottom - (tick / geometry.yMax) * (CHART_PLOT.bottom - CHART_PLOT.top);
+              return (
+                <span key={tick} className="dashboard-y-label" style={{ top: `${y}%` }}>
+                  {formatNumber(tick)}
                 </span>
-              ))}
-            </div>
+              );
+            })}
+
+            {lastEntradasPoint && (
+              <span
+                className="dashboard-point dashboard-point-entrada"
+                style={{ left: `${lastEntradasPoint.x}%`, top: `${lastEntradasPoint.y}%` }}
+                aria-hidden="true"
+              />
+            )}
+            {lastSaidasPoint && (
+              <span
+                className="dashboard-point dashboard-point-saida"
+                style={{ left: `${lastSaidasPoint.x}%`, top: `${lastSaidasPoint.y}%` }}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+
+          <div className={`dashboard-x-labels${buckets.length > 8 ? " dashboard-x-labels--dense" : ""}`}>
+            {buckets.map((point) => (
+              <span key={point.key} className="dashboard-x-label">
+                {point.label}
+              </span>
+            ))}
           </div>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -329,60 +348,41 @@ export function DashboardRestockList({
   loading: boolean;
 }) {
   return (
-    <section aria-label="Repor primeiro">
-      <h2 className="text-base font-semibold text-white">Repor primeiro</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-        Títulos com menos exemplares que o mínimo
-      </p>
-
+    <Panel title="Repor primeiro" description="Títulos com menos exemplares que o mínimo">
       {loading ? (
-        <div className="mt-3 space-y-2">
+        <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3].map((index) => (
-            <div key={index} className="ih-skeleton h-12 w-full rounded-lg" />
+            <div key={index} className="ih-skeleton dashboard-skeleton-row" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="mt-4 text-[13px] text-[var(--text-secondary)]">Nenhum título precisa de reposição.</p>
+        <p className="dashboard-empty">Nenhum título precisa de reposição.</p>
       ) : (
-        <div className="mt-2">
-          {items.map((item, index) => {
+        <div className="dashboard-list">
+          {items.map((item) => {
             const exhausted = item.status === "INDISPONIVEL";
             return (
-              <div
-                key={item.id}
-                className={`flex items-center justify-between gap-3 py-3 ${
-                  index > 0 ? "border-t border-[var(--divider)]" : ""
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] text-[var(--text-primary)]" title={item.name}>
+              <div key={item.id} className="dashboard-list-row">
+                <div className="dashboard-list-main">
+                  <p className="dashboard-list-title" title={item.name}>
                     {item.name}
                   </p>
-                  <p className="text-[13px] text-[var(--text-secondary)]">
+                  <p className="dashboard-list-sub">
                     Tem {formatNumber(item.quantity)} · mínimo {formatNumber(item.minQuantity)}
                   </p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-md px-2 py-1 text-[13px] font-medium ${
-                    exhausted
-                      ? "bg-[var(--badge-red-bg)] text-[var(--badge-red-text)]"
-                      : "bg-[var(--badge-amber-bg)] text-[var(--badge-amber-text)]"
-                  }`}
-                >
+                <span className={`dashboard-tag ${exhausted ? "dashboard-tag-red" : "dashboard-tag-amber"}`}>
                   {exhausted ? "Esgotado" : "Poucos"}
                 </span>
               </div>
             );
           })}
-          <Link
-            to="/items"
-            className="mt-2 inline-flex text-sm font-medium text-[var(--blue-text)] transition-colors duration-150 hover:text-[#8ab6f8]"
-          >
+          <Link to="/items" className="dashboard-panel-link">
             Ver os {formatNumber(totalCount)} títulos →
           </Link>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -390,46 +390,41 @@ export function DashboardCategoryBars({ data, loading }: { data: DashboardCatego
   const maxQuantity = Math.max(...data.map((item) => item.quantidade), 1);
 
   return (
-    <section aria-label="Exemplares por categoria">
-      <h2 className="text-base font-semibold text-white">Exemplares por categoria</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-secondary)]">Onde está concentrado o seu estoque</p>
-
+    <Panel title="Exemplares por categoria" description="Onde está concentrado o seu estoque">
       {loading ? (
-        <div className="mt-4 space-y-3">
+        <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3, 4].map((index) => (
-            <div key={index} className="ih-skeleton h-6 w-full rounded" />
+            <div key={index} className="ih-skeleton dashboard-skeleton-row" />
           ))}
         </div>
       ) : data.length === 0 ? (
-        <p className="mt-4 text-[13px] text-[var(--text-secondary)]">Nenhuma categoria com exemplares.</p>
+        <p className="dashboard-empty">Nenhuma categoria com exemplares.</p>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className="dashboard-cat-list">
           {data.map((item) => (
-            <div key={item.fullName} className="grid h-6 grid-cols-[80px_1fr_50px] items-center gap-3">
-              <span className="truncate text-sm text-[var(--text-secondary)]" title={item.fullName}>
+            <div key={item.fullName} className="dashboard-cat-row">
+              <span className="dashboard-cat-name" title={item.fullName}>
                 {item.fullName}
               </span>
-              <span className="block h-[7px] overflow-hidden rounded-full bg-[#2a2a2a]">
+              <span className="dashboard-cat-track">
                 <span
-                  className="block h-full rounded-full bg-[var(--blue)]"
+                  className="dashboard-cat-fill"
                   style={{ width: `${(item.quantidade / maxQuantity) * 100}%` }}
                 />
               </span>
-              <span className="text-right text-sm font-medium text-[var(--text-primary)] tabular-nums">
-                {formatNumber(item.quantidade)}
-              </span>
+              <span className="dashboard-cat-value">{formatNumber(item.quantidade)}</span>
             </div>
           ))}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
 const MOVEMENT_TYPE_LABELS: Record<StockMovement["type"], { label: string; className: string }> = {
-  ENTRADA: { label: "Entrada", className: "text-[var(--green)]" },
-  SAIDA: { label: "Saída", className: "text-[var(--amber)]" },
-  AJUSTE: { label: "Ajuste", className: "text-[var(--blue-text)]" },
+  ENTRADA: { label: "Entrada", className: "dashboard-type-entrada" },
+  SAIDA: { label: "Saída", className: "dashboard-type-saida" },
+  AJUSTE: { label: "Ajuste", className: "dashboard-type-info" },
 };
 
 export function DashboardMovementList({
@@ -440,54 +435,46 @@ export function DashboardMovementList({
   loading: boolean;
 }) {
   return (
-    <section aria-label="Últimas movimentações">
-      <h2 className="text-base font-semibold text-white">Últimas movimentações</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-secondary)]">O que aconteceu no estoque hoje</p>
-
+    <Panel title="Últimas movimentações" description="O que aconteceu no estoque hoje">
       {loading ? (
-        <div className="mt-2 space-y-2">
+        <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3].map((index) => (
-            <div key={index} className="ih-skeleton h-12 w-full rounded-lg" />
+            <div key={index} className="ih-skeleton dashboard-skeleton-row" />
           ))}
         </div>
       ) : movements.length === 0 ? (
-        <p className="mt-4 text-[13px] text-[var(--text-secondary)]">Nenhuma movimentação recente.</p>
+        <p className="dashboard-empty">Nenhuma movimentação recente.</p>
       ) : (
-        <div className="mt-2">
-          {movements.map((movement, index) => {
+        <div className="dashboard-list">
+          {movements.map((movement) => {
             const type = MOVEMENT_TYPE_LABELS[movement.type] || MOVEMENT_TYPE_LABELS.AJUSTE;
             const itemName = movement.itemName || "Publicação";
-            const description =
+            const detail =
               movement.type === "AJUSTE"
-                ? `${itemName}, ajuste de ${formatNumber(movement.quantity)} exemplares`
-                : `${itemName}, ${formatNumber(movement.quantity)} ${
+                ? `, ajuste de ${formatNumber(movement.quantity)} ${
+                    movement.quantity === 1 ? "exemplar" : "exemplares"
+                  }`
+                : `, ${formatNumber(movement.quantity)} ${
                     movement.quantity === 1 ? "exemplar" : "exemplares"
                   }`;
             return (
-              <div
-                key={movement.id}
-                className={`flex items-center justify-between gap-4 py-3 ${
-                  index > 0 ? "border-t border-[var(--divider)]" : ""
-                }`}
-              >
-                <p className="min-w-0 truncate text-[15px]">
+              <div key={movement.id} className="dashboard-list-row dashboard-movement-row">
+                <p className="dashboard-movement-text">
                   <span className={type.className}>{type.label}</span>
-                  <span className="text-[var(--text-secondary)]"> · </span>
+                  <span className="dashboard-movement-sep"> · </span>
                   {movement.itemId ? (
-                    <Link
-                      to={`/items/${movement.itemId}`}
-                      className="text-[var(--text-primary)] transition-colors duration-150 hover:text-[var(--blue-text)]"
-                    >
-                      {description}
+                    <Link to={`/items/${movement.itemId}`} className="dashboard-movement-name">
+                      {itemName}
                     </Link>
                   ) : (
-                    <span className="text-[var(--text-primary)]">{description}</span>
+                    <span className="dashboard-movement-name">{itemName}</span>
                   )}
+                  <span className="dashboard-movement-detail">{detail}</span>
                 </p>
                 <time
                   dateTime={movement.createdAt}
                   title={new Date(movement.createdAt).toLocaleString("pt-BR")}
-                  className="shrink-0 whitespace-nowrap text-[13px] text-[var(--text-secondary)]"
+                  className="dashboard-movement-time"
                 >
                   {formatRelativeShort(movement.createdAt)}
                 </time>
@@ -496,6 +483,6 @@ export function DashboardMovementList({
           })}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
