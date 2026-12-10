@@ -270,8 +270,42 @@ test("responde perguntas de chat com o snapshot de estoque e valida o corpo", as
   delete process.env.GEMINI_MODEL;
   const fixture = createFixture();
   const geminiBodies = [];
+  const jwSearchQueries = [];
   globalThis.fetch = async (url, init = {}) => {
     const urlString = String(url);
+    if (urlString.includes("b.jw-cdn.org/tokens/jworg.jwt")) {
+      return new Response("test-jwt", { status: 200 });
+    }
+    if (urlString.includes("b.jw-cdn.org/apis/search")) {
+      const query = new URL(urlString).searchParams.get("q");
+      jwSearchQueries.push(query);
+      if (query?.includes("oração")) {
+        return Response.json({
+          results: [
+            {
+              type: "group",
+              results: [
+                {
+                  type: "item",
+                  subtype: "article",
+                  title: "Oração",
+                  snippet: "Deus ouve <strong>orações</strong> sinceras.",
+                  links: { "jw.org": "https://www.jw.org/pt/ensaio/artigo-teste/" },
+                  insight: { rank: 1 },
+                },
+              ],
+            },
+          ],
+        });
+      }
+      return Response.json({ results: [] });
+    }
+    if (urlString.includes("jw.org/pt/ensaio/artigo-teste")) {
+      return new Response(
+        '<html><body><article id="article"><p>Deus ouve orações sinceras feitas segundo a vontade dele.</p></article></body></html>',
+        { status: 200 }
+      );
+    }
     if (urlString.includes("securetoken@system.gserviceaccount.com")) {
       return new Response(JSON.stringify({ [fixture.kid]: fixture.certificate }), {
         status: 200,
@@ -345,6 +379,20 @@ test("responde perguntas de chat com o snapshot de estoque e valida o corpo", as
     assert.match(sentPrompt, /Publicação esgotada/);
     assert.match(sentPrompt, /Usuário: Oi/);
     assert.match(sentPrompt, /Assistente: Olá!/);
+
+    const jwChatResponse = createResponse();
+    await handler(
+      makeRequest("POST", fixture.token, { prompt: "O que a jw.org ensina sobre oração?" }, ip),
+      jwChatResponse
+    );
+    assert.equal(jwChatResponse.statusCode, 200);
+    const jwPrompt = geminiBodies.at(-1).contents[0].parts[0].text;
+    assert.match(jwPrompt, /jw\.org\/pt\/ensaio\/artigo-teste/);
+    assert.match(jwPrompt, /Deus ouve orações sinceras/);
+    assert.deepEqual(jwSearchQueries, [
+      "Quantas publicações estão esgotadas?",
+      "O que a jw.org ensina sobre oração?",
+    ]);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;

@@ -15,7 +15,7 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string; hov
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className={`bg-surface border border-line rounded-xl p-5 sm:p-6 shadow-ih-xs ${
+      className={`bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-ih-xs ${
         hoverEffect ? "hover:border-line hover:shadow-ih-sm motion-base" : ""
       } ${className}`}
     >
@@ -80,7 +80,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <div className="flex items-center justify-between gap-2">
         <div
@@ -122,9 +122,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
         )}
         <div className="flex justify-between items-center text-[11px] text-ink-muted">
           {trendText && <span className="text-ink-secondary font-medium tabular-nums">{trendText}</span>}
-          <span className="text-ink-secondary font-medium ml-auto">
-            {footerActionText}
-          </span>
+          <span className="text-ink-secondary font-medium ml-auto">{footerActionText}</span>
         </div>
       </div>
     </button>

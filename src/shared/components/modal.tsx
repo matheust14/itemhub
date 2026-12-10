@@ -97,7 +97,7 @@ export const Modal: React.FC<ModalProps> = ({
             onClick={() => {
               if (!isLoading) onClose();
             }}
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/75 backdrop-blur-lg"
           />
 
           <motion.div
@@ -119,7 +119,7 @@ export const Modal: React.FC<ModalProps> = ({
                 onClick={onClose}
                 disabled={isLoading}
                 aria-label="Fechar diálogo"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[10px] text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
               >
                 <X className="w-4 h-4" />
               </button>

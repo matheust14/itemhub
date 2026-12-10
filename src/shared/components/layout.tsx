@@ -66,7 +66,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 aria-label="Mais ações"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-line bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] border border-line bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
@@ -182,7 +182,7 @@ export const Drawer: React.FC<DrawerProps> = ({ isOpen, onClose, title, descript
           transition={{ duration: 0.18 }}
           className="fixed inset-0 z-50 flex justify-end"
         >
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]" onClick={onClose} />
+          <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-lg" onClick={onClose} />
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -202,7 +202,7 @@ export const Drawer: React.FC<DrawerProps> = ({ isOpen, onClose, title, descript
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar painel"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[10px] text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -220,7 +220,7 @@ export const TableContainer: React.FC<{ children: React.ReactNode; className?: s
   children,
   className = "",
 }) => (
-  <div className={`rounded-xl border border-line bg-surface shadow-ih-xs overflow-hidden ${className}`}>
+  <div className={`rounded-2xl border border-line bg-surface shadow-ih-xs overflow-hidden ${className}`}>
     <div className="overflow-x-auto">{children}</div>
   </div>
 );

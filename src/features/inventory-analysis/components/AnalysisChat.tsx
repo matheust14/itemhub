@@ -1,5 +1,18 @@
-import { ArrowLeft, History } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Copy,
+  History,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AI_CHAT_MODEL_LABEL } from "@/config.js";
 import { Logo } from "@/shared/components/Logo.js";
@@ -10,194 +23,438 @@ export interface AnalysisChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  /** Bolha de erro da IA (visual diferenciado, sem ação de repetição). */
   error?: boolean;
+}
+
+export interface ComposerSeed {
+  text: string;
+  nonce: number;
 }
 
 interface AnalysisChatProps {
   messages: AnalysisChatMessage[];
   generating: boolean;
-  firstName: string;
+  firstName?: string;
+  streamMessageId: string | null;
+  composerSeed: ComposerSeed | null;
   onSend: (text: string) => void;
+  onStop: () => void;
   onBack: () => void;
   onOpenHistory: () => void;
+  onRegenerate: () => void;
+  onEditMessage: (message: AnalysisChatMessage) => void;
 }
 
-const MAX_INPUT_HEIGHT = 140;
+const SUGGESTIONS = [
+  "O que está em falta no estoque?",
+  "Quais títulos estão quase esgotando?",
+  "Resuma as movimentações recentes",
+  "Quais categorias concentram mais exemplares?",
+];
+
+const MAX_INPUT_HEIGHT = 192;
+
+function displayName(name?: string): string {
+  if (!name) return "";
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  return first ? first.charAt(0).toUpperCase() + first.slice(1) : "";
+}
 
 export const AnalysisChat: React.FC<AnalysisChatProps> = ({
   messages,
   generating,
   firstName,
+  streamMessageId,
+  composerSeed,
   onSend,
+  onStop,
   onBack,
   onOpenHistory,
+  onRegenerate,
+  onEditMessage,
 }) => {
   const [draft, setDraft] = useState("");
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [feedbacks, setFeedbacks] = useState<Record<string, "up" | "down">>({});
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [reveal, setReveal] = useState<{ id: string; text: string } | null>(null);
+
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
   const isEmpty = messages.length === 0;
+  const name = displayName(firstName);
+
+  const lastAssistantId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "assistant" && !messages[i].error) return messages[i].id;
+    }
+    return null;
+  }, [messages]);
+
+  const resizeTextarea = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT)}px`;
+  }, []);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    resizeTextarea();
+  }, [draft, resizeTextarea]);
+
+  useEffect(() => {
+    if (composerSeed) {
+      setDraft(composerSeed.text);
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+        resizeTextarea();
+      });
+    }
+  }, [composerSeed, resizeTextarea]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, generating, reveal?.text.length]);
+
+  useEffect(() => {
+    if (!streamMessageId) {
+      setReveal(null);
+      return;
+    }
+    const message = messages.find((entry) => entry.id === streamMessageId);
+    if (!message || message.role !== "assistant") {
+      setReveal(null);
+      return;
+    }
+    const full = message.content;
+    let shown = 0;
+    const step = Math.max(3, Math.ceil(full.length / 140));
+    const timer = window.setInterval(() => {
+      shown = Math.min(full.length, shown + step);
+      setReveal({ id: message.id, text: full.slice(0, shown) });
+      if (shown >= full.length) window.clearInterval(timer);
+    }, 20);
+    return () => window.clearInterval(timer);
+  }, [streamMessageId, messages]);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setShowScrollBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
   }, []);
 
   const scrollToBottom = useCallback(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, []);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages.length, generating, scrollToBottom]);
-
-  const resizeTextarea = useCallback(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, MAX_INPUT_HEIGHT)}px`;
-  }, []);
-
-  const handleDraftChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setDraft(event.target.value);
-    resizeTextarea();
-  };
 
   const submit = useCallback(() => {
     const text = draft.trim();
     if (!text || generating) return;
-    onSend(text);
     setDraft("");
-    requestAnimationFrame(() => {
-      const textarea = textareaRef.current;
-      if (textarea) textarea.style.height = "";
-    });
+    onSend(text);
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
   }, [draft, generating, onSend]);
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      submit();
-    }
-  };
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        submit();
+      }
+    },
+    [submit]
+  );
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submit();
-  };
+  const copyText = useCallback(async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 1500);
+    } catch {
+      // clipboard indisponível
+    }
+  }, []);
+
+  const toggleFeedback = useCallback((id: string, value: "up" | "down") => {
+    setFeedbacks((current) => {
+      const next = { ...current };
+      if (next[id] === value) {
+        delete next[id];
+      } else {
+        next[id] = value;
+      }
+      return next;
+    });
+  }, []);
+
+  const fillSuggestion = useCallback(
+    (text: string) => {
+      setDraft(text);
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+        resizeTextarea();
+      });
+    },
+    [resizeTextarea]
+  );
+
+  const renderComposer = () => (
+    <div className="ai-chat-composer">
+      <textarea
+        ref={textareaRef}
+        className="ai-chat-input"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Pergunte alguma coisa..."
+        aria-label="Mensagem para a IA"
+        rows={1}
+      />
+      <div className="ai-chat-composer-bar">
+        <button
+          type="button"
+          className="ai-chat-tool"
+          disabled
+          aria-label="Anexar arquivo"
+          title="Anexos em breve"
+        >
+          <Plus size={18} aria-hidden="true" />
+        </button>
+        <div className="ai-chat-composer-right">
+          <span className="ai-chat-model-select" title={`Modelo: ${AI_CHAT_MODEL_LABEL}`}>
+            {AI_CHAT_MODEL_LABEL}
+            <ChevronDown size={12} aria-hidden="true" />
+          </span>
+          <button
+            type="button"
+            className="ai-chat-send"
+            onClick={generating ? onStop : submit}
+            disabled={!generating && !draft.trim()}
+            aria-label={generating ? "Parar geração" : "Enviar mensagem"}
+          >
+            {generating ? (
+              <Square size={14} fill="currentColor" aria-hidden="true" />
+            ) : (
+              <ArrowUp size={18} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderActions = (
+    message: AnalysisChatMessage,
+    options: { canRegenerate: boolean; canEdit: boolean; canFeedback: boolean }
+  ) => (
+    <div className="ai-msg-actions">
+      <button
+        type="button"
+        className="ai-msg-action"
+        onClick={() => void copyText(message.id, message.content)}
+        aria-label="Copiar mensagem"
+        title="Copiar"
+      >
+        {copiedId === message.id ? (
+          <Check size={15} aria-hidden="true" />
+        ) : (
+          <Copy size={15} aria-hidden="true" />
+        )}
+      </button>
+      {options.canRegenerate && (
+        <button
+          type="button"
+          className="ai-msg-action"
+          onClick={onRegenerate}
+          aria-label="Gerar novamente"
+          title="Gerar novamente"
+        >
+          <RotateCcw size={15} aria-hidden="true" />
+        </button>
+      )}
+      {options.canFeedback && (
+        <>
+          <button
+            type="button"
+            className={`ai-msg-action ${feedbacks[message.id] === "up" ? "ai-msg-action--active" : ""}`}
+            onClick={() => toggleFeedback(message.id, "up")}
+            aria-label="Curtir resposta"
+            aria-pressed={feedbacks[message.id] === "up"}
+            title="Curtir"
+          >
+            <ThumbsUp size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`ai-msg-action ${feedbacks[message.id] === "down" ? "ai-msg-action--active" : ""}`}
+            onClick={() => toggleFeedback(message.id, "down")}
+            aria-label="Não curtir resposta"
+            aria-pressed={feedbacks[message.id] === "down"}
+            title="Não curtir"
+          >
+            <ThumbsDown size={15} aria-hidden="true" />
+          </button>
+        </>
+      )}
+      {options.canEdit && (
+        <button
+          type="button"
+          className="ai-msg-action"
+          onClick={() => onEditMessage(message)}
+          aria-label="Editar mensagem"
+          title="Editar"
+        >
+          <Pencil size={15} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="ai-chat">
       <div className="ai-chat-topbar">
-        <button type="button" className="ai-chat-icon-btn" onClick={onBack} aria-label="Voltar">
+        <button
+          type="button"
+          className="ai-chat-icon-btn"
+          onClick={onBack}
+          aria-label="Voltar"
+          title="Voltar"
+        >
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
           className="ai-chat-icon-btn"
           onClick={onOpenHistory}
-          aria-label="Ver conversas anteriores"
+          aria-label="Conversas anteriores"
+          title="Conversas anteriores"
         >
           <History size={18} aria-hidden="true" />
         </button>
       </div>
+
       <div className="ai-chat-column">
-        <div className="ai-chat-main">
+        <main className="ai-chat-main">
           {isEmpty ? (
-            <div className="ai-chat-empty">
-              <img src="/icon.svg" alt="ItemHub" width={129} height={129} className="ai-chat-logo" />
-              <h1 className="ai-chat-title">
-                {firstName ? (
+            <div className="ai-chat-hero">
+              <img src="/icon.svg" alt="ItemHub" className="ai-chat-hero-logo" />
+              <h1 className="ai-chat-hero-title">
+                {name ? (
                   <>
-                    Olá, <span className="ai-chat-title-name">{firstName}</span>
+                    Olá, <span className="ai-chat-hero-name">{name}</span>
                   </>
                 ) : (
                   "Olá"
                 )}
               </h1>
-              <p className="ai-chat-subtitle">Como posso ajudar?</p>
-            </div>
-          ) : (
-            <div className="ai-chat-scroll" ref={scrollRef} aria-live="polite">
-              <div className="ai-chat-list">
-                {messages.map((message) => {
-                  const isUser = message.role === "user";
-                  return (
-                    <div
-                      key={message.id}
-                      className={`ai-msg ${isUser ? "ai-msg-user" : "ai-msg-assistant"}${
-                        message.error ? " ai-msg-error" : ""
-                      }`}
-                    >
-                      {!isUser && <Logo className="ai-msg-logo" />}
-                      <div className="ai-msg-bubble">
-                        {isUser ? (
-                          <p className="ai-msg-text">{message.content}</p>
-                        ) : (
-                          <ChatMarkdown className="ai-chat-md">{message.content}</ChatMarkdown>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {generating && (
-                  <div className="ai-msg ai-msg-assistant">
-                    <Logo className="ai-msg-logo" />
-                    <div className="ai-msg-bubble ai-msg-typing" role="status" aria-label="IA digitando">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  </div>
-                )}
+              <p className="ai-chat-hero-sub">Como posso ajudar?</p>
+              {renderComposer()}
+              <div className="ai-chat-chips">
+                {SUGGESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    className="ai-chat-chip"
+                    onClick={() => fillSuggestion(suggestion)}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
               </div>
             </div>
-          )}
-        </div>
+          ) : (
+            <>
+              <div className="ai-chat-scroll" ref={scrollRef} onScroll={handleScroll} aria-live="polite">
+                <div className="ai-chat-list">
+                  {messages.map((message) => {
+                    if (message.role === "user") {
+                      return (
+                        <div className="ai-msg ai-msg-user" key={message.id}>
+                          <div className="ai-msg-body">
+                            <div className="ai-msg-bubble">
+                              <p className="ai-msg-text">{message.content}</p>
+                            </div>
+                            {renderActions(message, {
+                              canRegenerate: false,
+                              canEdit: true,
+                              canFeedback: false,
+                            })}
+                          </div>
+                        </div>
+                      );
+                    }
 
-        <div className="ai-chat-footer">
-          <form className="ai-chat-composer" onSubmit={handleSubmit}>
-            <textarea
-              ref={textareaRef}
-              value={draft}
-              onChange={handleDraftChange}
-              onKeyDown={handleKeyDown}
-              rows={1}
-              placeholder="Pergunte alguma coisa..."
-              aria-label="Mensagem para a IA"
-              autoFocus
-              className="ai-chat-input"
-            />
-            <button
-              type="submit"
-              className="ai-chat-send"
-              aria-label="Enviar mensagem"
-              disabled={!draft.trim() || generating}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 19V5" />
-                <path d="M5 12l7-7 7 7" />
-              </svg>
-            </button>
-          </form>
+                    const streaming = message.id === streamMessageId;
+                    const shownText = streaming && reveal?.id === message.id ? reveal.text : message.content;
+                    const revealing =
+                      streaming && reveal?.id === message.id && reveal.text.length < message.content.length;
+
+                    return (
+                      <div
+                        className={`ai-msg ai-msg-assistant ${message.error ? "ai-msg-error" : ""}`}
+                        key={message.id}
+                      >
+                        <Logo className="ai-msg-logo" />
+                        <div className="ai-msg-body">
+                          {message.error ? (
+                            <p className="ai-msg-error-text">{message.content}</p>
+                          ) : (
+                            <ChatMarkdown
+                              className="ai-chat-md"
+                              suffix={revealing ? <span className="ai-caret" aria-hidden="true" /> : null}
+                            >
+                              {shownText}
+                            </ChatMarkdown>
+                          )}
+                          {renderActions(message, {
+                            canRegenerate: !message.error && message.id === lastAssistantId,
+                            canEdit: false,
+                            canFeedback: !message.error,
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {generating && (
+                    <div className="ai-msg ai-msg-assistant">
+                      <Logo className="ai-msg-logo" />
+                      <div className="ai-msg-body">
+                        <div className="ai-msg-thinking">
+                          <span>Pensando…</span>
+                          <span className="ai-msg-thinking-dots" aria-hidden="true">
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {showScrollBottom && (
+                <button
+                  type="button"
+                  className="ai-scroll-bottom"
+                  onClick={scrollToBottom}
+                  aria-label="Ir para o final"
+                  title="Ir para o final"
+                >
+                  <ChevronDown size={18} aria-hidden="true" />
+                </button>
+              )}
+            </>
+          )}
+        </main>
+
+        <footer className="ai-chat-footer">
+          {!isEmpty && renderComposer()}
           <p className="ai-chat-model">{AI_CHAT_MODEL_LABEL}</p>
-        </div>
+          <p className="ai-chat-disclaimer">A IA pode cometer erros. Verifique informações importantes.</p>
+        </footer>
       </div>
     </div>
   );

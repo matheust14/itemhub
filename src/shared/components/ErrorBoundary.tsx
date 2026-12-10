@@ -46,7 +46,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <button
             type="button"
             onClick={this.retry}
-            className="mt-5 min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover motion-fast"
+            className="mt-5 min-h-11 rounded-[10px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover motion-fast"
           >
             Tentar novamente
           </button>

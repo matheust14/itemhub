@@ -47,6 +47,19 @@ export function saveChatConversation(userId: string | undefined, conversation: S
   }
 }
 
+export function renameChatConversation(userId: string | undefined, id: string, title: string): void {
+  try {
+    const trimmed = title.trim().slice(0, MAX_TITLE_LENGTH);
+    if (!trimmed) return;
+    const next = loadChatConversations(userId).map((entry) =>
+      entry.id === id ? { ...entry, title: trimmed, updatedAt: Date.now() } : entry
+    );
+    window.localStorage.setItem(storageKey(userId), JSON.stringify(next));
+  } catch {
+    // ignora erros de storage
+  }
+}
+
 export function deleteChatConversation(userId: string | undefined, id: string): void {
   try {
     const next = loadChatConversations(userId).filter((entry) => entry.id !== id);

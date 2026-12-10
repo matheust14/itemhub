@@ -133,11 +133,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     );
 
   const deltaColor =
-    deltaDirection === "flat"
-      ? "text-ink-muted"
-      : deltaDirection === "up"
-        ? "text-success"
-        : "text-danger";
+    deltaDirection === "flat" ? "text-ink-muted" : deltaDirection === "up" ? "text-success" : "text-danger";
 
   const content = (
     <>
@@ -167,14 +163,12 @@ export const KpiCard: React.FC<KpiCardProps> = ({
       )}
 
       {(subtitle || delta?.label) && (
-        <p className="mt-2 text-xs text-ink-muted truncate">
-          {delta?.label ?? subtitle}
-        </p>
+        <p className="mt-2 text-xs text-ink-muted truncate">{delta?.label ?? subtitle}</p>
       )}
     </>
   );
 
-  const baseClass = `block w-full rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
+  const baseClass = `block w-full rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
 
   if (onClick) {
     return (

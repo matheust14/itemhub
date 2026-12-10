@@ -26,10 +26,12 @@ export interface InventoryChatReply {
 
 export function sendInventoryChatMessage(
   prompt: string,
-  history: InventoryChatHistoryEntry[] = []
+  history: InventoryChatHistoryEntry[] = [],
+  signal?: AbortSignal
 ): Promise<InventoryChatReply> {
   return vercelRequest<InventoryChatReply>("/api/estoque/analise-ia", {
     method: "POST",
     body: jsonBody({ prompt, history }),
+    signal,
   });
 }

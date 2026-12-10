@@ -1,15 +1,17 @@
-import React from "react";
+import { Check, Copy } from "lucide-react";
+import React, { useState } from "react";
 
-/** Parser Markdown mínimo e seguro: títulos, parágrafos, listas, tabelas, negrito/itálico/código. */
+/** Parser Markdown mínimo e seguro: títulos, parágrafos, listas, tabelas,negrito/itálico/código, código cercado, citações e links. */
+
+const INLINE_PATTERN = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/g;
 
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  const pattern = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let index = 0;
 
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = INLINE_PATTERN.exec(text)) !== null) {
     if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
     const token = match[0];
     const key = `${keyPrefix}-${index++}`;
@@ -21,6 +23,17 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           {token.slice(1, -1)}
         </code>
       );
+    } else if (token.startsWith("[")) {
+      const linkMatch = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(token);
+      if (linkMatch) {
+        nodes.push(
+          <a key={key} href={linkMatch[2]} target="_blank" rel="noopener noreferrer">
+            {linkMatch[1]}
+          </a>
+        );
+      } else {
+        nodes.push(token);
+      }
     } else {
       nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
     }
@@ -40,12 +53,42 @@ function splitTableRow(line: string): string[] {
   return trimmed.split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, "|").trim());
 }
 
+const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, code }) => {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard indisponível
+    }
+  };
+
+  return (
+    <div className="ai-chat-codeblock">
+      <div className="ai-chat-codeblock-head">
+        <span className="ai-chat-codeblock-lang">{language || "texto"}</span>
+        <button type="button" className="ai-chat-codeblock-copy" onClick={() => void copy()}>
+          {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+          {copied ? "Copiado" : "Copiar"}
+        </button>
+      </div>
+      <pre>
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+};
+
 interface ChatMarkdownProps {
   children: string;
   className?: string;
+  suffix?: React.ReactNode;
 }
 
-export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className = "" }) => {
+export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className = "", suffix }) => {
   const lines = children.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let index = 0;
@@ -57,6 +100,33 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className 
 
     if (!trimmed) {
       index += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith("```")) {
+      const language = trimmed.slice(3).trim();
+      index += 1;
+      const codeLines: string[] = [];
+      while (index < lines.length && !lines[index].trim().startsWith("```")) {
+        codeLines.push(lines[index]);
+        index += 1;
+      }
+      index += 1;
+      blocks.push(<CodeBlock key={key++} language={language} code={codeLines.join("\n")} />);
+      continue;
+    }
+
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (index < lines.length && lines[index].trim().startsWith(">")) {
+        quoteLines.push(lines[index].trim().replace(/^>\s?/, ""));
+        index += 1;
+      }
+      blocks.push(
+        <blockquote key={key++}>
+          <p className="whitespace-pre-line">{renderInline(quoteLines.join("\n"), `q-${key}`)}</p>
+        </blockquote>
+      );
       continue;
     }
 
@@ -160,7 +230,7 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className 
     while (
       index < lines.length &&
       lines[index].trim() &&
-      !/^(#{1,4}\s|[-•]\s|\d+[.)]\s|\|)/.test(lines[index].trim())
+      !/^(#{1,4}\s|[-•]\s|\d+[.)]\s|\||```|>)/.test(lines[index].trim())
     ) {
       paragraphLines.push(lines[index].trim());
       index += 1;
@@ -172,5 +242,10 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({ children, className 
     );
   }
 
-  return <div className={`text-sm text-ink ${className}`}>{blocks}</div>;
+  return (
+    <div className={`text-sm text-ink ${className}`}>
+      {blocks}
+      {suffix}
+    </div>
+  );
 };

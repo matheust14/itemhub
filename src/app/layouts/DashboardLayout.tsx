@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { can } from "@/core/security";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { useSyncStatus } from "@/hooks/useSyncStatus.js";
 import { logout } from "@/services/auth.js";
 import { useToast } from "@/shared/components";
 
@@ -41,15 +40,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const userName = user?.displayName || user?.email || "Usuário";
   const { showToast } = useToast();
   const { isDesktop, isCompact, isMobile } = useDevice();
-  const syncStatus = useSyncStatus();
   const isAdmin = can(userRole, "approveUsers");
   const pendingApprovals = usePendingApprovalNotifications(isAdmin, user?.uid);
-  const syncStatusLabel =
-    syncStatus === "offline"
-      ? "Sem conexão de rede."
-      : syncStatus === "syncing"
-        ? "Há alterações aguardando confirmação do servidor."
-        : "Conectado; sem operações pendentes.";
 
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
@@ -189,7 +181,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             className="fixed inset-0 z-50 flex overflow-hidden"
           >
             <div
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-slate-950/75 backdrop-blur-lg"
               onClick={() => setIsMobileMenuOpen(false)}
             />
             <motion.div
@@ -219,8 +211,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           pathname={location.pathname}
           sectionTitle={sectionTitle}
           pageTitle={pageTitle}
-          syncStatus={syncStatus}
-          syncStatusLabel={syncStatusLabel}
           userName={userName}
           userRole={userRole}
           isAdmin={isAdmin}

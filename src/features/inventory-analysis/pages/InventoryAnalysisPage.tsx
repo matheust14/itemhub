@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth.js";
 
-import { AnalysisChat, type AnalysisChatMessage } from "../components/AnalysisChat.js";
+import { AnalysisChat, type AnalysisChatMessage, type ComposerSeed } from "../components/AnalysisChat.js";
 import { ConversationHistoryPanel } from "../components/ConversationHistoryPanel.js";
 import {
   buildChatConversation,
   deleteChatConversation,
   loadChatConversations,
+  renameChatConversation,
   saveChatConversation,
   type StoredChatConversation,
 } from "../services/chatHistory.js";
@@ -27,11 +28,14 @@ export const InventoryAnalysisPage: React.FC = () => {
   const navigate = useNavigate();
   const [messages, setMessages] = useState<AnalysisChatMessage[]>([]);
   const [generating, setGenerating] = useState(false);
+  const [streamMessageId, setStreamMessageId] = useState<string | null>(null);
+  const [composerSeed, setComposerSeed] = useState<ComposerSeed | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [conversations, setConversations] = useState<StoredChatConversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
   const sendingRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const userId = user?.uid;
 
@@ -40,6 +44,8 @@ export const InventoryAnalysisPage: React.FC = () => {
     activeIdRef.current = null;
     setActiveConversationId(null);
     setMessages([]);
+    setStreamMessageId(null);
+    setComposerSeed(null);
   }, [userId]);
 
   useEffect(() => {
@@ -54,73 +60,141 @@ export const InventoryAnalysisPage: React.FC = () => {
 
   const firstName = user?.displayName?.trim().split(/\s+/).filter(Boolean)[0] || "";
 
-  const send = useCallback(
-    async (text: string) => {
-      const question = text.trim();
-      if (!question || sendingRef.current) return;
-      sendingRef.current = true;
+  const resetSession = useCallback(() => {
+    abortRef.current?.abort();
+    sendingRef.current = false;
+    setGenerating(false);
+    setStreamMessageId(null);
+    setComposerSeed(null);
+  }, []);
 
+  const ask = useCallback(async (question: string, base: AnalysisChatMessage[], appendUser: boolean) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (appendUser) {
       setMessages((previous) => [...previous, { id: newMessageId(), role: "user", content: question }]);
-      setGenerating(true);
+    }
+    setGenerating(true);
+    setStreamMessageId(null);
 
-      const errorMessage: AnalysisChatMessage = {
-        id: newMessageId(),
-        role: "assistant",
-        content: AI_ERROR_TEXT,
-        error: true,
-      };
-
-      try {
-        const history = messages
-          .filter((message) => !message.error)
-          .slice(-MAX_HISTORY_MESSAGES)
-          .map((message) => ({ role: message.role, content: message.content }));
-        const result = await sendInventoryChatMessage(question, history);
+    try {
+      const history = base
+        .filter((message) => !message.error)
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map((message) => ({ role: message.role, content: message.content }));
+      const result = await sendInventoryChatMessage(question, history, controller.signal);
+      const replyId = newMessageId();
+      setStreamMessageId(replyId);
+      setMessages((previous) => [...previous, { id: replyId, role: "assistant", content: result.reply }]);
+    } catch (error) {
+      if ((error as Error | undefined)?.name !== "AbortError") {
         setMessages((previous) => [
           ...previous,
-          { id: newMessageId(), role: "assistant", content: result.reply },
+          {
+            id: newMessageId(),
+            role: "assistant",
+            content: AI_ERROR_TEXT,
+            error: true,
+          },
         ]);
-      } catch {
-        setMessages((previous) => [...previous, errorMessage]);
-      } finally {
-        sendingRef.current = false;
-        setGenerating(false);
       }
+    } finally {
+      sendingRef.current = false;
+      setGenerating(false);
+      abortRef.current = null;
+    }
+  }, []);
+
+  const send = useCallback(
+    (text: string) => {
+      const question = text.trim();
+      if (!question || sendingRef.current) return;
+      void ask(question, messages, true);
     },
-    [messages]
+    [ask, messages]
   );
 
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  const regenerate = useCallback(() => {
+    if (sendingRef.current) return;
+    let lastUserIndex = -1;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "user") {
+        lastUserIndex = i;
+        break;
+      }
+    }
+    if (lastUserIndex < 0) return;
+    const question = messages[lastUserIndex].content;
+    const base = messages.slice(0, lastUserIndex);
+    setMessages((previous) => previous.slice(0, lastUserIndex + 1));
+    void ask(question, base, false);
+  }, [ask, messages]);
+
+  const editMessage = useCallback((message: AnalysisChatMessage) => {
+    setMessages((previous) => {
+      const index = previous.findIndex((entry) => entry.id === message.id);
+      return index >= 0 ? previous.slice(0, index) : previous;
+    });
+    setComposerSeed({ text: message.content, nonce: Date.now() });
+  }, []);
+
   const goBack = useCallback(() => {
+    resetSession();
     if (window.history.length > 1) {
       navigate(-1);
     } else {
       navigate("/");
     }
-  }, [navigate]);
+  }, [navigate, resetSession]);
 
   const startNewConversation = useCallback(() => {
+    resetSession();
     activeIdRef.current = null;
     setActiveConversationId(null);
     setMessages([]);
     setHistoryOpen(false);
-  }, []);
+  }, [resetSession]);
 
-  const selectConversation = useCallback((conversation: StoredChatConversation) => {
-    activeIdRef.current = conversation.id;
-    setActiveConversationId(conversation.id);
-    setMessages(conversation.messages);
-    setHistoryOpen(false);
-  }, []);
+  const selectConversation = useCallback(
+    (id: string) => {
+      const conversation = conversations.find((entry) => entry.id === id);
+      if (!conversation) return;
+      resetSession();
+      activeIdRef.current = conversation.id;
+      setActiveConversationId(conversation.id);
+      setMessages(conversation.messages);
+      setHistoryOpen(false);
+    },
+    [conversations, resetSession]
+  );
 
   const removeConversation = useCallback(
     (id: string) => {
       deleteChatConversation(userId, id);
       setConversations(loadChatConversations(userId));
       if (activeIdRef.current === id) {
+        resetSession();
         activeIdRef.current = null;
         setActiveConversationId(null);
         setMessages([]);
       }
+    },
+    [resetSession, userId]
+  );
+
+  const handleRenamed = useCallback(
+    (id: string, title: string) => {
+      renameChatConversation(userId, id, title);
+      setConversations((previous) =>
+        previous.map((entry) => (entry.id === id ? { ...entry, title } : entry))
+      );
     },
     [userId]
   );
@@ -131,18 +205,25 @@ export const InventoryAnalysisPage: React.FC = () => {
         messages={messages}
         generating={generating}
         firstName={firstName}
-        onSend={(text) => void send(text)}
+        streamMessageId={streamMessageId}
+        composerSeed={composerSeed}
+        onSend={send}
+        onStop={stop}
         onBack={goBack}
         onOpenHistory={() => setHistoryOpen(true)}
+        onRegenerate={regenerate}
+        onEditMessage={editMessage}
       />
       <ConversationHistoryPanel
         open={historyOpen}
         conversations={conversations}
         activeId={activeConversationId}
+        userId={userId}
         onClose={() => setHistoryOpen(false)}
         onSelect={selectConversation}
         onNew={startNewConversation}
         onDelete={removeConversation}
+        onRenamed={handleRenamed}
       />
     </>
   );

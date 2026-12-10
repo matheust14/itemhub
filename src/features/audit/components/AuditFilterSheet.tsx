@@ -17,7 +17,7 @@ export function AuditFilterSheet({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-end bg-slate-950/60 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-end bg-slate-950/75 backdrop-blur-lg"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

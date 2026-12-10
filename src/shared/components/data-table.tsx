@@ -62,9 +62,7 @@ export function DataTable<T>({
   caption,
   className = "",
 }: DataTableProps<T>) {
-  const [sort, setSort] = useState<{ key: string; direction: SortDirection } | null>(
-    initialSort ?? null
-  );
+  const [sort, setSort] = useState<{ key: string; direction: SortDirection } | null>(initialSort ?? null);
   const [page, setPage] = useState(0);
 
   const sortedRows = useMemo(() => {
@@ -103,7 +101,7 @@ export function DataTable<T>({
   const showPagination = pageSize > 0 && paginated.pageCount > pageSize;
 
   return (
-    <div className={`overflow-hidden rounded-xl border border-line bg-surface shadow-ih-xs ${className}`}>
+    <div className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-ih-xs ${className}`}>
       <div className="overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
         <table className="w-full border-collapse text-left text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
@@ -111,11 +109,7 @@ export function DataTable<T>({
             <tr className="bg-surface-muted/80 backdrop-blur-sm border-b border-line">
               {columns.map((column) => {
                 const isSorted = sort?.key === column.key;
-                const SortIcon = isSorted
-                  ? sort?.direction === "asc"
-                    ? ArrowUp
-                    : ArrowDown
-                  : ArrowUpDown;
+                const SortIcon = isSorted ? (sort?.direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
                 return (
                   <th
                     key={column.key}
@@ -145,48 +139,46 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-line/70">
-            {loading
-              ? Array.from({ length: loadingRows }, (_, rowIndex) => (
-                  <tr key={`skeleton-${rowIndex}`}>
-                    {columns.map((column) => (
-                      <td key={column.key} className="px-4 py-3.5">
-                        <Skeleton className="h-4 w-3/4" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : paginated.pageRows.length === 0
-                ? (
-                  <tr>
-                    <td colSpan={columns.length} className="px-4 py-10 text-center">
-                      {empty ?? <span className="text-sm text-ink-muted">Nenhum registro encontrado.</span>}
+            {loading ? (
+              Array.from({ length: loadingRows }, (_, rowIndex) => (
+                <tr key={`skeleton-${rowIndex}`}>
+                  {columns.map((column) => (
+                    <td key={column.key} className="px-4 py-3.5">
+                      <Skeleton className="h-4 w-3/4" />
                     </td>
-                  </tr>
-                )
-                : paginated.pageRows.map((row, index) => (
-                    <tr
-                      key={rowKey(row)}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={`motion-fast ${index % 2 === 1 ? "bg-surface-muted/40" : ""} ${
-                        onRowClick ? "cursor-pointer hover:bg-primary/5" : "hover:bg-surface-muted/60"
-                      }`}
-                    >
-                      {columns.map((column) => (
-                        <td
-                          key={column.key}
-                          className={`px-4 py-3 text-ink-secondary ${
-                            column.numeric ? "text-right tabular-nums" : ""
-                          } ${column.className ?? ""}`}
-                        >
-                          {column.render
-                            ? column.render(row)
-                            : String(
-                                (row as Record<string, unknown>)[column.key] ?? ""
-                              )}
-                        </td>
-                      ))}
-                    </tr>
                   ))}
+                </tr>
+              ))
+            ) : paginated.pageRows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length} className="px-4 py-10 text-center">
+                  {empty ?? <span className="text-sm text-ink-muted">Nenhum registro encontrado.</span>}
+                </td>
+              </tr>
+            ) : (
+              paginated.pageRows.map((row, index) => (
+                <tr
+                  key={rowKey(row)}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`motion-fast ${index % 2 === 1 ? "bg-surface-muted/40" : ""} ${
+                    onRowClick ? "cursor-pointer hover:bg-primary/5" : "hover:bg-surface-muted/60"
+                  }`}
+                >
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={`px-4 py-3 text-ink-secondary ${
+                        column.numeric ? "text-right tabular-nums" : ""
+                      } ${column.className ?? ""}`}
+                    >
+                      {column.render
+                        ? column.render(row)
+                        : String((row as Record<string, unknown>)[column.key] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

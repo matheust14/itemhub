@@ -74,6 +74,7 @@ export async function requestGeminiText({
   prompt,
   systemInstruction,
   generationConfig,
+  tools,
   signal,
 }) {
   const requestBody = {
@@ -82,6 +83,9 @@ export async function requestGeminiText({
   };
   if (systemInstruction) {
     requestBody.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+  if (Array.isArray(tools) && tools.length > 0) {
+    requestBody.tools = tools;
   }
 
   const response = await fetch(`${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`, {

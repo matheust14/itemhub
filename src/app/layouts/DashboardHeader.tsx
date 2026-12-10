@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Loader2, Menu, Search, Wifi, WifiOff, X } from "lucide-react";
+import { ArrowLeft, Menu, Search, X } from "lucide-react";
 import React from "react";
 import { Link } from "react-router-dom";
 
-import type { SyncStatus } from "@/hooks/useSyncStatus.js";
 import { ThemeToggle } from "@/shared/components";
 
 import { NotificationBell } from "./NotificationBell.js";
@@ -13,8 +12,6 @@ interface DashboardHeaderProps {
   pathname: string;
   sectionTitle: string;
   pageTitle: string;
-  syncStatus: SyncStatus;
-  syncStatusLabel: string;
   userName: string;
   userRole: string;
   isAdmin: boolean;
@@ -30,8 +27,6 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   pathname,
   sectionTitle,
   pageTitle,
-  syncStatus,
-  syncStatusLabel,
   userName,
   userRole,
   isAdmin,
@@ -73,27 +68,6 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     </div>
 
     <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-      <button
-        type="button"
-        aria-label={syncStatusLabel}
-        title={syncStatusLabel}
-        className={`w-9 h-9 inline-flex items-center justify-center rounded-full text-white motion-fast shrink-0 ${
-          syncStatus === "offline"
-            ? "bg-warning"
-            : syncStatus === "syncing"
-              ? "bg-primary"
-              : "bg-success"
-        }`}
-      >
-        {syncStatus === "offline" ? (
-          <WifiOff className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-        ) : syncStatus === "syncing" ? (
-          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} aria-hidden="true" />
-        ) : (
-          <Wifi className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-        )}
-      </button>
-
       <button
         type="button"
         onClick={onOpenSearch}
@@ -147,7 +121,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-        className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/60 backdrop-blur-[2px] p-4 pt-[15vh]"
+        className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/75 backdrop-blur-lg p-4 pt-[15vh]"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
