@@ -1,7 +1,7 @@
 import { Check, ExternalLink, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Attribution } from "@/shared/components";
+import { Attribution, IconBadge } from "@/shared/components";
 import type { Category, Location } from "@/shared/types";
 
 import { TAXONOMY_KINDS, type TaxonomyKindId } from "./taxonomyConfig.js";
@@ -94,11 +94,7 @@ export function TaxonomyCard({
 
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex items-start justify-between gap-2">
-          <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${config.accentBg} ${config.accentText}`}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <IconBadge icon={Icon} tone={kind === "category" ? "primary" : "accent"} size="sm" />
           <span
             className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${config.accentBorder} ${config.accentText} ${config.accentBg}`}
           >

@@ -18,7 +18,7 @@ export function UserIdentity({ entry, isCurrent }: { entry: AdminUser; isCurrent
           loading="lazy"
         />
       ) : (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow-ih-xs ring-1 ring-black/5">
           {getUserInitials(entry.displayName)}
         </span>
       )}

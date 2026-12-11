@@ -1,7 +1,7 @@
 import { Plus, SearchX } from "lucide-react";
 import type { FormEvent } from "react";
 
-import { Button, Card, EmptyState, Input } from "@/shared/components";
+import { Button, Card, EmptyState, IconBadge, Input } from "@/shared/components";
 import type { Category, Location } from "@/shared/types";
 
 import { TaxonomyCard, type TaxonomyRecordStats } from "./TaxonomyCard.js";
@@ -56,11 +56,7 @@ export function TaxonomySection({
     <section aria-label={config.label} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${config.accentBg} ${config.accentText}`}
-          >
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <IconBadge icon={Icon} tone={kind === "category" ? "primary" : "accent"} size="md" />
           <div className="min-w-0">
             <h2 className="text-base font-bold text-ink">{config.label}</h2>
             <p className="text-xs text-ink-secondary">
@@ -115,7 +111,7 @@ export function TaxonomySection({
       {totalCount === 0 ? (
         <Card className="p-4">
           <EmptyState
-            icon={<Icon className="h-5 w-5" />}
+            icon={Icon}
             title={`Nenhuma ${config.singular} cadastrada`}
             description={
               canManage ? `Cadastre a primeira ${config.singular} usando o botão acima.` : undefined
@@ -125,7 +121,7 @@ export function TaxonomySection({
       ) : records.length === 0 ? (
         <Card className="p-4">
           <EmptyState
-            icon={<SearchX className="h-5 w-5" />}
+            icon={SearchX}
             title="Nenhum resultado para a busca"
             description={`Nada encontrado para “${searchTerm}”. Tente outro termo.`}
           />

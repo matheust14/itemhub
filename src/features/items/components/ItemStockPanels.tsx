@@ -1,7 +1,7 @@
 import { ArrowRight, Calculator, History, Layers, TrendingDown, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Button, Card, EmptyState, Input, Modal, UserByline } from "@/shared/components";
+import { Button, Card, EmptyState, IconBadge, Input, Modal, UserByline } from "@/shared/components";
 import type { StockMovement } from "@/shared/types";
 
 export function ItemStockActions({
@@ -17,7 +17,7 @@ export function ItemStockActions({
     <Card className="flex flex-col justify-between space-y-6">
       <div>
         <h3 className="font-display font-semibold text-base text-ink mb-1.5 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-primary-text" />
+          <IconBadge icon={Layers} tone="primary" size="sm" />
           Lançamento rápido
         </h3>
         <p className="text-xs text-ink-secondary leading-relaxed">
@@ -75,7 +75,7 @@ export function ItemStockMovementHistory({
   return (
     <Card>
       <h3 className="font-display text-base font-semibold text-ink mb-4 flex items-center gap-2">
-        <History className="w-4 h-4 text-primary-text" />
+        <IconBadge icon={History} tone="primary" size="sm" />
         Histórico de movimentações
       </h3>
       <div className="max-h-80 overflow-y-auto divide-y divide-line">
@@ -91,7 +91,7 @@ export function ItemStockMovementHistory({
           </div>
         ) : movements.length === 0 ? (
           <EmptyState
-            icon={<History className="w-5 h-5" />}
+            icon={History}
             title="Nenhuma movimentação registrada"
             description="As entradas, saídas e ajustes desta publicação aparecerão aqui."
           />

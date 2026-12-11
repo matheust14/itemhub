@@ -235,7 +235,7 @@ export const AdminApprovals: React.FC = () => {
           placeholder="Buscar por nome ou e-mail..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          icon={<Search className="h-4 w-4" />}
+          icon={<Search className="w-4 h-4" />}
         />
       </Card>
 
@@ -264,7 +264,7 @@ export const AdminApprovals: React.FC = () => {
         </div>
       ) : visibleRows.length === 0 ? (
         <EmptyState
-          icon={<ShieldCheck className="h-5 w-5" />}
+          icon={ShieldCheck}
           title={filter === "PENDING" ? "Nenhuma solicitação pendente" : "Nenhuma solicitação encontrada"}
           description="Novos pedidos de acesso aparecerão automaticamente nesta lista."
         />

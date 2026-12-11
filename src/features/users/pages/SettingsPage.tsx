@@ -14,7 +14,15 @@ import React, { useRef } from "react";
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { coreStore } from "@/services/api.js";
-import { Button, Card, PageHeader, useConfirm, useToast } from "@/shared/components";
+import {
+  Button,
+  Card,
+  IconBadge,
+  PageHeader,
+  SectionCardHeader,
+  useConfirm,
+  useToast,
+} from "@/shared/components";
 import type { ThemeMode } from "@/theme/tokens.js";
 
 export const Settings: React.FC = () => {
@@ -108,18 +116,13 @@ export const Settings: React.FC = () => {
         title="Configurações"
         description="Preferências da interface, backup de dados e opções administrativas."
       />
-      <Card className="space-y-5">
-        <div>
-          <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
-            <AppWindow className="w-4 h-4 text-primary-text" />
-            Preferências da interface
-          </h2>
-          <p className="text-xs text-ink-secondary mt-0.5">
-            Personalize a aparência e o comportamento do sistema.
-          </p>
-        </div>
-
-        <div className="space-y-3 max-w-xl">
+      <Card className="!p-0">
+        <SectionCardHeader
+          icon={AppWindow}
+          title="Preferências da interface"
+          description="Personalize a aparência e o comportamento do sistema."
+        />
+        <div className="space-y-5 p-5 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-surface-muted/50 rounded-xl border border-line">
             <div>
               <span className="text-sm font-semibold block text-ink">Aparência</span>
@@ -168,86 +171,76 @@ export const Settings: React.FC = () => {
         </div>
       </Card>
 
-      <Card className="space-y-5">
-        <div>
-          <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
-            <Database className="w-4 h-4 text-primary-text" />
-            Gestão de dados &amp; backup
-          </h2>
-          <p className="text-xs text-ink-secondary mt-0.5">
-            Exporte ou importe seus dados para manter cópias de segurança.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
-            <div className="flex items-center gap-2.5 text-ink">
-              <div className="w-9 h-9 rounded-xl bg-success/10 text-success flex items-center justify-center">
-                <Download className="w-4 h-4" />
+      <Card className="!p-0">
+        <SectionCardHeader
+          icon={Database}
+          title="Gestão de dados & backup"
+          description="Exporte ou importe seus dados para manter cópias de segurança."
+        />
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
+              <div className="flex items-center gap-2.5 text-ink">
+                <IconBadge icon={Download} tone="success" size="md" />
+                <span className="font-semibold text-sm">Fazer backup</span>
               </div>
-              <span className="font-semibold text-sm">Fazer backup</span>
-            </div>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Gera um arquivo JSON com todas as publicações, categorias, estantes e registros atuais.
-            </p>
-            <Button variant="secondary" size="sm" className="w-full" onClick={handleExportBackup}>
-              Baixar arquivo JSON
-            </Button>
-          </div>
-
-          <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
-            <div className="flex items-center gap-2.5 text-ink">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center">
-                <Upload className="w-4 h-4" />
-              </div>
-              <span className="font-semibold text-sm">Restaurar dados</span>
-            </div>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Carrega um backup JSON exportado anteriormente no sistema.
-            </p>
-            {canRestoreBackup ? (
-              <>
-                <input
-                  type="file"
-                  accept=".json"
-                  ref={fileInputRef}
-                  onChange={handleImportBackup}
-                  className="hidden"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Importar backup JSON
-                </Button>
-              </>
-            ) : (
-              <p className="text-xs text-ink-muted">
-                Restaurar backup exige permissão de Moderador ou Administrador.
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                Gera um arquivo JSON com todas as publicações, categorias, estantes e registros atuais.
               </p>
-            )}
+              <Button variant="secondary" size="sm" className="w-full" onClick={handleExportBackup}>
+                Baixar arquivo JSON
+              </Button>
+            </div>
+
+            <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
+              <div className="flex items-center gap-2.5 text-ink">
+                <IconBadge icon={Upload} tone="primary" size="md" />
+                <span className="font-semibold text-sm">Restaurar dados</span>
+              </div>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                Carrega um backup JSON exportado anteriormente no sistema.
+              </p>
+              {canRestoreBackup ? (
+                <>
+                  <input
+                    type="file"
+                    accept=".json"
+                    ref={fileInputRef}
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Importar backup JSON
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-ink-muted">
+                  Restaurar backup exige permissão de Moderador ou Administrador.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </Card>
 
       {canManageAdmins && (
-        <Card className="border-danger/30 bg-danger/5 space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-            <div>
-              <h3 className="font-display font-bold text-danger text-sm flex items-center gap-2">
-                <Trash2 className="w-4 h-4" />
-                Zona de risco — Redefinir banco de dados
-              </h3>
-              <p className="text-xs text-ink-secondary mt-1">
-                Apaga todas as publicações e movimentações, preservando a trilha de auditoria.
-              </p>
-            </div>
-            <Button variant="danger" size="sm" onClick={handleResetData}>
-              Redefinir sistema
-            </Button>
-          </div>
+        <Card className="!p-0 border-danger/30 bg-danger/5">
+          <SectionCardHeader
+            icon={Trash2}
+            tone="danger"
+            title="Zona de risco — Redefinir banco de dados"
+            description="Apaga todas as publicações e movimentações, preservando a trilha de auditoria."
+            action={
+              <Button variant="danger" size="sm" onClick={handleResetData}>
+                Redefinir sistema
+              </Button>
+            }
+          />
         </Card>
       )}
       {dialog}

@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
-import { Inbox } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import React from "react";
 
 import { AnimatedNumber } from "./charts.js";
+import { IconBadge } from "./iconBadge.js";
 
 // 5. Card Superfície Limpa
 export const Card: React.FC<{ children: React.ReactNode; className?: string; hoverEffect?: boolean }> = ({
@@ -61,11 +62,11 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
   };
 
   const iconTones: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
-    primary: "bg-primary/10 text-primary-text",
-    success: "bg-success/10 text-success",
-    warning: "bg-warning/10 text-warning",
-    danger: "bg-danger/10 text-danger",
-    accent: "bg-accent/10 text-accent",
+    primary: "bg-primary",
+    success: "bg-success-solid",
+    warning: "bg-warning-solid",
+    danger: "bg-danger-solid",
+    accent: "bg-accent",
   };
 
   const progressFills: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
@@ -84,7 +85,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     >
       <div className="flex items-center justify-between gap-2">
         <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 motion-fast ${iconTones[badgeVariant]}`}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-ih-xs ring-1 ring-black/5 motion-fast group-hover:scale-105 ${iconTones[badgeVariant]}`}
         >
           {icon}
         </div>
@@ -167,7 +168,7 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
 
 // 10. Estado Vazio Refinado
 export const EmptyState: React.FC<{
-  icon?: React.ReactNode;
+  icon?: React.ComponentProps<typeof IconBadge>["icon"];
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -176,9 +177,7 @@ export const EmptyState: React.FC<{
   <div
     className={`flex flex-col items-center justify-center text-center py-12 px-6 rounded-2xl border border-dashed border-line-strong bg-surface-muted/30 ${className}`}
   >
-    <div className="w-11 h-11 rounded-xl bg-surface-muted border border-line flex items-center justify-center text-ink-muted mb-3">
-      {icon || <Inbox className="w-5 h-5" />}
-    </div>
+    <IconBadge icon={icon ?? PackageOpen} tone="neutral" size="lg" className="mb-3" />
     <p className="text-sm font-semibold text-ink">{title}</p>
     {description && <p className="text-xs text-ink-secondary mt-1 max-w-sm leading-relaxed">{description}</p>}
     {action && <div className="mt-4">{action}</div>}

@@ -3,7 +3,7 @@ import React from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Card, PageHeader } from "@/shared/components";
+import { Card, IconBadge, PageHeader } from "@/shared/components";
 
 export const Profile: React.FC = () => {
   const { user, role } = useAuth();
@@ -70,7 +70,7 @@ export const Profile: React.FC = () => {
         <Card className="md:col-span-2 space-y-5">
           <div>
             <h3 className="font-display font-bold text-ink text-base flex items-center gap-2">
-              <Shield className="w-4 h-4 text-primary-text" />
+              <IconBadge icon={Shield} tone="primary" size="sm" />
               Credenciais &amp; permissões
             </h3>
             <p className="text-xs text-ink-muted mt-0.5">Detalhes da conta autenticada no sistema.</p>

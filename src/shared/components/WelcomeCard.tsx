@@ -157,7 +157,7 @@ export const WelcomeCard: React.FC<WelcomeCardProps> = ({ open, name, onClose })
                 stiffness: 320,
                 damping: 22,
               }}
-              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success/10 text-success"
+              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-solid text-white shadow-ih-sm ring-1 ring-black/5"
             >
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
             </motion.div>

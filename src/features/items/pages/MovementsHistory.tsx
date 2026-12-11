@@ -1,5 +1,13 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { ArrowDownLeft, ArrowUpRight, History, Layers, Package, RefreshCw, Search } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  History,
+  Package,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
@@ -10,6 +18,7 @@ import {
   EmptyState,
   Input,
   PageHeader,
+  SectionCardHeader,
   Select,
   TableSkeleton,
   UserByline,
@@ -139,175 +148,174 @@ export const MovementsHistory: React.FC = () => {
         }}
       />
 
-      <Card className="space-y-5">
-        <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-ink flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary-text" />
-              Livro de registro
-            </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">Filtre por publicação ou tipo de operação.</p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
-            <div className="sm:w-56">
-              <Input
-                type="text"
-                placeholder="Buscar por publicação..."
-                inputMode="search"
-                enterKeyHint="search"
-                autoComplete="off"
-                aria-label="Buscar movimentações por publicação"
-                icon={<Search className="w-4 h-4" />}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="sm:w-48">
-              <Select
-                aria-label="Filtrar por tipo de operação"
-                value={selectedType}
-                onChange={(e) => {
-                  setSelectedType(e.target.value as StockMovement["type"] | "");
-                  setCursor(null);
-                  setPageCursors([]);
-                }}
-              >
-                <option value="">Todas as operações</option>
-                <option value="ENTRADA">Entrada</option>
-                <option value="SAIDA">Saída</option>
-                <option value="AJUSTE">Ajuste</option>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {loading ? (
-          <TableSkeleton rows={6} columns={6} />
-        ) : loadError ? (
-          <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
-            <p className="text-sm text-danger font-medium">{loadError}</p>
-            <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : filteredMovements.length === 0 ? (
-          <EmptyState
-            icon={<History className="w-5 h-5" />}
-            title="Nenhum registro de movimentação"
-            description="Ajuste os filtros ou registre uma entrada/saída nas publicações."
-          />
-        ) : (
-          <DeviceSwitch
-            mobile={
-              <div className="space-y-3">
-                {filteredMovements.map((movement) => (
-                  <article
-                    key={movement.id}
-                    className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-sm text-ink">
-                          {movement.itemName || movement.item?.name}
-                        </p>
-                        <div className="text-xs text-ink-muted mt-0.5">
-                          <UserByline
-                            userName={movement.userName || movement.user?.name}
-                            createdAt={movement.createdAt}
-                          />
-                        </div>
-                      </div>
-                      <MovementBadge type={movement.type} />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-line">
-                      <span className="text-ink-secondary">{movement.reason}</span>
-                      <span
-                        className={`font-mono font-bold text-sm tabular-nums ${
-                          movement.type === "ENTRADA"
-                            ? "text-success"
-                            : movement.type === "SAIDA"
-                              ? "text-danger"
-                              : "text-warning"
-                        }`}
-                      >
-                        {MOVEMENT_META[movement.type]?.signed(movement.quantity) ??
-                          movement.quantity.toLocaleString("pt-BR")}
-                      </span>
-                    </div>
-                    <time
-                      dateTime={movement.createdAt}
-                      className="block text-[11px] text-ink-muted tabular-nums"
-                    >
-                      {new Date(movement.createdAt).toLocaleString("pt-BR")}
-                    </time>
-                  </article>
-                ))}
+      <Card className="!p-0">
+        <SectionCardHeader
+          icon={ArrowLeftRight}
+          tone="primary"
+          title="Livro de registro"
+          description="Filtre por publicação ou tipo de operação."
+          action={
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
+              <div className="sm:w-56">
+                <Input
+                  type="text"
+                  placeholder="Buscar por publicação..."
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  aria-label="Buscar movimentações por publicação"
+                  icon={<Search className="w-4 h-4" />}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
               </div>
-            }
-            desktop={
-              <div className="overflow-x-auto border border-line rounded-2xl bg-surface">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-surface-muted/70 text-[11px] uppercase tracking-wider text-ink-muted border-b border-line font-semibold">
-                    <tr>
-                      <th className="px-4 py-3">Data / Hora</th>
-                      <th className="px-4 py-3">Publicação</th>
-                      <th className="px-4 py-3">Operação</th>
-                      <th className="px-4 py-3 text-right">Quantidade</th>
-                      <th className="px-4 py-3">Responsável</th>
-                      <th className="px-4 py-3">Observação</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line text-ink-secondary">
-                    {filteredMovements.map((m) => (
-                      <tr key={m.id} className="hover:bg-surface-muted/40 motion-fast">
-                        <td className="px-4 py-3.5 font-mono text-[11px] text-ink-muted whitespace-nowrap tabular-nums">
-                          {new Date(m.createdAt).toLocaleString("pt-BR")}
-                        </td>
-                        <td className="px-4 py-3.5 font-semibold text-ink">{m.itemName || m.item?.name}</td>
-                        <td className="px-4 py-3.5">
-                          <MovementBadge type={m.type} />
-                        </td>
-                        <td
-                          className={`px-4 py-3.5 text-right font-semibold tabular-nums ${
-                            m.type === "ENTRADA"
+              <div className="sm:w-48">
+                <Select
+                  aria-label="Filtrar por tipo de operação"
+                  value={selectedType}
+                  onChange={(e) => {
+                    setSelectedType(e.target.value as StockMovement["type"] | "");
+                    setCursor(null);
+                    setPageCursors([]);
+                  }}
+                >
+                  <option value="">Todas as operações</option>
+                  <option value="ENTRADA">Entrada</option>
+                  <option value="SAIDA">Saída</option>
+                  <option value="AJUSTE">Ajuste</option>
+                </Select>
+              </div>
+            </div>
+          }
+        />
+        <div className="space-y-5 p-5 sm:p-6">
+          {loading ? (
+            <TableSkeleton rows={6} columns={6} />
+          ) : loadError ? (
+            <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
+              <p className="text-sm text-danger font-medium">{loadError}</p>
+              <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : filteredMovements.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="Nenhum registro de movimentação"
+              description="Ajuste os filtros ou registre uma entrada/saída nas publicações."
+            />
+          ) : (
+            <DeviceSwitch
+              mobile={
+                <div className="space-y-3">
+                  {filteredMovements.map((movement) => (
+                    <article
+                      key={movement.id}
+                      className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-sm text-ink">
+                            {movement.itemName || movement.item?.name}
+                          </p>
+                          <div className="text-xs text-ink-muted mt-0.5">
+                            <UserByline
+                              userName={movement.userName || movement.user?.name}
+                              createdAt={movement.createdAt}
+                            />
+                          </div>
+                        </div>
+                        <MovementBadge type={movement.type} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-line">
+                        <span className="text-ink-secondary">{movement.reason}</span>
+                        <span
+                          className={`font-mono font-bold text-sm tabular-nums ${
+                            movement.type === "ENTRADA"
                               ? "text-success"
-                              : m.type === "SAIDA"
+                              : movement.type === "SAIDA"
                                 ? "text-danger"
                                 : "text-warning"
                           }`}
                         >
-                          {MOVEMENT_META[m.type]?.signed(m.quantity) ?? m.quantity.toLocaleString("pt-BR")}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <UserByline userName={m.userName || m.user?.name} createdAt={m.createdAt} />
-                        </td>
-                        <td className="px-4 py-3.5">{m.reason}</td>
+                          {MOVEMENT_META[movement.type]?.signed(movement.quantity) ??
+                            movement.quantity.toLocaleString("pt-BR")}
+                        </span>
+                      </div>
+                      <time
+                        dateTime={movement.createdAt}
+                        className="block text-[11px] text-ink-muted tabular-nums"
+                      >
+                        {new Date(movement.createdAt).toLocaleString("pt-BR")}
+                      </time>
+                    </article>
+                  ))}
+                </div>
+              }
+              desktop={
+                <div className="overflow-x-auto border border-line rounded-2xl bg-surface">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-surface-muted/70 text-[11px] uppercase tracking-wider text-ink-muted border-b border-line font-semibold">
+                      <tr>
+                        <th className="px-4 py-3">Data / Hora</th>
+                        <th className="px-4 py-3">Publicação</th>
+                        <th className="px-4 py-3">Operação</th>
+                        <th className="px-4 py-3 text-right">Quantidade</th>
+                        <th className="px-4 py-3">Responsável</th>
+                        <th className="px-4 py-3">Observação</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            }
-          />
-        )}
+                    </thead>
+                    <tbody className="divide-y divide-line text-ink-secondary">
+                      {filteredMovements.map((m) => (
+                        <tr key={m.id} className="hover:bg-surface-muted/40 motion-fast">
+                          <td className="px-4 py-3.5 font-mono text-[11px] text-ink-muted whitespace-nowrap tabular-nums">
+                            {new Date(m.createdAt).toLocaleString("pt-BR")}
+                          </td>
+                          <td className="px-4 py-3.5 font-semibold text-ink">{m.itemName || m.item?.name}</td>
+                          <td className="px-4 py-3.5">
+                            <MovementBadge type={m.type} />
+                          </td>
+                          <td
+                            className={`px-4 py-3.5 text-right font-semibold tabular-nums ${
+                              m.type === "ENTRADA"
+                                ? "text-success"
+                                : m.type === "SAIDA"
+                                  ? "text-danger"
+                                  : "text-warning"
+                            }`}
+                          >
+                            {MOVEMENT_META[m.type]?.signed(m.quantity) ?? m.quantity.toLocaleString("pt-BR")}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <UserByline userName={m.userName || m.user?.name} createdAt={m.createdAt} />
+                          </td>
+                          <td className="px-4 py-3.5">{m.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              }
+            />
+          )}
 
-        {!loading && !loadError && (
-          <div className="flex items-center justify-between pt-2 text-xs text-ink-secondary">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pageCursors.length === 0}
-              onClick={() => changePage("previous")}
-            >
-              Página anterior
-            </Button>
-            <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
-            <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changePage("next")}>
-              Carregar mais
-            </Button>
-          </div>
-        )}
+          {!loading && !loadError && (
+            <div className="flex items-center justify-between pt-2 text-xs text-ink-secondary">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pageCursors.length === 0}
+                onClick={() => changePage("previous")}
+              >
+                Página anterior
+              </Button>
+              <span className="tabular-nums font-medium">Página {pageCursors.length + 1}</span>
+              <Button variant="outline" size="sm" disabled={!hasMore} onClick={() => changePage("next")}>
+                Carregar mais
+              </Button>
+            </div>
+          )}
+        </div>
       </Card>
     </div>
   );

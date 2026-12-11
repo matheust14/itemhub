@@ -16,8 +16,9 @@ import {
 } from "@/shared/components";
 
 import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
-import { DashboardHeader, GlobalSearchDialog } from "./DashboardHeader.js";
+import { DashboardHeader } from "./DashboardHeader.js";
 import { DashboardSidebar } from "./DashboardSidebar.js";
+import { GlobalSearchDialog } from "./GlobalSearchDialog.js";
 import { dashboardAdminNavItems, dashboardNavItems, getDashboardBreadcrumb } from "./layoutNavigation.js";
 import { MobileBottomNavigation } from "./MobileBottomNavigation.js";
 
@@ -37,7 +38,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState("");
 
   const location = useLocation();
   const isDashboard = location.pathname === "/";
@@ -114,7 +114,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setIsGlobalSearchOpen(true);
+        setIsGlobalSearchOpen((open) => !open);
         setIsBellOpen(false);
         return;
       }
@@ -145,15 +145,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       console.error("Falha ao encerrar sessão:", error);
       showToast("Não foi possível encerrar a sessão. Tente novamente.", "error");
     }
-  };
-
-  const handleGlobalSearch = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const q = globalSearch.trim();
-    if (!q) return;
-    navigate(`/items?q=${encodeURIComponent(q)}`);
-    setIsGlobalSearchOpen(false);
-    setGlobalSearch("");
   };
 
   const toggleSidebarCollapse = () => {
@@ -278,9 +269,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
         <GlobalSearchDialog
           isOpen={isGlobalSearchOpen}
-          value={globalSearch}
-          onChange={setGlobalSearch}
-          onSubmit={handleGlobalSearch}
+          role={userRole}
           onClose={() => setIsGlobalSearchOpen(false)}
         />
 

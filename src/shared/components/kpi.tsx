@@ -23,6 +23,14 @@ const toneSoft: Record<KpiTone, string> = {
   neutral: "bg-surface-muted",
 };
 
+const toneSolid: Record<KpiTone, string> = {
+  primary: "bg-primary",
+  success: "bg-success-solid",
+  warning: "bg-warning-solid",
+  danger: "bg-danger-solid",
+  neutral: "bg-ink-secondary",
+};
+
 /** Mini sparkline em SVG puro — sem dependências, respeita o tema via tokens. */
 const Sparkline: React.FC<{ data: number[]; tone: KpiTone }> = ({ data, tone }) => {
   const strokeByTone: Record<KpiTone, string> = {
@@ -150,7 +158,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
           {icon && (
             <span
               aria-hidden="true"
-              className={`mt-0.5 w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl ${toneSoft[tone]} ${toneText[tone]}`}
+              className={`mt-0.5 w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl text-white shadow-ih-xs ring-1 ring-black/5 ${toneSolid[tone]}`}
             >
               {icon}
             </span>

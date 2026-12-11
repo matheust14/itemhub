@@ -1,5 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Menu, Search, X } from "lucide-react";
+import { ArrowLeft, Menu, Search } from "lucide-react";
 import React from "react";
 
 import { ThemeToggle } from "@/shared/components";
@@ -107,71 +106,4 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       />
     </div>
   </header>
-);
-
-interface GlobalSearchDialogProps {
-  isOpen: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: React.FormEventHandler<HTMLFormElement>;
-  onClose: () => void;
-}
-
-export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({
-  isOpen,
-  value,
-  onChange,
-  onSubmit,
-  onClose,
-}) => (
-  <AnimatePresence>
-    {isOpen && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-        className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/75 backdrop-blur-lg p-4 pt-[15vh]"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        <motion.form
-          role="dialog"
-          aria-modal="true"
-          aria-label="Busca global de itens"
-          onSubmit={onSubmit}
-          initial={{ opacity: 0, y: -8, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.98 }}
-          transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-          className="flex w-full max-w-xl items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 shadow-ih-lg"
-        >
-          <Search className="ml-2 h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2.5} aria-hidden="true" />
-          <input
-            autoFocus
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            placeholder="Buscar publicações por nome..."
-            aria-label="Buscar publicações por nome"
-            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
-          />
-          <button
-            type="submit"
-            className="min-h-10 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover motion-fast"
-          >
-            Buscar
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-10 min-w-10 rounded-xl text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast inline-flex items-center justify-center"
-            aria-label="Fechar busca"
-          >
-            <X className="h-4 w-4" strokeWidth={2.5} />
-          </button>
-        </motion.form>
-      </motion.div>
-    )}
-  </AnimatePresence>
 );

@@ -220,7 +220,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         {!collapsed ? (
           <div className="flex items-center justify-between p-2 rounded-xl bg-surface">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary-text flex items-center justify-center font-semibold text-xs shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-semibold text-xs shrink-0 shadow-ih-xs ring-1 ring-black/5">
                 {userName[0]?.toUpperCase()}
               </div>
               <div className="min-w-0">

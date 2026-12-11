@@ -64,7 +64,7 @@ export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
   if (users.length === 0) {
     return (
       <EmptyState
-        icon={<Users className="w-5 h-5" />}
+        icon={Users}
         title="Nenhum usuário encontrado"
         description="Ajuste os filtros aplicados ou navegue entre as páginas."
       />

@@ -59,7 +59,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         {Icon && (
           <span
             aria-hidden="true"
-            className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary-text border border-primary/20 shadow-ih-xs"
+            className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-ih-xs ring-1 ring-black/5"
           >
             <Icon className="w-5 h-5" strokeWidth={2} />
           </span>

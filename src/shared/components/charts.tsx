@@ -96,12 +96,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
         {loading ? (
           <Skeleton className={`w-full rounded-xl ${heightClass}`} />
         ) : empty ? (
-          <EmptyState
-            icon={<BarChart3 className="w-5 h-5" />}
-            title={emptyTitle}
-            description={emptyDescription}
-            className="py-8"
-          />
+          <EmptyState icon={BarChart3} title={emptyTitle} description={emptyDescription} className="py-8" />
         ) : (
           <div className={`w-full ${heightClass}`}>{children}</div>
         )}
