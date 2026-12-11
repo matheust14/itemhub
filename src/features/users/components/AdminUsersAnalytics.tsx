@@ -85,7 +85,7 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
           label="Usuários na página"
           value={kpis.total}
           icon={<Users className="w-4 h-4" />}
-          tone="primary"
+          tone="neutral"
           loading={loading}
         />
         <KpiCard

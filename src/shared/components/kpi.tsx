@@ -7,20 +7,21 @@ import { Skeleton } from "./metadata.js";
 
 export type KpiTone = "primary" | "success" | "warning" | "danger" | "neutral";
 
+/** Mapeia o tom semântico do KPI para o token de card colorido (.ih-stat--*). */
+const statToneClass: Record<KpiTone, string> = {
+  primary: "ih-stat--info",
+  success: "ih-stat--success",
+  warning: "ih-stat--warning",
+  danger: "ih-stat--danger",
+  neutral: "ih-stat--neutral",
+};
+
 const toneText: Record<KpiTone, string> = {
   primary: "text-primary-text",
   success: "text-success",
   warning: "text-warning",
   danger: "text-danger",
   neutral: "text-ink",
-};
-
-const toneSoft: Record<KpiTone, string> = {
-  primary: "bg-primary/10",
-  success: "bg-success/10",
-  warning: "bg-warning/10",
-  danger: "bg-danger/10",
-  neutral: "bg-surface-muted",
 };
 
 const toneSolid: Record<KpiTone, string> = {
@@ -177,7 +178,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
         </div>
         {delta && (
           <span
-            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-semibold tabular-nums ${toneSoft[tone]} ${deltaColor}`}
+            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-semibold tabular-nums bg-canvas ${deltaColor}`}
           >
             {deltaIcon}
             {Math.abs(delta.percent)}%
@@ -197,7 +198,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     </>
   );
 
-  const baseClass = `ih-card block w-full rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
+  const baseClass = `ih-card ih-stat ${statToneClass[tone]} block w-full rounded-2xl border border-line p-4 sm:p-5 shadow-ih-xs text-left ${className}`;
 
   if (onClick) {
     return (

@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Copy,
   History,
+  Menu,
   Pencil,
   Plus,
   RotateCcw,
@@ -43,6 +44,8 @@ interface AnalysisChatProps {
   onOpenHistory: () => void;
   onRegenerate: () => void;
   onEditMessage: (message: AnalysisChatMessage) => void;
+  onOpenNavMenu?: () => void;
+  navMenuOpen?: boolean;
 }
 
 const SUGGESTIONS = [
@@ -72,6 +75,8 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
   onOpenHistory,
   onRegenerate,
   onEditMessage,
+  onOpenNavMenu,
+  navMenuOpen = false,
 }) => {
   const [draft, setDraft] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -81,7 +86,10 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const chatRef = useRef<HTMLDivElement | null>(null);
+  const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
+  const prevMessageCountRef = useRef(messages.length);
 
   const isEmpty = messages.length === 0;
   const name = displayName(firstName);
@@ -116,8 +124,42 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+    if (!el || !stickToBottomRef.current) {
+      prevMessageCountRef.current = messages.length;
+      return;
+    }
+    if (messages.length > prevMessageCountRef.current) {
+      window.requestAnimationFrame(() => {
+        bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    prevMessageCountRef.current = messages.length;
   }, [messages.length, generating, reveal?.text.length]);
+
+  // Teclado virtual: acompanha a altura visual do viewport para o composer
+  // nunca ficar escondido atrás do teclado e re-ancora o fim da conversa.
+  useEffect(() => {
+    const chat = chatRef.current;
+    const vv = window.visualViewport;
+    if (!chat || !vv) return;
+    const apply = () => {
+      chat.style.setProperty("--ih-vv-height", `${vv.height}px`);
+      if (stickToBottomRef.current) {
+        const el = scrollRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      }
+    };
+    apply();
+    vv.addEventListener("resize", apply);
+    vv.addEventListener("scroll", apply);
+    return () => {
+      vv.removeEventListener("resize", apply);
+      vv.removeEventListener("scroll", apply);
+      chat.style.removeProperty("--ih-vv-height");
+    };
+  }, []);
 
   useEffect(() => {
     if (!streamMessageId) {
@@ -320,17 +362,31 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
   );
 
   return (
-    <div className="ai-chat">
+    <div className="ai-chat" ref={chatRef}>
       <div className="ai-chat-topbar">
-        <button
-          type="button"
-          className="ai-chat-icon-btn"
-          onClick={onBack}
-          aria-label="Voltar"
-          title="Voltar"
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-        </button>
+        <div className="ai-chat-topbar-side">
+          {onOpenNavMenu && (
+            <button
+              type="button"
+              className="ai-chat-icon-btn ai-chat-menu-btn"
+              onClick={onOpenNavMenu}
+              aria-label="Abrir menu"
+              aria-expanded={navMenuOpen}
+              title="Menu"
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="ai-chat-icon-btn"
+            onClick={onBack}
+            aria-label="Voltar"
+            title="Voltar"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+        </div>
         <button
           type="button"
           className="ai-chat-icon-btn"
@@ -441,6 +497,7 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
                       </div>
                     </div>
                   )}
+                  <div ref={bottomAnchorRef} className="ai-chat-bottom-anchor" aria-hidden="true" />
                 </div>
               </div>
               {showScrollBottom && (

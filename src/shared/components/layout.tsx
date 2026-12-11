@@ -14,7 +14,7 @@ export interface OverflowAction {
 interface PageHeaderProps {
   title: string;
   description?: string;
-  /** Ícone da seção exibido em um quadrado com leve gradiente na cor primária. */
+  /** Ícone da seção exibido em um quadrado na cor primária sólida. */
   icon?: LucideIcon;
   primaryAction?: React.ReactNode;
   secondaryActions?: React.ReactNode;

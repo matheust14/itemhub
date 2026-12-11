@@ -13,14 +13,6 @@ export const AuthShell: React.FC<{ title: string; subtitle: string; children: Re
       <ThemeToggle compact />
     </div>
 
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden"
-      style={{
-        backgroundImage: "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
-      }}
-    />
-
     <Card className="w-full max-w-md p-6 sm:p-8 shadow-ih-lg relative z-10">
       <div className="text-center mb-7">
         <div className="flex justify-center mb-4">

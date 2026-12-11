@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { AppNavMenu } from "@/app/layouts/AppNavMenu.js";
 import { useAuth } from "@/hooks/useAuth.js";
 
 import { AnalysisChat, type AnalysisChatMessage, type ComposerSeed } from "../components/AnalysisChat.js";
@@ -31,6 +32,7 @@ export const InventoryAnalysisPage: React.FC = () => {
   const [streamMessageId, setStreamMessageId] = useState<string | null>(null);
   const [composerSeed, setComposerSeed] = useState<ComposerSeed | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [conversations, setConversations] = useState<StoredChatConversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
@@ -189,6 +191,16 @@ export const InventoryAnalysisPage: React.FC = () => {
     [resetSession, userId]
   );
 
+  const openNavMenu = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+    setNavMenuOpen(true);
+  }, []);
+
+  const closeNavMenu = useCallback(() => {
+    setNavMenuOpen(false);
+  }, []);
+
   const handleRenamed = useCallback(
     (id: string, title: string) => {
       renameChatConversation(userId, id, title);
@@ -213,7 +225,10 @@ export const InventoryAnalysisPage: React.FC = () => {
         onOpenHistory={() => setHistoryOpen(true)}
         onRegenerate={regenerate}
         onEditMessage={editMessage}
+        onOpenNavMenu={openNavMenu}
+        navMenuOpen={navMenuOpen}
       />
+      <AppNavMenu open={navMenuOpen} onClose={closeNavMenu} />
       <ConversationHistoryPanel
         open={historyOpen}
         conversations={conversations}

@@ -89,7 +89,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Títulos no recorte
           </span>
@@ -97,7 +97,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
             <AnimatedNumber value={kpis.titles} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
+        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Exemplares somados
           </span>
@@ -105,7 +105,11 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
             <AnimatedNumber value={kpis.units} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
+        <div
+          className={`ih-stat rounded-xl border border-line px-4 py-3 ${
+            kpis.alerts > 0 ? "ih-stat--warning" : "ih-stat--success"
+          }`}
+        >
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Em alerta / zerados
           </span>
@@ -115,7 +119,7 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
             <AnimatedNumber value={kpis.alerts} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface-muted/50 px-4 py-3">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Estantes com exemplares
           </span>

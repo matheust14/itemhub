@@ -20,12 +20,21 @@ export function AuditSummaryCards({ summary }: { summary: AuditSummary | null })
     { label: "Exclusões", value: summary?.deletions ?? "—", icon: Trash2, tone: "danger" },
   ];
 
+  const statToneClass: Record<IconBadgeTone, string> = {
+    primary: "ih-stat--info",
+    success: "ih-stat--success",
+    warning: "ih-stat--warning",
+    danger: "ih-stat--danger",
+    accent: "ih-stat--info",
+    neutral: "ih-stat--neutral",
+  };
+
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {metrics.map((metric) => (
         <div
           key={metric.label}
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface-muted/50 p-3.5"
+          className={`ih-stat ${statToneClass[metric.tone]} flex items-center gap-3 rounded-xl border border-line p-3.5`}
         >
           <IconBadge icon={metric.icon} tone={metric.tone} size="md" />
           <div>

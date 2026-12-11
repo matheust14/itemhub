@@ -17,13 +17,6 @@ const AccessShell: React.FC<{
     <div className="fixed top-4 right-4 z-20">
       <ThemeToggle compact />
     </div>
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0"
-      style={{
-        backgroundImage: "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
-      }}
-    />
     <Card className="w-full max-w-lg p-6 sm:p-8 shadow-ih-lg relative z-10">
       <div className="mb-6 flex items-center justify-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-surface-muted border border-line flex items-center justify-center">

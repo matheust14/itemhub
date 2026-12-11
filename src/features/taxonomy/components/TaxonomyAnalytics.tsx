@@ -84,7 +84,7 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Categorias
           </span>
@@ -92,7 +92,7 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
             <AnimatedNumber value={categories.length} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Estantes
           </span>
@@ -100,7 +100,7 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
             <AnimatedNumber value={locations.length} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Títulos mapeados
           </span>
@@ -108,7 +108,7 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
             <AnimatedNumber value={items.length} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--success rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Exemplares alocados
           </span>

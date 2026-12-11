@@ -108,7 +108,7 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Operações exibidas
           </span>
@@ -116,7 +116,7 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
             <AnimatedNumber value={kpis.totalCount} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--success rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Entradas (un.)
           </span>
@@ -124,7 +124,7 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
             +<AnimatedNumber value={kpis.entriesQty} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--danger rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Saídas (un.)
           </span>
@@ -132,7 +132,11 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
             −<AnimatedNumber value={kpis.exitsQty} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div
+          className={`ih-stat rounded-xl border border-line px-4 py-3 shadow-ih-xs ${
+            kpis.netQty >= 0 ? "ih-stat--success" : "ih-stat--danger"
+          }`}
+        >
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Variação líquida
           </span>

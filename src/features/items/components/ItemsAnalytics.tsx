@@ -120,7 +120,7 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Títulos exibidos
           </span>
@@ -128,7 +128,7 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
             <AnimatedNumber value={kpis.totalTitles} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Volume físico
           </span>
@@ -137,7 +137,11 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
             <span className="text-xs font-normal text-ink-muted">un</span>
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div
+          className={`ih-stat rounded-xl border border-line px-4 py-3 shadow-ih-xs ${
+            kpis.alertCount > 0 ? "ih-stat--warning" : "ih-stat--success"
+          }`}
+        >
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Em alerta / zerados
           </span>
@@ -147,7 +151,7 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
             <AnimatedNumber value={kpis.alertCount} />
           </span>
         </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
           <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
             Média por título
           </span>

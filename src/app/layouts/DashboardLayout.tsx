@@ -254,7 +254,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         />
 
         <main
-          className={`flex-1 overflow-y-auto min-w-0 ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
+          className={`flex-1 overflow-y-auto overflow-x-clip min-w-0 ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
         >
           <motion.div
             key={location.pathname}

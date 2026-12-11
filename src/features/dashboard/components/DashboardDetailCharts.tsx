@@ -50,7 +50,7 @@ export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-surface p-4">
+      <section className="overflow-x-clip rounded-2xl border border-line bg-surface p-4">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-ink">{chartTitle}</h3>
@@ -149,7 +149,7 @@ export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-4">
+      <section className="overflow-x-clip rounded-2xl border border-line bg-surface p-4">
         <h3 className="text-sm font-semibold text-ink">
           {isMovementView ? "Distribuição por tipo" : "Distribuição por situação"}
         </h3>

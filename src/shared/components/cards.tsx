@@ -77,11 +77,19 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     accent: "bg-accent",
   };
 
+  const statToneClass: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
+    primary: "ih-stat--info",
+    success: "ih-stat--success",
+    warning: "ih-stat--warning",
+    danger: "ih-stat--danger",
+    accent: "ih-stat--info",
+  };
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className="ih-card w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className={`ih-card ih-stat ${statToneClass[badgeVariant]} w-full min-h-[44px] text-left border border-line rounded-2xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
     >
       <div className="flex items-center justify-between gap-2">
         <div

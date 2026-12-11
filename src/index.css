@@ -40,6 +40,33 @@
 
   --ih-focus: 37 99 235;
 
+  /* Cards de indicadores — fundo sólido por significado (tema claro) */
+  --ih-stat-success-bg: 220 252 231;
+  --ih-stat-success-border: 134 239 172;
+  --ih-stat-success-ink: 20 83 45;
+  --ih-stat-success-soft: 22 101 52;
+  --ih-stat-success-accent: 22 163 74;
+  --ih-stat-warning-bg: 254 243 199;
+  --ih-stat-warning-border: 252 211 77;
+  --ih-stat-warning-ink: 120 53 15;
+  --ih-stat-warning-soft: 146 64 14;
+  --ih-stat-warning-accent: 217 119 6;
+  --ih-stat-danger-bg: 254 226 226;
+  --ih-stat-danger-border: 252 165 165;
+  --ih-stat-danger-ink: 127 29 29;
+  --ih-stat-danger-soft: 153 27 27;
+  --ih-stat-danger-accent: 220 38 38;
+  --ih-stat-info-bg: 219 234 254;
+  --ih-stat-info-border: 147 197 253;
+  --ih-stat-info-ink: 30 58 138;
+  --ih-stat-info-soft: 30 64 175;
+  --ih-stat-info-accent: 37 99 235;
+  --ih-stat-neutral-bg: 237 233 254;
+  --ih-stat-neutral-border: 196 181 253;
+  --ih-stat-neutral-ink: 76 29 149;
+  --ih-stat-neutral-soft: 91 33 182;
+  --ih-stat-neutral-accent: 124 58 237;
+
   --ih-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
   --ih-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
   --ih-shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
@@ -87,6 +114,33 @@
   --ih-danger-soft: 74 29 36;
 
   --ih-focus: 111 155 255;
+
+  /* Cards de indicadores — fundo sólido por significado (tema escuro) */
+  --ih-stat-success-bg: 20 83 45;
+  --ih-stat-success-border: 22 101 52;
+  --ih-stat-success-ink: 255 255 255;
+  --ih-stat-success-soft: 187 247 208;
+  --ih-stat-success-accent: 34 197 94;
+  --ih-stat-warning-bg: 120 53 15;
+  --ih-stat-warning-border: 146 64 14;
+  --ih-stat-warning-ink: 255 255 255;
+  --ih-stat-warning-soft: 254 240 138;
+  --ih-stat-warning-accent: 245 158 11;
+  --ih-stat-danger-bg: 127 29 29;
+  --ih-stat-danger-border: 153 27 27;
+  --ih-stat-danger-ink: 255 255 255;
+  --ih-stat-danger-soft: 254 202 202;
+  --ih-stat-danger-accent: 239 68 68;
+  --ih-stat-info-bg: 30 58 138;
+  --ih-stat-info-border: 30 64 175;
+  --ih-stat-info-ink: 255 255 255;
+  --ih-stat-info-soft: 191 219 254;
+  --ih-stat-info-accent: 59 130 246;
+  --ih-stat-neutral-bg: 76 29 149;
+  --ih-stat-neutral-border: 109 40 217;
+  --ih-stat-neutral-ink: 255 255 255;
+  --ih-stat-neutral-soft: 221 214 254;
+  --ih-stat-neutral-accent: 139 92 246;
 
   --ih-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.2);
   --ih-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.28), 0 1px 3px rgba(2, 6, 23, 0.18);
@@ -283,6 +337,9 @@
   display: inline-flex;
   align-items: center;
   height: 40px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   background: #111a33;
   border: 1px solid #26335a;
   border-radius: 12px;
@@ -447,18 +504,59 @@
 }
 
 .dashboard-card-green {
-  background: #10301d;
-  color: #3ecf6a;
+  background: #14532d;
+  color: #ffffff;
+}
+
+.dashboard-card-green .dashboard-card-sub {
+  color: #d1fae5;
+}
+
+.dashboard-card-green .dashboard-card-sub-muted {
+  color: #bbf7d0;
 }
 
 .dashboard-card-amber {
-  background: #33230e;
-  color: #f2a516;
+  background: #78350f;
+  color: #ffffff;
+}
+
+.dashboard-card-amber .dashboard-card-sub {
+  color: #fef3c7;
+}
+
+.dashboard-card-amber .dashboard-card-sub-muted {
+  color: #fde68a;
 }
 
 .dashboard-card-neutral {
-  background: #27282c;
-  color: #e8ecf6;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.dashboard-card-neutral .dashboard-card-sub,
+.dashboard-card-neutral .dashboard-card-sub-muted {
+  color: #bfdbfe;
+}
+
+.dashboard-card-neutral .dashboard-card-foot {
+  color: #bfdbfe;
+}
+
+.dashboard-card-neutral .dashboard-card-foot strong {
+  color: #ffffff;
+}
+
+.dashboard-card-neutral .dashboard-delta {
+  color: #bfdbfe;
+}
+
+.dashboard-card-neutral .dashboard-delta-pos {
+  color: #6ee7b7;
+}
+
+.dashboard-card-neutral .dashboard-delta-neg {
+  color: #fca5a5;
 }
 
 .dashboard-progress {
@@ -565,7 +663,7 @@
   align-self: flex-start;
   font-size: 13px;
   font-weight: 600;
-  color: #f2a516;
+  color: #fbbf24;
   text-decoration: none;
   transition: color 150ms ease;
 }
@@ -821,13 +919,13 @@
 }
 
 .dashboard-tag-red {
-  background: #4a1d24;
-  color: #ef5b5b;
+  background: #7f1d1d;
+  color: #fecaca;
 }
 
 .dashboard-tag-amber {
-  background: #4a3410;
-  color: #f2a516;
+  background: #78350f;
+  color: #fde68a;
 }
 
 .dashboard-panel-link {
@@ -1089,10 +1187,10 @@ a.dashboard-movement-name:hover {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: var(--ih-vv-height, 100vh);
+  height: var(--ih-vv-height, 100dvh);
+  min-height: var(--ih-vv-height, 100vh);
+  min-height: var(--ih-vv-height, 100dvh);
   background:
     radial-gradient(900px 480px at 50% -8%, rgba(75, 139, 245, 0.09), transparent 65%),
     radial-gradient(700px 420px at 85% 110%, rgba(255, 122, 61, 0.05), transparent 60%), #0a0e1a;
@@ -1251,8 +1349,15 @@ a.dashboard-movement-name:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 72px 4px 16px;
+  overscroll-behavior-y: contain;
+  scroll-padding-bottom: 24px;
+  padding: 72px 4px 24px;
   scrollbar-width: thin;
+}
+
+.ai-chat-bottom-anchor {
+  height: 4px;
+  flex-shrink: 0;
 }
 
 .ai-chat-list {
@@ -1822,6 +1927,17 @@ a.dashboard-movement-name:hover {
   pointer-events: auto;
 }
 
+.ai-chat-topbar-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-chat-menu-btn {
+  width: 44px;
+  height: 44px;
+}
+
 .ai-chat-icon-btn {
   appearance: none;
   display: inline-flex;
@@ -2197,15 +2313,26 @@ a.dashboard-movement-name:hover {
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   html {
+    max-width: 100%;
     overscroll-behavior: none;
+    overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
   body {
     margin: 0;
+    max-width: 100%;
     overscroll-behavior: none;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     font-family:
       "Inter",
       system-ui,
@@ -2218,6 +2345,13 @@ a.dashboard-movement-name:hover {
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  img,
+  svg,
+  canvas,
+  video {
+    max-width: 100%;
   }
 
   h1,
@@ -2356,32 +2490,9 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   background: rgb(var(--ih-ink-muted));
 }
 
-/* Skeleton shimmer suave */
-@keyframes ih-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
+/* Skeleton em cor sólida */
 .ih-skeleton {
-  background: linear-gradient(
-    90deg,
-    rgb(var(--ih-surface-muted)) 25%,
-    rgb(var(--ih-surface-subtle) / 0.75) 50%,
-    rgb(var(--ih-surface-muted)) 75%
-  );
-  background-size: 200% 100%;
-  animation: ih-shimmer 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ih-skeleton {
-    animation: none;
-    background: rgb(var(--ih-surface-muted));
-  }
+  background: rgb(var(--ih-surface-muted));
 }
 
 /* Estilos de impressão */
@@ -2417,10 +2528,97 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   }
 }
 
+/* Cards nunca excedem o container: contenção horizontal + quebra de texto longo.
+   overflow:clip evita scroll interno e não cria scroll container (preserva overflow-y:visible). */
+.ih-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  overflow-wrap: anywhere;
+}
+
 /* Compactação de cards no mobile — mesma lógica do dashboard */
 @media (max-width: 639px) {
   .ih-card {
     padding: 14px;
     gap: 12px;
   }
+}
+
+/* Cards de indicadores com fundo sólido por significado.
+   Use junto de .ih-stat--{success|warning|danger|info|neutral}. */
+.ih-stat {
+  background-color: rgb(var(--ih-stat-bg));
+  border-color: rgb(var(--ih-stat-border));
+  color: rgb(var(--ih-stat-ink));
+}
+
+.ih-stat--success {
+  --ih-stat-bg: var(--ih-stat-success-bg);
+  --ih-stat-border: var(--ih-stat-success-border);
+  --ih-stat-ink: var(--ih-stat-success-ink);
+  --ih-stat-soft: var(--ih-stat-success-soft);
+  --ih-stat-accent: var(--ih-stat-success-accent);
+}
+
+.ih-stat--warning {
+  --ih-stat-bg: var(--ih-stat-warning-bg);
+  --ih-stat-border: var(--ih-stat-warning-border);
+  --ih-stat-ink: var(--ih-stat-warning-ink);
+  --ih-stat-soft: var(--ih-stat-warning-soft);
+  --ih-stat-accent: var(--ih-stat-warning-accent);
+}
+
+.ih-stat--danger {
+  --ih-stat-bg: var(--ih-stat-danger-bg);
+  --ih-stat-border: var(--ih-stat-danger-border);
+  --ih-stat-ink: var(--ih-stat-danger-ink);
+  --ih-stat-soft: var(--ih-stat-danger-soft);
+  --ih-stat-accent: var(--ih-stat-danger-accent);
+}
+
+.ih-stat--info {
+  --ih-stat-bg: var(--ih-stat-info-bg);
+  --ih-stat-border: var(--ih-stat-info-border);
+  --ih-stat-ink: var(--ih-stat-info-ink);
+  --ih-stat-soft: var(--ih-stat-info-soft);
+  --ih-stat-accent: var(--ih-stat-info-accent);
+}
+
+.ih-stat--neutral {
+  --ih-stat-bg: var(--ih-stat-neutral-bg);
+  --ih-stat-border: var(--ih-stat-neutral-border);
+  --ih-stat-ink: var(--ih-stat-neutral-ink);
+  --ih-stat-soft: var(--ih-stat-neutral-soft);
+  --ih-stat-accent: var(--ih-stat-neutral-accent);
+}
+
+/* Texto dentro de cards coloridos: rótulos suaves, valores em tinta cheia */
+.ih-stat .text-ink-muted,
+.ih-stat .text-ink-secondary {
+  color: rgb(var(--ih-stat-soft));
+}
+
+.ih-stat .text-ink,
+.ih-stat .text-success,
+.ih-stat .text-warning,
+.ih-stat .text-danger,
+.ih-stat .text-primary,
+.ih-stat .text-primary-text,
+.ih-stat .text-accent {
+  color: rgb(var(--ih-stat-ink));
+}
+
+.ih-stat-ink {
+  color: rgb(var(--ih-stat-ink));
+}
+
+.ih-stat-soft {
+  color: rgb(var(--ih-stat-soft));
+}
+
+.ih-stat-accent {
+  color: rgb(var(--ih-stat-accent));
 }

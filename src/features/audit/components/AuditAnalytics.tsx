@@ -99,12 +99,6 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
       >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <defs>
-              <linearGradient id="audit-area-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={chartTheme.palette[0]} stopOpacity={0.28} />
-                <stop offset="100%" stopColor={chartTheme.palette[0]} stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
             <XAxis
               dataKey="label"
@@ -130,7 +124,8 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
               dataKey="eventos"
               stroke={chartTheme.palette[0]}
               strokeWidth={2}
-              fill="url(#audit-area-fill)"
+              fill={chartTheme.palette[0]}
+              fillOpacity={0.12}
               dot={{ r: 3, fill: chartTheme.palette[0], strokeWidth: 0 }}
               activeDot={{ r: 4 }}
               isAnimationActive

@@ -82,7 +82,7 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
           label="No recorte"
           value={kpis.total}
           icon={<UserPlus className="w-4 h-4" />}
-          tone="primary"
+          tone="neutral"
           loading={loading}
         />
         <KpiCard
