@@ -165,7 +165,12 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 formatter={(value, name) => [
@@ -210,7 +215,12 @@ export const MovementsAnalytics: React.FC<MovementsAnalyticsProps> = ({
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 cursor={{ fill: chartTheme.cursorFill }}

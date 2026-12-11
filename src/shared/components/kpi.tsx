@@ -83,6 +83,10 @@ interface KpiCardProps {
   label: string;
   value: number | string;
   subtitle?: string;
+  /** Unidade exibida menor ao lado do valor (ex.: "itens", "ex."). */
+  unit?: string;
+  /** Ícone exibido em um quadrado tonalizado pela cor semântica do card. */
+  icon?: React.ReactNode;
   tone?: KpiTone;
   delta?: KpiDelta;
   /** true quando uma queda representa melhora (ex.: itens esgotados). */
@@ -93,11 +97,13 @@ interface KpiCardProps {
   className?: string;
 }
 
-/** Card de indicador-chave: rótulo, valor grande, variação com seta e mini sparkline opcional. */
+/** Card de indicador-chave (StatCard): ícone tonalizado, rótulo em caixa alta, valor tabular, unidade e linha de apoio com variação. */
 export const KpiCard: React.FC<KpiCardProps> = ({
   label,
   value,
   subtitle,
+  unit,
+  icon,
   tone = "neutral",
   delta,
   invertDelta = false,
@@ -111,6 +117,8 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   if (loading) {
     return <Skeleton className={`h-32 w-full rounded-xl ${className}`} />;
   }
+
+  const isZero = typeof value === "number" ? value === 0 : value === "0" || value === "";
 
   const deltaDirection =
     delta === undefined || delta.percent === 0
@@ -138,13 +146,26 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   const content = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-ink-secondary truncate">{label}</p>
-          <p
-            className={`mt-1.5 text-2xl sm:text-[28px] leading-8 font-bold tracking-tight tabular-nums ${toneText[tone]}`}
-          >
-            {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
-          </p>
+        <div className="flex items-start gap-3 min-w-0">
+          {icon && (
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl ${toneSoft[tone]} ${toneText[tone]}`}
+            >
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted truncate">
+              {label}
+            </p>
+            <p
+              className={`mt-1 text-2xl sm:text-[26px] leading-8 font-bold tracking-tight tabular-nums ${toneText[tone]} ${isZero ? "opacity-50" : ""}`}
+            >
+              {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
+              {unit && <span className="ml-1 text-xs font-medium text-ink-muted">{unit}</span>}
+            </p>
+          </div>
         </div>
         {delta && (
           <span

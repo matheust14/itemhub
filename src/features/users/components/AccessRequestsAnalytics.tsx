@@ -1,3 +1,4 @@
+import { CheckCircle2, Clock, UserPlus, XCircle } from "lucide-react";
 import React, { useMemo } from "react";
 import {
   Bar,
@@ -13,7 +14,7 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { AnimatedNumber, ChartCard } from "@/shared/components";
+import { ChartCard, KpiCard } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import type { AccessRequest } from "../services/accessRequests.js";
@@ -77,42 +78,34 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            No recorte
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.total} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Pendentes
-          </span>
-          <span
-            className={`text-xl font-semibold mt-1 block ${kpis.pending > 0 ? "text-warning" : "text-ink"}`}
-          >
-            <AnimatedNumber value={kpis.pending} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Aprovados
-          </span>
-          <span className="text-xl font-semibold text-success mt-1 block">
-            <AnimatedNumber value={kpis.approved} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Rejeitados
-          </span>
-          <span
-            className={`text-xl font-semibold mt-1 block ${kpis.rejected > 0 ? "text-danger" : "text-ink"}`}
-          >
-            <AnimatedNumber value={kpis.rejected} />
-          </span>
-        </div>
+        <KpiCard
+          label="No recorte"
+          value={kpis.total}
+          icon={<UserPlus className="w-4 h-4" />}
+          tone="primary"
+          loading={loading}
+        />
+        <KpiCard
+          label="Pendentes"
+          value={kpis.pending}
+          icon={<Clock className="w-4 h-4" />}
+          tone={kpis.pending > 0 ? "warning" : "neutral"}
+          loading={loading}
+        />
+        <KpiCard
+          label="Aprovados"
+          value={kpis.approved}
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          tone="success"
+          loading={loading}
+        />
+        <KpiCard
+          label="Rejeitados"
+          value={kpis.rejected}
+          icon={<XCircle className="w-4 h-4" />}
+          tone={kpis.rejected > 0 ? "danger" : "neutral"}
+          loading={loading}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -133,7 +126,12 @@ export const AccessRequestsAnalytics: React.FC<AccessRequestsAnalyticsProps> = (
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 cursor={{ fill: chartTheme.cursorFill }}

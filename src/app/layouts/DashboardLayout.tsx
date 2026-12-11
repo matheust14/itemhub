@@ -7,7 +7,13 @@ import { can } from "@/core/security";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
-import { useToast } from "@/shared/components";
+import {
+  clearWelcomePending,
+  consumeWelcomePending,
+  useConfirm,
+  useToast,
+  WelcomeCard,
+} from "@/shared/components";
 
 import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
 import { DashboardHeader, GlobalSearchDialog } from "./DashboardHeader.js";
@@ -36,7 +42,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const location = useLocation();
   const isDashboard = location.pathname === "/";
   const navigate = useNavigate();
-  const { user, role } = useAuth();
+  const { user, role, status } = useAuth();
+  const { confirm, dialog } = useConfirm();
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const userRole = role;
   const userName = user?.displayName || user?.email || "Usuário";
   const { showToast } = useToast();
@@ -47,6 +55,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
   }, [isDesktop]);
+
+  useEffect(() => {
+    if (status === "APPROVED" && consumeWelcomePending()) {
+      setWelcomeOpen(true);
+    }
+  }, [status]);
 
   useEffect(() => {
     if (!isMobile) return;
@@ -115,6 +129,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   }, []);
 
   const handleLogout = async () => {
+    const accepted = await confirm({
+      title: "Encerrar sessão",
+      description: "Deseja encerrar a sessão e sair da sua conta?",
+      confirmText: "Sair",
+      variant: "primary",
+    });
+    if (!accepted) return;
+    clearWelcomePending();
+    setWelcomeOpen(false);
     try {
       await logout();
       navigate("/login");
@@ -267,6 +290,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             onOpenMore={() => setIsMobileMenuOpen(true)}
           />
         )}
+
+        <WelcomeCard
+          open={welcomeOpen}
+          name={user?.displayName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || undefined}
+          onClose={() => setWelcomeOpen(false)}
+        />
+        {dialog}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Search, ShieldCheck } from "lucide-react";
+import { Search, ShieldCheck, UserCheck } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { APP_ROLES, type AppRole, can } from "@/core/security";
@@ -9,8 +9,8 @@ import {
   EmptyState,
   Input,
   PageHeader,
+  SegmentedControl,
   Skeleton,
-  Tabs,
   Textarea,
   useConfirm,
   useToast,
@@ -185,6 +185,7 @@ export const AdminApprovals: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={UserCheck}
         title="Aprovação de acessos"
         description="Revise pedidos antes de liberar o acesso ao sistema."
         secondaryActions={
@@ -214,14 +215,19 @@ export const AdminApprovals: React.FC = () => {
       <AccessRequestsAnalytics entries={visibleRows} loading={loading} />
 
       <Card className="space-y-4 p-4 sm:p-5">
-        <Tabs<RequestState>
+        <SegmentedControl<RequestState>
+          ariaLabel="Filtrar solicitações por status"
           value={filter}
           onChange={setFilter}
-          items={[
-            { id: "PENDING", label: "Pendentes" },
-            { id: "APPROVED", label: "Aprovados" },
-            { id: "REJECTED", label: "Rejeitados" },
-            { id: "ALL", label: "Todos" },
+          options={[
+            {
+              value: "PENDING",
+              label: "Pendentes",
+              count: filter === "PENDING" ? visibleRows.length : undefined,
+            },
+            { value: "APPROVED", label: "Aprovados" },
+            { value: "REJECTED", label: "Rejeitados" },
+            { value: "ALL", label: "Todos" },
           ]}
         />
         <Input

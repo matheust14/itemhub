@@ -1,5 +1,5 @@
-import { Plus, RefreshCw } from "lucide-react";
-import React, { useEffect } from "react";
+import { Package, Plus, RefreshCw } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
@@ -146,6 +146,21 @@ export const Items: React.FC = () => {
     void refreshData();
   });
 
+  // FAB só no mobile: some ao rolar para baixo e volta ao subir.
+  const [fabHidden, setFabHidden] = useState(false);
+  const lastScrollTop = useRef(0);
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target.scrollHeight <= target.clientHeight + 8) return;
+      const top = target.scrollTop;
+      setFabHidden(top > lastScrollTop.current && top > 96);
+      lastScrollTop.current = top;
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, []);
+
   const filteredItems = items
     .filter((item) => {
       const matchesLocation = selectedLocation ? item.locationId === selectedLocation : true;
@@ -162,6 +177,7 @@ export const Items: React.FC = () => {
   return (
     <div className="space-y-6" {...pullHandlers}>
       <PageHeader
+        icon={Package}
         title="Controle de publicações"
         description="Gestão e acompanhamento das literaturas disponíveis no Salão do Reino."
         secondaryActions={
@@ -297,14 +313,23 @@ export const Items: React.FC = () => {
       />
 
       {canEditItems && (
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          aria-label="Nova publicação"
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg md:hidden motion-fast"
+        <div
+          className={`group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 transition-all duration-200 motion-reduce:transition-none md:hidden ${
+            fabHidden ? "translate-y-20 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+          }`}
         >
-          <Plus className="h-6 w-6" />
-        </button>
+          <span className="rounded-full bg-surface-elevated border border-line px-3 py-1.5 text-xs font-semibold text-ink shadow-ih-md opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+            Nova publicação
+          </span>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            aria-label="Nova publicação"
+            className="flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg motion-fast"
+          >
+            <Plus className="h-6 w-6" />
+          </button>
+        </div>
       )}
 
       <ItemFormModal

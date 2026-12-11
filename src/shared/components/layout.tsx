@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
 import { MoreHorizontal, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -13,16 +14,19 @@ export interface OverflowAction {
 interface PageHeaderProps {
   title: string;
   description?: string;
+  /** Ícone da seção exibido em um quadrado com leve gradiente na cor primária. */
+  icon?: LucideIcon;
   primaryAction?: React.ReactNode;
   secondaryActions?: React.ReactNode;
   overflowActions?: OverflowAction[];
   className?: string;
 }
 
-/** Cabeçalho padronizado para todas as telas: título, descrição curta, ação primária única e ações secundárias discretas. */
+/** Cabeçalho padronizado para todas as telas: ícone, título, descrição curta, ação primária única e ações secundárias discretas. */
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   description,
+  icon: Icon,
   primaryAction,
   secondaryActions,
   overflowActions,
@@ -51,9 +55,19 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
   return (
     <header className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}>
-      <div className="min-w-0">
-        <h1 className="text-[28px] leading-8 font-bold text-ink tracking-tight">{title}</h1>
-        {description && <p className="text-sm text-ink-secondary mt-1.5">{description}</p>}
+      <div className="flex items-center gap-3.5 min-w-0">
+        {Icon && (
+          <span
+            aria-hidden="true"
+            className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary-text border border-primary/20 shadow-ih-xs"
+          >
+            <Icon className="w-5 h-5" strokeWidth={2} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[28px] leading-8 font-bold text-ink tracking-tight">{title}</h1>
+          {description && <p className="text-sm text-ink-secondary mt-1">{description}</p>}
+        </div>
       </div>
 
       {(primaryAction || secondaryActions || (overflowActions && overflowActions.length > 0)) && (

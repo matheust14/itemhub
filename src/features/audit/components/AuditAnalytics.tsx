@@ -38,13 +38,22 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
     const ordered = [...logs].sort(
       (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
+    const dates = ordered.map((log) => new Date(log.createdAt)).filter((d) => !Number.isNaN(d.getTime()));
+    const spanDays =
+      dates.length > 1 ? (dates[dates.length - 1].getTime() - dates[0].getTime()) / 86_400_000 : 0;
+    // Períodos longos incluem o ano para evitar rótulos de data repetidos (ex.: "07/12" em anos distintos).
+    const withYear = spanDays > 120;
     for (const log of ordered) {
       const d = new Date(log.createdAt);
       if (Number.isNaN(d.getTime())) continue;
       const key = d.toISOString().slice(0, 10);
       const current = groups.get(key) || {
         key,
-        label: d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+        label: d.toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          ...(withYear ? { year: "2-digit" } : {}),
+        }),
         eventos: 0,
       };
       current.eventos += 1;
@@ -90,25 +99,41 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
       >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <defs>
+              <linearGradient id="audit-area-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={chartTheme.palette[0]} stopOpacity={0.28} />
+                <stop offset="100%" stopColor={chartTheme.palette[0]} stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
             <XAxis
               dataKey="label"
               axisLine={false}
               tickLine={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 10 }}
+              interval="equidistantPreserveStart"
+              minTickGap={28}
+            />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
               tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
             />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
             <Tooltip
               contentStyle={tooltipStyle}
+              labelFormatter={(label) => `Data: ${label}`}
               formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Eventos"]}
             />
             <Area
-              type="monotone"
+              type="linear"
               dataKey="eventos"
               stroke={chartTheme.palette[0]}
               strokeWidth={2}
-              fill={chartTheme.palette[0]}
-              fillOpacity={0.14}
+              fill="url(#audit-area-fill)"
+              dot={{ r: 3, fill: chartTheme.palette[0], strokeWidth: 0 }}
+              activeDot={{ r: 4 }}
+              isAnimationActive
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -131,7 +156,12 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
               tickLine={false}
               tick={{ fill: chartTheme.axisTick, fontSize: 10 }}
             />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+            />
             <Tooltip
               contentStyle={tooltipStyle}
               cursor={{ fill: chartTheme.cursorFill }}

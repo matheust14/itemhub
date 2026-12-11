@@ -4,6 +4,19 @@ import { Link } from "react-router-dom";
 
 import type { AuditLog } from "@/shared/types";
 
+function relativeTime(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const diffMin = Math.floor((Date.now() - then) / 60000);
+  if (diffMin < 1) return "agora mesmo";
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `há ${diffH} h`;
+  const diffD = Math.floor(diffH / 24);
+  if (diffD < 7) return `há ${diffD} d`;
+  return new Date(iso).toLocaleDateString("pt-BR");
+}
+
 const actionTones: Record<string, string> = {
   CREATE: "border-success/25 bg-success/10 text-success",
   UPDATE: "border-warning/25 bg-warning/10 text-warning",
@@ -54,8 +67,12 @@ export const AuditLogCard: React.FC<AuditLogCardProps> = ({
         </span>
         <h3 className="mt-2 text-xs font-semibold text-ink">{log.entity}</h3>
       </div>
-      <time className="shrink-0 text-right text-[11px] text-ink-muted tabular-nums">
-        {new Date(log.createdAt).toLocaleString("pt-BR")}
+      <time
+        className="shrink-0 text-right text-[11px] text-ink-muted tabular-nums"
+        title={new Date(log.createdAt).toLocaleString("pt-BR")}
+        dateTime={log.createdAt}
+      >
+        {relativeTime(log.createdAt)}
       </time>
     </div>
 

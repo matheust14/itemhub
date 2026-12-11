@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { getAuthErrorMessage, loginWithEmail, loginWithGoogle } from "@/services/auth.js";
 import { finishTotpSignIn, getTotpSignInResolver } from "@/services/mfa.js";
-import { Button, Input, useToast } from "@/shared/components";
+import { Button, Input, markWelcomePending, useToast } from "@/shared/components";
 
 import { AuthShell, GoogleMark } from "./AuthShared.js";
 
@@ -23,7 +23,7 @@ export const Login: React.FC = () => {
     setError("");
     try {
       await action();
-      showToast("Login confirmado. Verificando seu acesso...", "info");
+      markWelcomePending();
       navigate("/", { replace: true });
     } catch (authError) {
       const resolver = getTotpSignInResolver(authError);
@@ -52,7 +52,7 @@ export const Login: React.FC = () => {
     setError("");
     try {
       await finishTotpSignIn(mfaResolver, mfaCode);
-      showToast("Segundo fator confirmado. Verificando seu acesso...", "info");
+      markWelcomePending();
       navigate("/", { replace: true });
     } catch (authError) {
       const message = getAuthErrorMessage(authError);

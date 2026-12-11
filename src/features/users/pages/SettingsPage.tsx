@@ -1,4 +1,14 @@
-import { AppWindow, Database, Download, Monitor, Moon, Sun, Trash2, Upload } from "lucide-react";
+import {
+  AppWindow,
+  Database,
+  Download,
+  Monitor,
+  Moon,
+  Settings as SettingsIcon,
+  Sun,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import React, { useRef } from "react";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
@@ -94,6 +104,7 @@ export const Settings: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={SettingsIcon}
         title="Configurações"
         description="Preferências da interface, backup de dados e opções administrativas."
       />

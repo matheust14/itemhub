@@ -78,6 +78,7 @@ export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
                   <YAxis
                     axisLine={false}
                     tickLine={false}
+                    allowDecimals={false}
                     tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
                   />
                   <Tooltip contentStyle={tooltipContentStyle} />
@@ -120,7 +121,12 @@ export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
                   tick={{ fill: chartTheme.axisTick, fontSize: 10 }}
                   tickFormatter={(value: string) => chartLabel(value, 14)}
                 />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                  tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                />
                 <Tooltip contentStyle={tooltipContentStyle} />
                 <Legend />
                 <Bar

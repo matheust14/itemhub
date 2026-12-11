@@ -136,6 +136,7 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
               <XAxis
                 type="number"
+                allowDecimals={false}
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
@@ -176,7 +177,12 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 cursor={{ fill: chartTheme.cursorFill }}

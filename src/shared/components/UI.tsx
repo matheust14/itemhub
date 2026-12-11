@@ -7,4 +7,6 @@ export * from "./layout.js";
 export * from "./metadata.js";
 export * from "./modal.js";
 export * from "./navigation.js";
+export * from "./segmented.js";
 export * from "./toast.js";
+export * from "./WelcomeCard.js";

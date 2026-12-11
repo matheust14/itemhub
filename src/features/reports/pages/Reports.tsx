@@ -27,13 +27,14 @@ export const Reports: React.FC = () => {
   const device = useDevice();
   const { locations } = useTaxonomy();
   const { user } = useAuth();
-  const { isGeneratingPDF, isGeneratingCSV, handleGeneratePDF, handleExportCSV } = useReportExports({
-    searchTerm: debouncedSearch,
-    hasPageItems: items.length > 0,
-    locations,
-    generatedBy: user?.displayName || user?.email || "Usuário autenticado",
-    isCompact: device.isCompact,
-  });
+  const { isGeneratingPDF, isGeneratingCSV, handleGeneratePDF, handleExportCSV, confirmDialog } =
+    useReportExports({
+      searchTerm: debouncedSearch,
+      hasPageItems: items.length > 0,
+      locations,
+      generatedBy: user?.displayName || user?.email || "Usuário autenticado",
+      isCompact: device.isCompact,
+    });
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -76,6 +77,7 @@ export const Reports: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={FileText}
         title="Relatórios & Inventário"
         description="Gere relatórios executivos em PDF ou planilhas CSV com os dados consolidados."
         secondaryActions={
@@ -84,21 +86,21 @@ export const Reports: React.FC = () => {
               <RefreshCw className="w-3.5 h-3.5" />
               Atualizar
             </Button>
-            <Button variant="secondary" size="sm" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
-              <Printer className="w-3.5 h-3.5" />
-              Gerar PDF
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleExportCSV()}
+              isLoading={isGeneratingCSV}
+            >
+              <Download className="w-3.5 h-3.5" />
+              Exportar CSV
             </Button>
           </div>
         }
         primaryAction={
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void handleExportCSV()}
-            isLoading={isGeneratingCSV}
-          >
-            <Download className="w-3.5 h-3.5" />
-            Exportar CSV
+          <Button variant="primary" size="sm" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
+            <Printer className="w-3.5 h-3.5" />
+            Gerar PDF
           </Button>
         }
       />
@@ -225,6 +227,7 @@ export const Reports: React.FC = () => {
           </>
         )}
       </Card>
+      {confirmDialog}
     </div>
   );
 };

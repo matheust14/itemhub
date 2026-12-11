@@ -14,22 +14,31 @@ interface UseItemsManagementActionsOptions {
 
 export function useItemsManagementActions({ confirm, showToast }: UseItemsManagementActionsOptions) {
   const handleDuplicate = async (item: Item) => {
-    try {
-      await coreStore.createItem({
-        name: `${item.name} (Cópia)`,
-        code: generateDuplicateItemCode(item.code),
-        description: item.description,
-        categoryId: item.categoryId,
-        locationId: item.locationId,
-        quantity: item.quantity,
-        minQuantity: item.minQuantity,
-        unit: item.unit,
-        supplier: item.supplier,
-      });
-      showToast(`Publicação "${item.name}" duplicada!`, "success");
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Erro ao duplicar publicação.", "error");
-    }
+    await confirm({
+      title: "Duplicar publicação",
+      description: (
+        <>
+          Uma cópia de <strong className="text-ink">{item.name}</strong> será criada no inventário com um novo
+          código e a mesma quantidade atual.
+        </>
+      ),
+      confirmText: "Duplicar",
+      variant: "primary",
+      onConfirm: async () => {
+        await coreStore.createItem({
+          name: `${item.name} (Cópia)`,
+          code: generateDuplicateItemCode(item.code),
+          description: item.description,
+          categoryId: item.categoryId,
+          locationId: item.locationId,
+          quantity: item.quantity,
+          minQuantity: item.minQuantity,
+          unit: item.unit,
+          supplier: item.supplier,
+        });
+        showToast(`Publicação "${item.name}" duplicada!`, "success");
+      },
+    });
   };
 
   const requestDeleteItem = async (item: Item) => {

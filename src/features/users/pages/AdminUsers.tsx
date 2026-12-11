@@ -1,5 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Search } from "lucide-react";
+import { Search, Users } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -134,6 +134,7 @@ export const AdminUsers: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={Users}
         title="Usuários e permissões"
         description="Gerencie os papéis de acesso. Todas as alterações são registradas na auditoria."
       />
@@ -197,6 +198,7 @@ export const AdminUsers: React.FC = () => {
 
         <AdminUsersResults
           users={filteredUsers}
+          currentUid={currentUser?.uid}
           isMobile={isMobile}
           loading={loading}
           loadError={loadError}

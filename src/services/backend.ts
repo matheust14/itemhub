@@ -83,7 +83,13 @@ export async function backendRequest<T>(path: string, init: RequestInit = {}): P
   }
   const headers = await authenticatedHeaders(init);
   const origin = configuredOrigin || (import.meta.env.DEV ? "http://localhost:8080" : "");
-  return parseResponse(await fetch(`${origin}${path}`, { ...init, headers }));
+  let response: Response;
+  try {
+    response = await fetch(`${origin}${path}`, { ...init, headers });
+  } catch {
+    throw new Error("Não foi possível conectar ao serviço. Verifique sua conexão e tente novamente.");
+  }
+  return parseResponse(response);
 }
 
 export async function vercelRequest<T>(path: string, init: RequestInit = {}): Promise<T> {

@@ -293,6 +293,7 @@ export const CategoriesAndLocations: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={Layers}
         title="Organização"
         description={`${categories.length} ${categories.length === 1 ? "categoria" : "categorias"} e ${locations.length} ${locations.length === 1 ? "estante" : "estantes"} organizando as publicações.`}
         secondaryActions={

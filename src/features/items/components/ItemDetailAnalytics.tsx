@@ -84,7 +84,12 @@ export const ItemDetailAnalytics: React.FC<ItemDetailAnalyticsProps> = ({ moveme
               tickLine={false}
               tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
             />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+            />
             <Tooltip
               contentStyle={tooltipStyle}
               formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
@@ -118,7 +123,12 @@ export const ItemDetailAnalytics: React.FC<ItemDetailAnalyticsProps> = ({ moveme
               tickLine={false}
               tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
             />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+            />
             <Tooltip
               contentStyle={tooltipStyle}
               cursor={{ fill: chartTheme.cursorFill }}

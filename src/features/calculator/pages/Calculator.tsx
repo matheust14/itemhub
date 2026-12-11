@@ -1,6 +1,7 @@
+import { Calculator as CalculatorIcon } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { Card, PageHeader, useToast } from "@/shared/components";
+import { Card, PageHeader, useConfirm, useToast } from "@/shared/components";
 
 import { CalculatorHistoryPanel } from "../components/CalculatorHistoryPanel.js";
 import { CalculatorKeypad } from "../components/CalculatorKeypad.js";
@@ -25,6 +26,7 @@ export const Calculator: React.FC = () => {
   const [hasCalculated, setHasCalculated] = useState(false);
   const [history, setHistory] = useState<CalcHistory[]>([]);
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     return subscribeCalcHistory(setHistory, (error) => {
@@ -145,13 +147,23 @@ export const Calculator: React.FC = () => {
   };
 
   const handleClearHistory = async () => {
-    try {
-      await clearCalcHistory();
-      showToast("Histórico limpo.", "info");
-    } catch (error) {
-      console.error("Não foi possível limpar o histórico da calculadora:", error);
-      showToast("Não foi possível limpar o histórico.", "error");
-    }
+    const accepted = await confirm({
+      title: "Limpar histórico",
+      description: "Todos os cálculos salvos no histórico local serão apagados permanentemente.",
+      confirmText: "Limpar histórico",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await clearCalcHistory();
+          showToast("Histórico limpo.", "info");
+        } catch (error) {
+          console.error("Não foi possível limpar o histórico da calculadora:", error);
+          showToast("Não foi possível limpar o histórico.", "error");
+          throw error;
+        }
+      },
+    });
+    void accepted;
   };
 
   const tabs: { id: CalculatorTab; label: string }[] = [
@@ -163,10 +175,11 @@ export const Calculator: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={CalculatorIcon}
         title="Calculadora"
         description="Aritmética básica e fórmulas científicas com histórico local."
       />
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start max-w-5xl mx-auto">
         <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
           <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
             Motor Matemático
@@ -188,16 +201,18 @@ export const Calculator: React.FC = () => {
         </Card>
 
         <Card className="lg:col-span-3 space-y-5">
-          <CalculatorKeypad
-            activeTab={activeTab}
-            display={display}
-            equation={equation}
-            onAppend={appendChar}
-            onClear={handleClear}
-            onBackspace={handleBackspace}
-            onCalculate={calculateStandard}
-            onScientific={runScientific}
-          />
+          <div className="max-w-xl mx-auto">
+            <CalculatorKeypad
+              activeTab={activeTab}
+              display={display}
+              equation={equation}
+              onAppend={appendChar}
+              onClear={handleClear}
+              onBackspace={handleBackspace}
+              onCalculate={calculateStandard}
+              onScientific={runScientific}
+            />
+          </div>
           {activeTab === "HISTORICO" && (
             <CalculatorHistoryPanel
               history={history}
@@ -207,6 +222,7 @@ export const Calculator: React.FC = () => {
           )}
         </Card>
       </div>
+      {dialog}
     </div>
   );
 };

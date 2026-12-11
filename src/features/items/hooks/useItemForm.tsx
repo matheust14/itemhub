@@ -135,9 +135,7 @@ export function useItemForm({ categories, locations, items, confirm, showToast }
     return Object.keys(errors).length === 0;
   };
 
-  const handleSave = async () => {
-    if (!validateForm()) return;
-
+  const persistForm = async () => {
     setIsSaving(true);
     try {
       if (form.id) {
@@ -150,9 +148,32 @@ export function useItemForm({ categories, locations, items, confirm, showToast }
       setIsModalOpen(false);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Erro ao salvar publicação.", "error");
+      throw error;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!validateForm()) return;
+
+    if (!form.id) {
+      await persistForm().catch(() => {});
+      return;
+    }
+
+    await confirm({
+      title: "Salvar alterações",
+      description: (
+        <>
+          As alterações em <strong className="text-ink">{form.name || "esta publicação"}</strong> serão
+          aplicadas ao inventário.
+        </>
+      ),
+      confirmText: "Salvar alterações",
+      variant: "primary",
+      onConfirm: persistForm,
+    });
   };
 
   return {

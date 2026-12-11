@@ -243,7 +243,12 @@ export const ItemsAnalytics: React.FC<ItemsAnalyticsProps> = ({
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 cursor={{ fill: chartTheme.cursorFill }}

@@ -1,5 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { History, Layers, RefreshCw, Search } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Layers, Package, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
@@ -18,6 +18,43 @@ import type { StockMovement } from "@/shared/types";
 
 import { MovementsAnalytics } from "../components/MovementsAnalytics.js";
 import { subscribeStockMovementsPage } from "../services/items.js";
+
+const MOVEMENT_META: Record<
+  StockMovement["type"],
+  { label: string; icon: typeof ArrowDownLeft; badge: string; signed: (qty: number) => string }
+> = {
+  ENTRADA: {
+    label: "Entrada",
+    icon: ArrowDownLeft,
+    badge: "border-success/25 bg-success/10 text-success",
+    signed: (qty) => `+${qty.toLocaleString("pt-BR")}`,
+  },
+  SAIDA: {
+    label: "Saída",
+    icon: ArrowUpRight,
+    badge: "border-danger/25 bg-danger/10 text-danger",
+    signed: (qty) => `−${qty.toLocaleString("pt-BR")}`,
+  },
+  AJUSTE: {
+    label: "Ajuste",
+    icon: Package,
+    badge: "border-warning/25 bg-warning/10 text-warning",
+    signed: (qty) => qty.toLocaleString("pt-BR"),
+  },
+};
+
+function MovementBadge({ type }: { type: StockMovement["type"] }) {
+  const meta = MOVEMENT_META[type] ?? MOVEMENT_META.AJUSTE;
+  const Icon = meta.icon;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badge}`}
+    >
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {meta.label}
+    </span>
+  );
+}
 
 // 2. Histórico Completo de Movimentações com Filtro
 export const MovementsHistory: React.FC = () => {
@@ -81,6 +118,7 @@ export const MovementsHistory: React.FC = () => {
   return (
     <div className="space-y-6" {...pullHandlers}>
       <PageHeader
+        icon={History}
         title="Movimentações de exemplares"
         description="Histórico detalhado de entradas, saídas e reposições de publicações."
         secondaryActions={
@@ -180,22 +218,21 @@ export const MovementsHistory: React.FC = () => {
                           />
                         </div>
                       </div>
-                      <span
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                          movement.type === "ENTRADA"
-                            ? "border-success/25 bg-success/10 text-success"
-                            : movement.type === "SAIDA"
-                              ? "border-danger/25 bg-danger/10 text-danger"
-                              : "border-warning/25 bg-warning/10 text-warning"
-                        }`}
-                      >
-                        {movement.type}
-                      </span>
+                      <MovementBadge type={movement.type} />
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-line">
                       <span className="text-ink-secondary">{movement.reason}</span>
-                      <span className="font-mono font-bold text-ink text-sm tabular-nums">
-                        {movement.quantity.toLocaleString("pt-BR")}
+                      <span
+                        className={`font-mono font-bold text-sm tabular-nums ${
+                          movement.type === "ENTRADA"
+                            ? "text-success"
+                            : movement.type === "SAIDA"
+                              ? "text-danger"
+                              : "text-warning"
+                        }`}
+                      >
+                        {MOVEMENT_META[movement.type]?.signed(movement.quantity) ??
+                          movement.quantity.toLocaleString("pt-BR")}
                       </span>
                     </div>
                     <time
@@ -229,20 +266,18 @@ export const MovementsHistory: React.FC = () => {
                         </td>
                         <td className="px-4 py-3.5 font-semibold text-ink">{m.itemName || m.item?.name}</td>
                         <td className="px-4 py-3.5">
-                          <span
-                            className={`inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
-                              m.type === "ENTRADA"
-                                ? "bg-success/10 text-success border-success/20"
-                                : m.type === "SAIDA"
-                                  ? "bg-danger/10 text-danger border-danger/20"
-                                  : "bg-warning/10 text-warning border-warning/20"
-                            }`}
-                          >
-                            {m.type}
-                          </span>
+                          <MovementBadge type={m.type} />
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">
-                          {m.quantity.toLocaleString("pt-BR")}
+                        <td
+                          className={`px-4 py-3.5 text-right font-semibold tabular-nums ${
+                            m.type === "ENTRADA"
+                              ? "text-success"
+                              : m.type === "SAIDA"
+                                ? "text-danger"
+                                : "text-warning"
+                          }`}
+                        >
+                          {MOVEMENT_META[m.type]?.signed(m.quantity) ?? m.quantity.toLocaleString("pt-BR")}
                         </td>
                         <td className="px-4 py-3.5">
                           <UserByline userName={m.userName || m.user?.name} createdAt={m.createdAt} />

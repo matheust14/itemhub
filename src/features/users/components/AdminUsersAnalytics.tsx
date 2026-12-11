@@ -1,3 +1,4 @@
+import { Ban, ShieldCheck, UserCheck, Users } from "lucide-react";
 import React, { useMemo } from "react";
 import {
   Bar,
@@ -13,7 +14,7 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { AnimatedNumber, ChartCard } from "@/shared/components";
+import { ChartCard, KpiCard } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import type { AdminUser, AppRole, UserStatusFilter } from "../services/adminUsers.js";
@@ -80,40 +81,34 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Usuários na página
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.total} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Ativos
-          </span>
-          <span className="text-xl font-semibold text-success mt-1 block">
-            <AnimatedNumber value={kpis.active} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Bloqueados
-          </span>
-          <span
-            className={`text-xl font-semibold mt-1 block ${kpis.blocked > 0 ? "text-danger" : "text-ink"}`}
-          >
-            <AnimatedNumber value={kpis.blocked} />
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Gestão / Admins
-          </span>
-          <span className="text-xl font-semibold text-primary-text mt-1 block">
-            <AnimatedNumber value={kpis.elevated} />
-          </span>
-        </div>
+        <KpiCard
+          label="Usuários na página"
+          value={kpis.total}
+          icon={<Users className="w-4 h-4" />}
+          tone="primary"
+          loading={loading}
+        />
+        <KpiCard
+          label="Ativos"
+          value={kpis.active}
+          icon={<UserCheck className="w-4 h-4" />}
+          tone="success"
+          loading={loading}
+        />
+        <KpiCard
+          label="Bloqueados"
+          value={kpis.blocked}
+          icon={<Ban className="w-4 h-4" />}
+          tone={kpis.blocked > 0 ? "danger" : "neutral"}
+          loading={loading}
+        />
+        <KpiCard
+          label="Gestão / Admins"
+          value={kpis.elevated}
+          icon={<ShieldCheck className="w-4 h-4" />}
+          tone="primary"
+          loading={loading}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -134,7 +129,12 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
                 tickLine={false}
                 tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: chartTheme.axisTick, fontSize: 11 }} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={tooltipStyle}
                 cursor={{ fill: chartTheme.cursorFill }}
@@ -144,6 +144,7 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
                 dataKey="count"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={40}
+                label={{ position: "top", fontSize: 10, fill: chartTheme.axisTick }}
                 className="cursor-pointer"
                 onClick={(_, index) => {
                   const row = roleData[index];
@@ -172,7 +173,7 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
           delayIndex={1}
         >
           <div className="h-full flex flex-col justify-between">
-            <div className="h-32">
+            <div className="h-32 relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -200,28 +201,42 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
                   </Pie>
                   <Tooltip
                     contentStyle={tooltipStyle}
-                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Usuários"]}
+                    formatter={(value, name) => [
+                      `${Number(value).toLocaleString("pt-BR")} usuários`,
+                      String(name),
+                    ]}
                   />
                 </PieChart>
               </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-lg font-bold text-ink tabular-nums leading-none">
+                  {statusData.reduce((sum, entry) => sum + entry.value, 0)}
+                </span>
+                <span className="text-[10px] text-ink-muted mt-0.5">total</span>
+              </div>
             </div>
             <div className="flex justify-center gap-4 pt-2 border-t border-line">
-              {statusData.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  onClick={() => onToggleStatus(selectedStatus === entry.key ? "ALL" : entry.key)}
-                  className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-ink motion-fast"
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: entry.color }}
-                    aria-hidden="true"
-                  />
-                  <span>{entry.name}</span>
-                  <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
-                </button>
-              ))}
+              {statusData.map((entry) => {
+                const total = statusData.reduce((sum, item) => sum + item.value, 0) || 1;
+                const percent = Math.round((entry.value / total) * 100);
+                return (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    onClick={() => onToggleStatus(selectedStatus === entry.key ? "ALL" : entry.key)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-ink motion-fast"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: entry.color }}
+                      aria-hidden="true"
+                    />
+                    <span>{entry.name}</span>
+                    <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
+                    <span className="tabular-nums text-ink-muted">({percent}%)</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </ChartCard>

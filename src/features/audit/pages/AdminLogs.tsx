@@ -1,4 +1,4 @@
-import { Download, Filter, Printer, Search, Trash2 } from "lucide-react";
+import { Download, Filter, Printer, ScrollText, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
@@ -94,6 +94,7 @@ export const AdminLogs: React.FC = () => {
     isCompact: device.isCompact,
     showToast,
     onExported: refreshSummary,
+    confirm,
   });
 
   const searchFilteredLogs = useMemo(() => {
@@ -181,12 +182,18 @@ export const AdminLogs: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={ScrollText}
         title="Trilha de auditoria"
         description="Registro somente leitura das ações realizadas no ItemHub."
         secondaryActions={
           <div className="flex flex-wrap gap-2">
             {canClearAudit && (
-              <Button variant="danger" size="sm" onClick={handleClearLogs}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-danger border-danger/30 hover:bg-danger/10 hover:text-danger"
+                onClick={handleClearLogs}
+              >
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar logs
               </Button>
