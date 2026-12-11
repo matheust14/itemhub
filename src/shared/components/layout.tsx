@@ -179,11 +179,16 @@ interface DrawerProps {
 export const Drawer: React.FC<DrawerProps> = ({ isOpen, onClose, title, description, children, footer }) => {
   useEffect(() => {
     if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   return (
@@ -216,13 +221,17 @@ export const Drawer: React.FC<DrawerProps> = ({ isOpen, onClose, title, descript
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar painel"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-[10px] text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted motion-fast hover:bg-surface-muted hover:text-ink"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">{children}</div>
-            {footer && <div className="px-5 py-4 border-t border-line bg-surface-muted/40">{footer}</div>}
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">{children}</div>
+            {footer && (
+              <div className="border-t border-line bg-surface-muted/40 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                {footer}
+              </div>
+            )}
           </motion.aside>
         </motion.div>
       )}

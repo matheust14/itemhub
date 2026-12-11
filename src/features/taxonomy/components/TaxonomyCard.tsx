@@ -92,7 +92,7 @@ export function TaxonomyCard({
     >
       <span className={`block h-1 w-full ${config.accentSolid}`} aria-hidden="true" />
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <IconBadge icon={Icon} tone={kind === "category" ? "primary" : "accent"} size="sm" />
           <span
@@ -185,14 +185,16 @@ export function TaxonomyCard({
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">
           {isEditing ? (
-            <span />
+            <span className="min-w-0" />
           ) : (
-            <Attribution
-              createdByName={record.createdByName}
-              createdAt={record.createdAt}
-              updatedByName={record.updatedByName}
-              updatedAt={record.updatedAt}
-            />
+            <div className="min-w-0 flex-1">
+              <Attribution
+                createdByName={record.createdByName}
+                createdAt={record.createdAt}
+                updatedByName={record.updatedByName}
+                updatedAt={record.updatedAt}
+              />
+            </div>
           )}
 
           {!isEditing && (

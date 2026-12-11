@@ -89,8 +89,8 @@ function Panel({ title, description, children, onOpenDetail, detailKey }: PanelP
 function CardActionCta() {
   return (
     <span className="dashboard-card-cta" aria-hidden="true">
+      <span className="dashboard-card-cta-label">Ver detalhes</span>
       <ArrowUpRight size={13} />
-      Ver detalhes
     </span>
   );
 }
@@ -124,7 +124,10 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("items", "DISPONIVEL")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("items", "DISPONIVEL"))}
       >
-        <h3 className="dashboard-card-title">Estoque em ordem</h3>
+        <div className="dashboard-card-head">
+          <h3 className="dashboard-card-title">Estoque em ordem</h3>
+          <CardActionCta />
+        </div>
         <p className="dashboard-card-value">{Math.round(okPercent)}%</p>
         <p className="dashboard-card-sub">
           {formatNumber(metrics.disponivel)} de {formatNumber(activeTotal)} títulos com exemplares suficientes
@@ -148,7 +151,6 @@ export function DashboardSummaryCards({
             Zerado
           </span>
         </div>
-        <CardActionCta />
       </article>
 
       <article
@@ -160,14 +162,16 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("restock")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("restock"))}
       >
-        <h3 className="dashboard-card-title">Precisam de reposição</h3>
+        <div className="dashboard-card-head">
+          <h3 className="dashboard-card-title">Precisam de reposição</h3>
+          <CardActionCta />
+        </div>
         <p className="dashboard-card-value">{formatNumber(restockCount)}</p>
         <p className="dashboard-card-sub">títulos para comprar ou repor</p>
         <div className="dashboard-card-sub dashboard-card-sub-stack">
           <p>{formatNumber(metrics.estoqueBaixo)} com poucos exemplares, abaixo do mínimo definido</p>
           <p>{formatNumber(metrics.indisponivel)} sem nenhum exemplar</p>
         </div>
-        <CardActionCta />
       </article>
 
       <article
@@ -179,7 +183,10 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("movements")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("movements"))}
       >
-        <h3 className="dashboard-card-title">Movimentações</h3>
+        <div className="dashboard-card-head">
+          <h3 className="dashboard-card-title">Movimentações</h3>
+          <CardActionCta />
+        </div>
         <p className="dashboard-card-value dashboard-card-value-white">
           {formatNumber(movementSummary.currentQuantity)}
         </p>
@@ -206,7 +213,6 @@ export function DashboardSummaryCards({
         <p className="dashboard-card-foot">
           Estoque total: <strong>{formatNumber(metrics.totalStockQuantity)}</strong> exemplares
         </p>
-        <CardActionCta />
       </article>
     </>
   );

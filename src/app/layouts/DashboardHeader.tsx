@@ -48,12 +48,12 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onOpenSearch,
 }) => (
   <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
-    <div className="flex items-center gap-3 min-w-0">
+    <div className="flex flex-1 items-center gap-2 min-w-0 sm:gap-3">
       {isCompact && (
         <button
           type="button"
           onClick={onOpenMenu}
-          className="w-10 h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink motion-fast shrink-0"
+          className="w-9 h-9 sm:w-10 sm:h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink motion-fast shrink-0"
           aria-label="Abrir menu"
         >
           <Menu className="w-4 h-4" strokeWidth={2.5} />
@@ -78,11 +78,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       </div>
     </div>
 
-    <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+    <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
       <button
         type="button"
         onClick={onOpenSearch}
-        className="h-9 px-2.5 sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
+        className="h-9 w-9 sm:w-auto sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
         aria-label="Buscar itens"
         title="Buscar"
       >

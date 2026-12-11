@@ -23,7 +23,7 @@ interface MobileBottomNavigationProps {
 export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ activePath, onOpenMore }) => (
   <nav
     aria-label="Navegação principal"
-    className="shrink-0 border-t border-line bg-surface/95 backdrop-blur-md grid grid-cols-5"
+    className="ih-keyboard-hide shrink-0 border-t border-line bg-surface/95 backdrop-blur-md grid grid-cols-5"
     style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
   >
     {mobileTabs.map((tab) => {

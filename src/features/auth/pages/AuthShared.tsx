@@ -8,7 +8,7 @@ export const AuthShell: React.FC<{ title: string; subtitle: string; children: Re
   subtitle,
   children,
 }) => (
-  <div className="auth-screen min-h-screen flex flex-col items-center justify-center bg-canvas px-4 py-10 relative">
+  <div className="auth-screen min-h-dvh flex flex-col items-center justify-center bg-canvas px-4 py-10 relative">
     <div className="fixed top-4 right-4 z-20">
       <ThemeToggle compact />
     </div>

@@ -1,7 +1,16 @@
 import { ArrowRight, Calculator, History, Layers, TrendingDown, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Button, Card, EmptyState, IconBadge, Input, Modal, UserByline } from "@/shared/components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconBadge,
+  Input,
+  Modal,
+  NumberStepper,
+  UserByline,
+} from "@/shared/components";
 import type { StockMovement } from "@/shared/types";
 
 export function ItemStockActions({
@@ -170,6 +179,9 @@ export function ItemStockMovementModal({
   onQuantityChange: (quantity: number) => void;
   onReasonChange: (reason: string) => void;
 }) {
+  const movementTone = type === "ENTRADA" ? "success" : type === "SAIDA" ? "danger" : "warning";
+  const movementIcon = type === "ENTRADA" ? TrendingUp : type === "SAIDA" ? TrendingDown : Layers;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -181,6 +193,9 @@ export function ItemStockMovementModal({
             ? "Registrar saída (−)"
             : "Ajustar quantidade"
       }
+      description={`Estoque atual: ${currentQty.toLocaleString("pt-BR")} un`}
+      icon={movementIcon}
+      tone={movementTone}
       onConfirm={onConfirm}
       confirmText={
         type === "ENTRADA"
@@ -229,16 +244,12 @@ export function ItemStockMovementModal({
           </button>
         </div>
 
-        <Input
+        <NumberStepper
           label={type === "AJUSTE" ? "Quantidade após o ajuste" : "Quantidade de exemplares"}
-          type="number"
           min={type === "AJUSTE" ? 0 : 1}
-          value={quantity}
           max={1_000_000_000}
-          onChange={(event) => {
-            const value = Number.parseInt(event.target.value, 10);
-            onQuantityChange(Math.max(type === "AJUSTE" ? 0 : 1, Number.isNaN(value) ? 0 : value));
-          }}
+          value={quantity}
+          onChange={(next) => onQuantityChange(Math.max(type === "AJUSTE" ? 0 : 1, next))}
         />
 
         <div className="p-3.5 bg-surface-muted/60 rounded-xl border border-line flex items-center justify-between text-xs">

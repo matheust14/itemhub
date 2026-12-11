@@ -71,7 +71,7 @@ function TaxonomySegmentedControl({
     <div
       role="tablist"
       aria-label="Tipo de organização"
-      className="sticky top-3 z-20 inline-flex w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-canvas/85 p-1.5 shadow-ih-sm backdrop-blur-md sm:w-auto"
+      className="flex w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-ih-sm sm:sticky sm:top-3 sm:z-20 sm:w-auto"
     >
       {tabs.map(({ id, label, icon: TabIcon }) => {
         const active = tab === id;
@@ -83,7 +83,7 @@ function TaxonomySegmentedControl({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(id)}
-            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 motion-fast sm:flex-none ${
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors duration-150 motion-fast sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
               active
                 ? kindConfig
                   ? `${kindConfig.accentBg} ${kindConfig.accentText} border ${kindConfig.accentBorder}`
@@ -92,9 +92,9 @@ function TaxonomySegmentedControl({
             }`}
           >
             <TabIcon className="h-4 w-4" aria-hidden="true" />
-            <span>{label}</span>
+            <span className="max-w-24 truncate sm:max-w-none">{label}</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+              className={`hidden rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums sm:inline-block ${
                 active ? "bg-surface/60" : "bg-surface-muted text-ink-muted"
               }`}
             >
@@ -291,7 +291,7 @@ export const CategoriesAndLocations: React.FC = () => {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-6">
       <PageHeader
         icon={Layers}
         title="Organização"

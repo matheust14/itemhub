@@ -314,7 +314,7 @@ export const Items: React.FC = () => {
 
       {canEditItems && (
         <div
-          className={`group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 transition-all duration-200 motion-reduce:transition-none md:hidden ${
+          className={`ih-keyboard-hide group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 transition-all duration-200 motion-reduce:transition-none md:hidden ${
             fabHidden ? "translate-y-20 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
           }`}
         >

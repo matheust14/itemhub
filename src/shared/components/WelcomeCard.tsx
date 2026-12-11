@@ -76,6 +76,8 @@ export const WelcomeCard: React.FC<WelcomeCardProps> = ({ open, name, onClose })
   useEffect(() => {
     if (!open) return;
     previouslyFocused.current = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     startedAt.current = performance.now();
     elapsedBeforePause.current = 0;
     pausedRef.current = false;
@@ -92,6 +94,7 @@ export const WelcomeCard: React.FC<WelcomeCardProps> = ({ open, name, onClose })
     return () => {
       cancelAnimationFrame(rafId.current);
       document.removeEventListener("keydown", handleKeyDown, true);
+      document.body.style.overflow = previousOverflow;
       previouslyFocused.current?.focus?.();
       previouslyFocused.current = null;
     };

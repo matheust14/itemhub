@@ -172,7 +172,7 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
           {!canView ? (
             <div
               role="alert"

@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <main
         role="alert"
         aria-live="assertive"
-        className="min-h-screen bg-canvas px-4 py-10 flex items-center justify-center"
+        className="min-h-dvh bg-canvas px-4 py-10 flex items-center justify-center"
       >
         <section className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 text-center shadow-ih-md">
           <h1 className="font-display text-xl font-bold text-ink">
