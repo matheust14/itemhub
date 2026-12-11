@@ -28,6 +28,7 @@ import type {
   StockMovement,
 } from "@/shared/types";
 
+import { generateNewItemCode } from "@/features/items/utils/itemsPageSettings.js";
 import { parseAuditLog } from "./audit.js";
 import { backendRequest, jsonBody } from "./backend.js";
 import { getUserClaims } from "./claims.js";
@@ -556,15 +557,16 @@ class ItemHubStore {
         try {
           await this.createItem({
             name: item.name,
-            code: item.code,
+            code:
+              typeof item.code === "string" && item.code.trim() ? item.code : generateNewItemCode(),
             description: item.description,
             categoryId: categoryIds.get(String(item.categoryId)) ?? item.categoryId,
             categoryName: item.category?.name,
             locationId: locationIds.get(String(item.locationId)) ?? item.locationId,
             locationName: item.location?.name,
-            quantity: item.quantity,
-            minQuantity: item.minQuantity,
-            unit: item.unit,
+            quantity: Number.isSafeInteger(item.quantity) ? item.quantity : 0,
+            minQuantity: Number.isSafeInteger(item.minQuantity) ? item.minQuantity : 0,
+            unit: typeof item.unit === "string" && item.unit.trim() ? item.unit : "exemplares",
             supplier: item.supplier,
           });
         } catch (error) {

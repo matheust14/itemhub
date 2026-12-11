@@ -3,20 +3,6 @@ import { getToken } from "firebase/app-check";
 import { appCheck, auth } from "@/core/firebase";
 
 const configuredOrigin = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
-const JAVA_API_ONLY = [
-  /^\/api\/auth\/me$/,
-  /^\/api\/(request-access|approve-access|reject-access|set-role|set-blocked|remove-user|clear-audit-logs)$/,
-  /^\/api\/items(?:\/|$)/,
-  /^\/api\/categories(?:\/|$)/,
-  /^\/api\/locations(?:\/|$)/,
-  /^\/api\/dashboard(?:\?|$)/,
-  /^\/api\/ai\/stock-analysis(?:\?|$)/,
-  /^\/api\/reports(?:\/|$)/,
-  /^\/api\/login-event$/,
-  /^\/api\/admin(?:\/|$)/,
-  /^\/api\/audit\/export$/,
-  /^\/api\/users(?:\/|$)/,
-];
 
 async function authenticatedHeaders(init: RequestInit): Promise<Headers> {
   const user = auth.currentUser;
@@ -77,12 +63,11 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 export async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const javaOnly = JAVA_API_ONLY.some((pattern) => pattern.test(path));
-  if (!configuredOrigin && javaOnly && !import.meta.env.DEV) {
-    throw new Error("O serviço de segurança ainda não foi configurado. Tente novamente mais tarde.");
-  }
   const headers = await authenticatedHeaders(init);
-  const origin = configuredOrigin || (import.meta.env.DEV ? "http://localhost:8080" : "");
+  // Em produção, /api/* é atendido por funções Vercel que fazem proxy same-origin
+  // para o backend Java (api/[...path].js). Isso evita CORS e a inclusão do domínio
+  // do Cloud Run no connect-src do CSP. Em dev, fala direto com o Spring Boot.
+  const origin = import.meta.env.DEV ? configuredOrigin || "http://localhost:8080" : "";
   let response: Response;
   try {
     response = await fetch(`${origin}${path}`, { ...init, headers });
