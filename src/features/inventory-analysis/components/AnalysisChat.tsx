@@ -81,6 +81,7 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
 
   const isEmpty = messages.length === 0;
   const name = displayName(firstName);
@@ -115,7 +116,7 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
   }, [messages.length, generating, reveal?.text.length]);
 
   useEffect(() => {
@@ -142,17 +143,22 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    setShowScrollBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = distanceFromBottom < 120;
+    setShowScrollBottom(distanceFromBottom > 200);
   }, []);
 
   const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (!el) return;
+    stickToBottomRef.current = true;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, []);
 
   const submit = useCallback(() => {
     const text = draft.trim();
     if (!text || generating) return;
+    stickToBottomRef.current = true;
     setDraft("");
     onSend(text);
     window.requestAnimationFrame(() => textareaRef.current?.focus());
@@ -340,7 +346,9 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
         <main className="ai-chat-main">
           {isEmpty ? (
             <div className="ai-chat-hero">
-              <img src="/icon.svg" alt="ItemHub" className="ai-chat-hero-logo" />
+              <div className="ai-chat-hero-logo-wrap">
+                <img src="/icon.svg" alt="ItemHub" className="ai-chat-hero-logo" />
+              </div>
               <h1 className="ai-chat-hero-title">
                 {name ? (
                   <>
@@ -452,7 +460,6 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
 
         <footer className="ai-chat-footer">
           {!isEmpty && renderComposer()}
-          <p className="ai-chat-model">{AI_CHAT_MODEL_LABEL}</p>
           <p className="ai-chat-disclaimer">A IA pode cometer erros. Verifique informações importantes.</p>
         </footer>
       </div>

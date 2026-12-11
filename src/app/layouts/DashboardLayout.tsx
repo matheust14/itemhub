@@ -29,6 +29,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     }
   });
   const [isBellOpen, setIsBellOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
 
@@ -77,6 +78,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       setIsBellOpen(false);
       return;
     }
+    if (isUserMenuOpen) {
+      setIsUserMenuOpen(false);
+      return;
+    }
 
     const hasOpenModal = document.querySelector(".fixed.inset-0.z-50") !== null;
     if (hasOpenModal) {
@@ -89,7 +94,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     } else {
       navigate("/");
     }
-  }, [isMobileMenuOpen, isBellOpen, navigate]);
+  }, [isMobileMenuOpen, isBellOpen, isUserMenuOpen, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -102,6 +107,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       if (event.key !== "Escape") return;
       setIsMobileMenuOpen(false);
       setIsBellOpen(false);
+      setIsUserMenuOpen(false);
       setIsGlobalSearchOpen(false);
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -212,10 +218,22 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           sectionTitle={sectionTitle}
           pageTitle={pageTitle}
           userName={userName}
+          userEmail={user?.email ?? undefined}
+          userPhotoUrl={user?.photoURL ?? undefined}
+          accountCreatedAt={user?.metadata?.creationTime}
           userRole={userRole}
           isAdmin={isAdmin}
           isBellOpen={isBellOpen}
-          onBellOpenChange={setIsBellOpen}
+          onBellOpenChange={(open) => {
+            setIsBellOpen(open);
+            if (open) setIsUserMenuOpen(false);
+          }}
+          isUserMenuOpen={isUserMenuOpen}
+          onUserMenuOpenChange={(open) => {
+            setIsUserMenuOpen(open);
+            if (open) setIsBellOpen(false);
+          }}
+          onLogout={handleLogout}
           onOpenMenu={() => setIsMobileMenuOpen(true)}
           onBack={handleSmartBack}
           onOpenSearch={() => setIsGlobalSearchOpen(true)}

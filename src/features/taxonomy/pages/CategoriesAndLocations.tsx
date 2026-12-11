@@ -1,24 +1,116 @@
-import { Check, Edit2, MapPin, Plus, Tag, Trash2, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Layers, Search } from "lucide-react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
-import {
-  Attribution,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  PageHeader,
-  Skeleton,
-  useConfirm,
-  useToast,
-} from "@/shared/components";
+import { listItems } from "@/features/items";
+import { Button, Input, PageHeader, Select, useConfirm, useToast } from "@/shared/components";
+import type { Category, Item, Location } from "@/shared/types";
 
 import { TaxonomyAnalytics } from "../components/TaxonomyAnalytics.js";
+import type { TaxonomyRecordStats } from "../components/TaxonomyCard.js";
+import { TAXONOMY_KIND_ORDER, TAXONOMY_KINDS, type TaxonomyKindId } from "../components/taxonomyConfig.js";
+import { TaxonomySection, type TaxonomySectionActions } from "../components/TaxonomySection.js";
 import { useTaxonomyActions } from "../hooks/useTaxonomyActions.js";
 
-// 1. Categorias & Localizações Integradas
+type TabId = "all" | TaxonomyKindId;
+type SortId = "name" | "titles" | "exemplares" | "recent";
+
+const SORT_OPTIONS: Array<{ id: SortId; label: string }> = [
+  { id: "name", label: "Nome (A–Z)" },
+  { id: "titles", label: "Mais títulos" },
+  { id: "exemplares", label: "Mais exemplares" },
+  { id: "recent", label: "Mais recentes" },
+];
+
+function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+interface KindStats {
+  titles: number;
+  exemplares: number;
+  related: Map<string, number>;
+}
+
+function buildRelated(stats: KindStats): TaxonomyRecordStats {
+  const related = [...stats.related.entries()]
+    .sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
+    .slice(0, 3)
+    .map(([name]) => name);
+  return {
+    titles: stats.titles,
+    exemplares: stats.exemplares,
+    related,
+    relatedTotal: stats.related.size,
+  };
+}
+
+function TaxonomySegmentedControl({
+  tab,
+  counts,
+  onChange,
+}: {
+  tab: TabId;
+  counts: Record<TabId, number>;
+  onChange: (tab: TabId) => void;
+}) {
+  const tabs: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
+    { id: "all", label: "Todos", icon: Layers },
+    { id: "category", label: TAXONOMY_KINDS.category.label, icon: TAXONOMY_KINDS.category.icon },
+    { id: "location", label: TAXONOMY_KINDS.location.label, icon: TAXONOMY_KINDS.location.icon },
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Tipo de organização"
+      className="sticky top-3 z-20 inline-flex w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-canvas/85 p-1.5 shadow-ih-sm backdrop-blur-md sm:w-auto"
+    >
+      {tabs.map(({ id, label, icon: TabIcon }) => {
+        const active = tab === id;
+        const kindConfig = id === "all" ? null : TAXONOMY_KINDS[id];
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(id)}
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 motion-fast sm:flex-none ${
+              active
+                ? kindConfig
+                  ? `${kindConfig.accentBg} ${kindConfig.accentText} border ${kindConfig.accentBorder}`
+                  : "border border-primary/40 bg-primary-soft text-primary-text"
+                : "border border-transparent text-ink-secondary hover:bg-surface-muted hover:text-ink"
+            }`}
+          >
+            <TabIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{label}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                active ? "bg-surface/60" : "bg-surface-muted text-ink-muted"
+              }`}
+            >
+              {counts[id]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// 1. Organização Unificada: Categorias & Estantes
 export const CategoriesAndLocations: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { categories, locations, loading, error, retry } = useTaxonomy();
   const { showToast } = useToast();
   const { confirm, dialog } = useConfirm();
@@ -42,14 +134,192 @@ export const CategoriesAndLocations: React.FC = () => {
     requestDeleteTaxonomy,
   } = useTaxonomyActions({ categories, locations, confirm, showToast });
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Categorias & Estantes"
-        description="Organização temática e mapeamento físico das publicações no Salão do Reino."
-      />
+  const tabParam = searchParams.get("tab");
+  const tab: TabId = tabParam === "category" || tabParam === "location" ? tabParam : "all";
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<SortId>("name");
+  const [addingKind, setAddingKind] = useState<TaxonomyKindId | null>(null);
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [itemsLoading, setItemsLoading] = useState(true);
 
-      <TaxonomyAnalytics categories={categories} locations={locations} taxonomyLoading={loading} />
+  useEffect(() => {
+    let active = true;
+    setItemsLoading(true);
+    void listItems()
+      .then((loaded) => {
+        if (active) setItems(loaded);
+      })
+      .catch((loadError: unknown) => {
+        console.warn("Não foi possível carregar os itens para a organização:", loadError);
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setItemsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categories.length, locations.length]);
+
+  const stats = useMemo(() => {
+    const catStats = new Map<string, KindStats>();
+    const locStats = new Map<string, KindStats>();
+    for (const category of categories) {
+      catStats.set(category.id, { titles: 0, exemplares: 0, related: new Map() });
+    }
+    for (const location of locations) {
+      locStats.set(location.id, { titles: 0, exemplares: 0, related: new Map() });
+    }
+    const categoryNameById = new Map(categories.map((category) => [category.id, category.name]));
+    const locationNameById = new Map(locations.map((location) => [location.id, location.name]));
+
+    for (const item of items ?? []) {
+      const cat = catStats.get(item.categoryId);
+      if (cat) {
+        cat.titles += 1;
+        cat.exemplares += item.quantity || 0;
+        const relatedName = locationNameById.get(item.locationId);
+        if (relatedName) cat.related.set(relatedName, (cat.related.get(relatedName) || 0) + 1);
+      }
+      const loc = locStats.get(item.locationId);
+      if (loc) {
+        loc.titles += 1;
+        loc.exemplares += item.quantity || 0;
+        const relatedName = categoryNameById.get(item.categoryId);
+        if (relatedName) loc.related.set(relatedName, (loc.related.get(relatedName) || 0) + 1);
+      }
+    }
+
+    const catResult = new Map<string, TaxonomyRecordStats>();
+    const locResult = new Map<string, TaxonomyRecordStats>();
+    for (const [id, value] of catStats) catResult.set(id, buildRelated(value));
+    for (const [id, value] of locStats) locResult.set(id, buildRelated(value));
+    return { category: catResult, location: locResult };
+  }, [items, categories, locations]);
+
+  const normalizedSearch = normalizeText(search.trim());
+  const filterAndSort = useMemo(() => {
+    const process = <T extends Category | Location>(
+      records: T[],
+      kindStats: Map<string, TaxonomyRecordStats>
+    ) => {
+      const filtered = normalizedSearch
+        ? records.filter((record) => normalizeText(record.name).includes(normalizedSearch))
+        : records;
+      const sorted = [...filtered].sort((first, second) => {
+        if (sortBy === "titles") {
+          return (kindStats.get(second.id)?.titles ?? 0) - (kindStats.get(first.id)?.titles ?? 0);
+        }
+        if (sortBy === "exemplares") {
+          return (kindStats.get(second.id)?.exemplares ?? 0) - (kindStats.get(first.id)?.exemplares ?? 0);
+        }
+        if (sortBy === "recent") {
+          return (second.createdAt ?? "").localeCompare(first.createdAt ?? "");
+        }
+        return first.name.localeCompare(second.name, "pt-BR");
+      });
+      return sorted;
+    };
+    return {
+      category: process(categories, stats.category),
+      location: process(locations, stats.location),
+    };
+  }, [categories, locations, normalizedSearch, sortBy, stats]);
+
+  const handleViewItems = (kind: TaxonomyKindId, id: string) => {
+    navigate(`/items?${TAXONOMY_KINDS[kind].itemsParam}=${encodeURIComponent(id)}`);
+  };
+
+  const handleTabChange = (next: TabId) => {
+    setSearchParams(next === "all" ? {} : { tab: next }, { replace: true });
+  };
+
+  const anySaving = savingAction !== null;
+  const statsLoading = loading || itemsLoading;
+
+  const sectionActions: Record<TaxonomyKindId, TaxonomySectionActions> = {
+    category: {
+      isAdding: addingKind === "category",
+      newValue: newCat,
+      onNewValueChange: setNewCat,
+      onStartAdd: () => setAddingKind("category"),
+      onCancelAdd: () => setAddingKind(null),
+      onSubmitAdd: handleAddCat,
+      saving: anySaving,
+      editing: editingCat,
+      onEditingNameChange: (value) => editingCat && setEditingCat({ ...editingCat, name: value }),
+      onStartEdit: (record) => setEditingCat({ id: record.id, name: record.name }),
+      onSaveEdit: (id, name) => void handleEditCat(id, name),
+      onCancelEdit: cancelEditCat,
+      onDelete: (id, name) => void requestDeleteTaxonomy("CAT", id, name),
+    },
+    location: {
+      isAdding: addingKind === "location",
+      newValue: newLoc,
+      onNewValueChange: setNewLoc,
+      onStartAdd: () => setAddingKind("location"),
+      onCancelAdd: () => setAddingKind(null),
+      onSubmitAdd: handleAddLoc,
+      saving: anySaving,
+      editing: editingLoc,
+      onEditingNameChange: (value) => editingLoc && setEditingLoc({ ...editingLoc, name: value }),
+      onStartEdit: (record) => setEditingLoc({ id: record.id, name: record.name }),
+      onSaveEdit: (id, name) => void handleEditLoc(id, name),
+      onCancelEdit: cancelEditLoc,
+      onDelete: (id, name) => void requestDeleteTaxonomy("LOC", id, name),
+    },
+  };
+
+  const counts: Record<TabId, number> = {
+    all: categories.length + locations.length,
+    category: categories.length,
+    location: locations.length,
+  };
+
+  const renderSection = (kind: TaxonomyKindId): ReactNode => (
+    <TaxonomySection
+      kind={kind}
+      records={filterAndSort[kind]}
+      totalCount={kind === "category" ? categories.length : locations.length}
+      searchTerm={search.trim()}
+      stats={stats[kind]}
+      statsLoading={statsLoading}
+      canManage={canManageTaxonomy}
+      actions={sectionActions[kind]}
+      onViewItems={handleViewItems}
+    />
+  );
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Organização"
+        description={`${categories.length} ${categories.length === 1 ? "categoria" : "categorias"} e ${locations.length} ${locations.length === 1 ? "estante" : "estantes"} organizando as publicações.`}
+        secondaryActions={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome..."
+              aria-label="Buscar categoria ou estante"
+              icon={<Search className="h-4 w-4" aria-hidden="true" />}
+              className="w-full min-w-44 sm:w-56"
+            />
+            <Select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortId)}
+              aria-label="Ordenar por"
+              className="w-full sm:w-44"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        }
+      />
 
       {error && (
         <div
@@ -63,239 +333,29 @@ export const CategoriesAndLocations: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="space-y-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
-              <Tag className="w-4 h-4 text-primary-text" />
-              Categorias de publicações
-            </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Classificação e organização das literaturas teocráticas.
-            </p>
-          </div>
+      <TaxonomyAnalytics
+        categories={categories}
+        locations={locations}
+        items={items ?? []}
+        itemsLoading={itemsLoading}
+        taxonomyLoading={loading}
+      />
 
-          {canManageTaxonomy && (
-            <form onSubmit={handleAddCat} className="flex gap-2">
-              <Input
-                placeholder="Nova categoria..."
-                aria-label="Nova categoria"
-                value={newCat}
-                onChange={(e) => setNewCat(e.target.value)}
-                disabled={savingAction !== null}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                className="shrink-0 px-3.5"
-                isLoading={savingAction === "category"}
-                disabled={savingAction !== null && savingAction !== "category"}
-                aria-label="Adicionar categoria"
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
-            </form>
-          )}
+      <TaxonomySegmentedControl tab={tab} counts={counts} onChange={handleTabChange} />
 
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {loading && categories.length === 0 ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full rounded-xl" />
-                <Skeleton className="h-14 w-full rounded-xl" />
-              </div>
-            ) : categories.length === 0 ? (
-              <EmptyState icon={<Tag className="w-5 h-5" />} title="Nenhuma categoria cadastrada" />
-            ) : (
-              categories.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-3 bg-surface-muted/50 rounded-xl border border-line text-xs flex justify-between items-center text-ink hover:bg-surface-muted motion-fast"
-                >
-                  {editingCat?.id === c.id ? (
-                    <div className="flex items-center gap-2 w-full">
-                      <input
-                        className="bg-surface border border-line-strong rounded-lg px-2.5 py-1.5 flex-1 text-ink text-xs focus:outline-none focus:border-primary"
-                        value={editingCat.name}
-                        onChange={(e) => setEditingCat({ ...editingCat, name: e.target.value })}
-                        disabled={savingAction !== null}
-                      />
-                      <button
-                        type="button"
-                        disabled={savingAction !== null}
-                        onClick={() => void handleEditCat(c.id, editingCat.name)}
-                        aria-label="Salvar categoria"
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-success hover:bg-success/10 disabled:opacity-50"
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={savingAction !== null}
-                        onClick={() => void cancelEditCat()}
-                        aria-label="Cancelar edição"
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1 pr-2">
-                        <span className="font-semibold text-sm text-ink block mb-1">{c.name}</span>
-                        <Attribution
-                          createdByName={c.createdByName}
-                          createdAt={c.createdAt}
-                          updatedByName={c.updatedByName}
-                          updatedAt={c.updatedAt}
-                        />
-                      </div>
-                      {canManageTaxonomy && (
-                        <div className="flex gap-1 shrink-0">
-                          <button
-                            type="button"
-                            disabled={savingAction !== null}
-                            onClick={() => setEditingCat({ id: c.id, name: c.name })}
-                            aria-label={`Editar ${c.name}`}
-                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-primary-text hover:bg-surface motion-fast disabled:opacity-50"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={savingAction !== null}
-                            onClick={() => void requestDeleteTaxonomy("CAT", c.id, c.name)}
-                            aria-label={`Excluir ${c.name}`}
-                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-danger hover:bg-danger/10 motion-fast disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
+      {tab === "all" ? (
+        <div className="space-y-8">
+          {TAXONOMY_KIND_ORDER.map((kind) => (
+            <div key={kind} className="space-y-3">
+              {renderSection(kind)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        renderSection(tab)
+      )}
 
-        <Card className="space-y-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-accent" />
-              Estantes / Localização física
-            </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">Mapeamento físico do Salão do Reino.</p>
-          </div>
-
-          {canManageTaxonomy && (
-            <form onSubmit={handleAddLoc} className="flex gap-2">
-              <Input
-                placeholder="Nova localização..."
-                aria-label="Nova localização"
-                value={newLoc}
-                onChange={(e) => setNewLoc(e.target.value)}
-                disabled={savingAction !== null}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                className="shrink-0 px-3.5"
-                isLoading={savingAction === "location"}
-                disabled={savingAction !== null && savingAction !== "location"}
-                aria-label="Adicionar localização"
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
-            </form>
-          )}
-
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {loading && locations.length === 0 ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full rounded-xl" />
-                <Skeleton className="h-14 w-full rounded-xl" />
-              </div>
-            ) : locations.length === 0 ? (
-              <EmptyState icon={<MapPin className="w-5 h-5" />} title="Nenhuma estante cadastrada" />
-            ) : (
-              locations.map((l) => (
-                <div
-                  key={l.id}
-                  className="p-3 bg-surface-muted/50 rounded-xl border border-line text-xs flex justify-between items-center text-ink hover:bg-surface-muted motion-fast"
-                >
-                  {editingLoc?.id === l.id ? (
-                    <div className="flex items-center gap-2 w-full">
-                      <input
-                        className="bg-surface border border-line-strong rounded-lg px-2.5 py-1.5 flex-1 text-ink text-xs focus:outline-none focus:border-primary"
-                        value={editingLoc.name}
-                        onChange={(e) => setEditingLoc({ ...editingLoc, name: e.target.value })}
-                        disabled={savingAction !== null}
-                      />
-                      <button
-                        type="button"
-                        disabled={savingAction !== null}
-                        onClick={() => void handleEditLoc(l.id, editingLoc.name)}
-                        aria-label="Salvar estante"
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-success hover:bg-success/10 disabled:opacity-50"
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={savingAction !== null}
-                        onClick={() => void cancelEditLoc()}
-                        aria-label="Cancelar edição"
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1 pr-2">
-                        <span className="font-semibold text-sm text-ink block mb-1">{l.name}</span>
-                        <Attribution
-                          createdByName={l.createdByName}
-                          createdAt={l.createdAt}
-                          updatedByName={l.updatedByName}
-                          updatedAt={l.updatedAt}
-                        />
-                      </div>
-                      {canManageTaxonomy && (
-                        <div className="flex gap-1 shrink-0">
-                          <button
-                            type="button"
-                            disabled={savingAction !== null}
-                            onClick={() => setEditingLoc({ id: l.id, name: l.name })}
-                            aria-label={`Editar ${l.name}`}
-                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-primary-text hover:bg-surface motion-fast disabled:opacity-50"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={savingAction !== null}
-                            onClick={() => void requestDeleteTaxonomy("LOC", l.id, l.name)}
-                            aria-label={`Excluir ${l.name}`}
-                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-danger hover:bg-danger/10 motion-fast disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-
-        {dialog}
-      </div>
+      {dialog}
     </div>
   );
 };

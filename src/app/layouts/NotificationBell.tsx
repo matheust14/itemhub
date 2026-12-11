@@ -101,25 +101,32 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.99 }}
             transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute right-0 mt-2.5 w-[calc(100vw-2rem)] max-w-80 bg-surface-elevated border border-line rounded-2xl shadow-ih-lg z-50 overflow-hidden"
+            className="absolute right-0 mt-2.5 flex w-[min(28rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg z-50 max-sm:fixed max-sm:inset-x-3 max-sm:top-20 max-sm:bottom-4 max-sm:mt-0 max-sm:w-auto"
           >
-            <div className="px-4 py-3 border-b border-line bg-surface-muted/50 flex justify-between items-center">
-              <span className="text-xs font-semibold text-ink">Notificações ({unreadCount})</span>
-              <div className="flex gap-3">
+            <div className="flex shrink-0 justify-between items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-sm font-semibold text-ink">Notificações</span>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary-text tabular-nums">
+                    {unreadCount} não lida{unreadCount === 1 ? "" : "s"}
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-2">
                 {notifications.length > 0 && (
                   <>
                     <button
                       type="button"
                       onClick={handleMarkAllRead}
-                      className="text-[11px] font-medium text-primary-text hover:underline"
+                      className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-primary-text hover:bg-primary/10 motion-fast"
                     >
-                      Marcar lidas
+                      Marcar todas como lidas
                     </button>
                     {isAdmin && (
                       <button
                         type="button"
                         onClick={handleClearNotifications}
-                        className="text-[11px] font-medium text-danger hover:underline"
+                        className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-danger hover:bg-danger/10 motion-fast"
                       >
                         Limpar
                       </button>
@@ -128,46 +135,58 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                 )}
               </div>
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-line">
+            <div className="max-h-[70vh] flex-1 overflow-y-auto divide-y divide-line sm:max-h-[75vh] max-sm:max-h-none">
               {notificationsLoading ? (
-                <div className="space-y-3 p-4" aria-label="Carregando notificações">
-                  <div className="ih-skeleton h-3 w-2/3 rounded" />
-                  <div className="ih-skeleton h-3 w-full rounded" />
-                  <div className="ih-skeleton h-3 w-4/5 rounded" />
+                <div className="space-y-3 p-5" aria-label="Carregando notificações">
+                  <div className="ih-skeleton h-3.5 w-2/3 rounded" />
+                  <div className="ih-skeleton h-3.5 w-full rounded" />
+                  <div className="ih-skeleton h-3.5 w-4/5 rounded" />
                 </div>
               ) : notificationsError ? (
-                <div className="p-4 text-center text-xs text-danger" role="alert">
+                <div className="p-5 text-center text-sm text-danger" role="alert">
                   <p>{notificationsError}</p>
                   <button
                     type="button"
-                    className="mt-2 font-semibold underline"
+                    className="mt-2 inline-flex min-h-11 items-center font-semibold underline"
                     onClick={() => setNotificationsRetry((value) => value + 1)}
                   >
                     Tentar novamente
                   </button>
                 </div>
               ) : notifications.length === 0 ? (
-                <div className="p-6 text-center text-xs text-ink-muted">Nenhuma notificação no momento.</div>
+                <div className="p-8 text-center text-sm text-ink-muted">Nenhuma notificação no momento.</div>
               ) : (
                 notifications.map((notification) => {
                   const isCritical = notification.type === "CRITICAL";
                   const isWarning = notification.type === "WARNING";
+                  const isUnread = !notification.isRead;
 
                   let bgColor = "bg-transparent";
                   let titleColor = "text-ink";
                   let textColor = "text-ink-secondary";
 
-                  if (!notification.isRead) {
+                  if (isUnread) {
                     if (isCritical) {
-                      bgColor = "bg-danger/5";
+                      bgColor = "bg-danger/10";
                       titleColor = "text-danger";
                     } else if (isWarning) {
-                      bgColor = "bg-warning/5";
+                      bgColor = "bg-warning/10";
                       titleColor = "text-warning";
                     } else {
-                      bgColor = "bg-primary/5";
+                      bgColor = "bg-primary/10";
                     }
                   }
+
+                  const createdAtLabel = (() => {
+                    const date = new Date(notification.createdAt);
+                    if (Number.isNaN(date.getTime())) return "";
+                    return date.toLocaleString("pt-BR", {
+                      day: "2-digit",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    });
+                  })();
 
                   return (
                     <button
@@ -179,15 +198,36 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                           onOpenChange(false);
                         }
                       }}
-                      className={`block w-full p-3.5 text-left text-xs motion-fast ${bgColor} ${notification.audience === "ADMIN" ? "hover:bg-surface-muted" : ""}`}
+                      className={`block w-full px-4 py-3.5 text-left sm:px-5 ${bgColor} ${notification.audience === "ADMIN" ? "hover:bg-surface-muted" : isUnread ? "hover:bg-surface-muted/70" : "hover:bg-surface-muted/40"} motion-fast`}
                     >
-                      <p className={`font-semibold mb-0.5 ${titleColor}`}>{notification.title}</p>
-                      <p className={`leading-relaxed text-xs ${textColor}`}>{notification.message}</p>
-                      {notification.audience === "ADMIN" && (
-                        <span className="mt-1.5 inline-block text-[11px] font-medium text-primary-text">
-                          Revisar solicitações →
+                      <span className="flex items-start gap-2.5">
+                        {isUnread && (
+                          <span
+                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${isCritical ? "bg-danger-solid" : isWarning ? "bg-warning-solid" : "bg-primary"}`}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className={`min-w-0 flex-1 ${isUnread ? "" : "pl-[18px]"}`}>
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className={`text-sm font-semibold leading-snug ${titleColor}`}>
+                              {notification.title}
+                            </span>
+                            {createdAtLabel && (
+                              <span className="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                                {createdAtLabel}
+                              </span>
+                            )}
+                          </span>
+                          <span className={`mt-1 block text-sm leading-relaxed ${textColor}`}>
+                            {notification.message}
+                          </span>
+                          {notification.audience === "ADMIN" && (
+                            <span className="mt-2 inline-block text-xs font-semibold text-primary-text">
+                              Revisar solicitações →
+                            </span>
+                          )}
                         </span>
-                      )}
+                      </span>
                     </button>
                   );
                 })

@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { listItems } from "@/features/items";
 import { AnimatedNumber, ChartCard } from "@/shared/components";
 import type { Category, Item, Location } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
@@ -10,36 +9,20 @@ import { designTokens } from "@/theme/tokens.js";
 interface TaxonomyAnalyticsProps {
   categories: Category[];
   locations: Location[];
+  items: Item[];
+  itemsLoading: boolean;
   taxonomyLoading: boolean;
 }
 
 export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
   categories,
   locations,
+  items,
+  itemsLoading,
   taxonomyLoading,
 }) => {
   const { resolvedTheme } = useTheme();
   const chartTheme = designTokens.charts[resolvedTheme];
-  const [items, setItems] = useState<Item[]>([]);
-  const [itemsLoading, setItemsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    setItemsLoading(true);
-    void listItems()
-      .then((loaded) => {
-        if (active) setItems(loaded);
-      })
-      .catch((error) => {
-        console.warn("Não foi possível carregar os itens para os gráficos de taxonomia:", error);
-      })
-      .finally(() => {
-        if (active) setItemsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [categories.length, locations.length]);
 
   const totalUnits = useMemo(() => items.reduce((sum, item) => sum + (item.quantity || 0), 0), [items]);
 

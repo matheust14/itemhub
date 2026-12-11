@@ -1,6 +1,6 @@
 import type { Item } from "@/shared/types";
 
-export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements";
+export type DashboardDetailKind = "items" | "stock" | "categories" | "locations" | "movements" | "restock";
 export type DashboardDetailPeriod = "7d" | "30d" | "12m" | "custom";
 export type DashboardOverviewPeriod = "7d" | "30d" | "90d" | "custom";
 

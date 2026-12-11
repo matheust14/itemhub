@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -6,14 +7,29 @@ import type { Item, StockMovement } from "@/shared/types";
 
 import type {
   DashboardCategoryBar,
+  DashboardDetailKind,
+  DashboardItemStatus,
   DashboardMetrics,
   DashboardOverviewPeriod,
   DashboardPeriodMovementsSummary,
   DashboardTrendPoint,
 } from "../types.js";
 
+export type DashboardOpenDetailHandler = (
+  kind: DashboardDetailKind,
+  itemStatus?: DashboardItemStatus,
+  cardKey?: string
+) => void;
+
 function formatNumber(value: number): string {
   return value.toLocaleString("pt-BR");
+}
+
+function handleActionKeyDown(event: KeyboardEvent<HTMLElement>, open: () => void) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if ((event.target as HTMLElement).closest("a,button")) return;
+  event.preventDefault();
+  open();
 }
 
 function formatRelativeShort(value: string): string {
@@ -33,17 +49,49 @@ interface PanelProps {
   title: string;
   description: string;
   children: ReactNode;
+  onOpenDetail?: () => void;
+  detailKey?: string;
 }
 
-function Panel({ title, description, children }: PanelProps) {
+function Panel({ title, description, children, onOpenDetail, detailKey }: PanelProps) {
   return (
-    <section className="dashboard-panel" aria-label={title}>
+    <section
+      className={`dashboard-panel${onOpenDetail ? " dashboard-panel-action" : ""}`}
+      aria-label={title}
+      data-detail-card={detailKey}
+      onClick={onOpenDetail}
+    >
       <header className="dashboard-panel-head">
-        <h2 className="dashboard-panel-title">{title}</h2>
-        <p className="dashboard-panel-desc">{description}</p>
+        <div className="dashboard-panel-head-main">
+          <h2 className="dashboard-panel-title">{title}</h2>
+          <p className="dashboard-panel-desc">{description}</p>
+        </div>
+        {onOpenDetail && (
+          <button
+            type="button"
+            className="dashboard-panel-open"
+            aria-label={`Ver detalhes: ${title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenDetail();
+            }}
+          >
+            <ArrowUpRight size={15} aria-hidden="true" />
+            <span>Ver detalhes</span>
+          </button>
+        )}
       </header>
       <div className="dashboard-panel-body">{children}</div>
     </section>
+  );
+}
+
+function CardActionCta() {
+  return (
+    <span className="dashboard-card-cta" aria-hidden="true">
+      <ArrowUpRight size={13} />
+      Ver detalhes
+    </span>
   );
 }
 
@@ -51,10 +99,12 @@ export function DashboardSummaryCards({
   metrics,
   movementSummary,
   periodDays,
+  onOpenDetail,
 }: {
   metrics: DashboardMetrics;
   movementSummary: DashboardPeriodMovementsSummary;
   periodDays: number;
+  onOpenDetail?: DashboardOpenDetailHandler;
 }) {
   const activeTotal = metrics.disponivel + metrics.estoqueBaixo + metrics.indisponivel;
   const restockCount = metrics.estoqueBaixo + metrics.indisponivel;
@@ -65,7 +115,15 @@ export function DashboardSummaryCards({
 
   return (
     <>
-      <article className="dashboard-card dashboard-card-green">
+      <article
+        className="dashboard-card dashboard-card-green dashboard-card-action"
+        role="button"
+        tabIndex={0}
+        aria-label="Ver detalhes de estoque em ordem"
+        data-detail-card="items:DISPONIVEL"
+        onClick={() => onOpenDetail?.("items", "DISPONIVEL")}
+        onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("items", "DISPONIVEL"))}
+      >
         <h3 className="dashboard-card-title">Estoque em ordem</h3>
         <p className="dashboard-card-value">{Math.round(okPercent)}%</p>
         <p className="dashboard-card-sub">
@@ -90,9 +148,18 @@ export function DashboardSummaryCards({
             Zerado
           </span>
         </div>
+        <CardActionCta />
       </article>
 
-      <article className="dashboard-card dashboard-card-amber">
+      <article
+        className="dashboard-card dashboard-card-amber dashboard-card-action"
+        role="button"
+        tabIndex={0}
+        aria-label="Ver detalhes de títulos que precisam de reposição"
+        data-detail-card="restock"
+        onClick={() => onOpenDetail?.("restock")}
+        onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("restock"))}
+      >
         <h3 className="dashboard-card-title">Precisam de reposição</h3>
         <p className="dashboard-card-value">{formatNumber(restockCount)}</p>
         <p className="dashboard-card-sub">títulos para comprar ou repor</p>
@@ -100,12 +167,18 @@ export function DashboardSummaryCards({
           <p>{formatNumber(metrics.estoqueBaixo)} com poucos exemplares, abaixo do mínimo definido</p>
           <p>{formatNumber(metrics.indisponivel)} sem nenhum exemplar</p>
         </div>
-        <Link to="/items" className="dashboard-card-link">
-          Ver lista de reposição →
-        </Link>
+        <CardActionCta />
       </article>
 
-      <article className="dashboard-card dashboard-card-neutral">
+      <article
+        className="dashboard-card dashboard-card-neutral dashboard-card-action"
+        role="button"
+        tabIndex={0}
+        aria-label="Ver detalhes das movimentações"
+        data-detail-card="movements:card"
+        onClick={() => onOpenDetail?.("movements")}
+        onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("movements"))}
+      >
         <h3 className="dashboard-card-title">Movimentações</h3>
         <p className="dashboard-card-value dashboard-card-value-white">
           {formatNumber(movementSummary.currentQuantity)}
@@ -133,6 +206,7 @@ export function DashboardSummaryCards({
         <p className="dashboard-card-foot">
           Estoque total: <strong>{formatNumber(metrics.totalStockQuantity)}</strong> exemplares
         </p>
+        <CardActionCta />
       </article>
     </>
   );
@@ -187,10 +261,12 @@ export function DashboardMovementChart({
   data,
   period,
   loading,
+  onOpenDetail,
 }: {
   data: DashboardTrendPoint[];
   period: DashboardOverviewPeriod;
   loading: boolean;
+  onOpenDetail?: DashboardOpenDetailHandler;
 }) {
   const buckets = useMemo(() => buildChartBuckets(data, period), [data, period]);
 
@@ -235,6 +311,8 @@ export function DashboardMovementChart({
     <Panel
       title="Exemplares que entraram e saíram"
       description="Total por semana. Quando a linha azul fica acima, o estoque está crescendo."
+      detailKey="movements:chart"
+      onOpenDetail={onOpenDetail ? () => onOpenDetail("movements", undefined, "movements:chart") : undefined}
     >
       {loading ? (
         <div className="ih-skeleton dashboard-chart-skeleton" />
@@ -342,13 +420,20 @@ export function DashboardRestockList({
   items,
   totalCount,
   loading,
+  onOpenDetail,
 }: {
   items: Item[];
   totalCount: number;
   loading: boolean;
+  onOpenDetail?: DashboardOpenDetailHandler;
 }) {
   return (
-    <Panel title="Repor primeiro" description="Títulos com menos exemplares que o mínimo">
+    <Panel
+      title="Repor primeiro"
+      description="Títulos com menos exemplares que o mínimo"
+      detailKey="restock:list"
+      onOpenDetail={onOpenDetail ? () => onOpenDetail("restock", undefined, "restock:list") : undefined}
+    >
       {loading ? (
         <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3].map((index) => (
@@ -377,7 +462,7 @@ export function DashboardRestockList({
               </div>
             );
           })}
-          <Link to="/items" className="dashboard-panel-link">
+          <Link to="/items" className="dashboard-panel-link" onClick={(event) => event.stopPropagation()}>
             Ver os {formatNumber(totalCount)} títulos →
           </Link>
         </div>
@@ -386,11 +471,24 @@ export function DashboardRestockList({
   );
 }
 
-export function DashboardCategoryBars({ data, loading }: { data: DashboardCategoryBar[]; loading: boolean }) {
+export function DashboardCategoryBars({
+  data,
+  loading,
+  onOpenDetail,
+}: {
+  data: DashboardCategoryBar[];
+  loading: boolean;
+  onOpenDetail?: DashboardOpenDetailHandler;
+}) {
   const maxQuantity = Math.max(...data.map((item) => item.quantidade), 1);
 
   return (
-    <Panel title="Exemplares por categoria" description="Onde está concentrado o seu estoque">
+    <Panel
+      title="Exemplares por categoria"
+      description="Onde está concentrado o seu estoque"
+      detailKey="categories"
+      onOpenDetail={onOpenDetail ? () => onOpenDetail("categories", undefined, "categories") : undefined}
+    >
       {loading ? (
         <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3, 4].map((index) => (
@@ -430,12 +528,19 @@ const MOVEMENT_TYPE_LABELS: Record<StockMovement["type"], { label: string; class
 export function DashboardMovementList({
   movements,
   loading,
+  onOpenDetail,
 }: {
   movements: StockMovement[];
   loading: boolean;
+  onOpenDetail?: DashboardOpenDetailHandler;
 }) {
   return (
-    <Panel title="Últimas movimentações" description="O que aconteceu no estoque hoje">
+    <Panel
+      title="Últimas movimentações"
+      description="O que aconteceu no estoque hoje"
+      detailKey="movements:list"
+      onOpenDetail={onOpenDetail ? () => onOpenDetail("movements", undefined, "movements:list") : undefined}
+    >
       {loading ? (
         <div className="dashboard-list-skeleton">
           {[0, 1, 2, 3].map((index) => (
@@ -463,7 +568,11 @@ export function DashboardMovementList({
                   <span className={type.className}>{type.label}</span>
                   <span className="dashboard-movement-sep"> · </span>
                   {movement.itemId ? (
-                    <Link to={`/items/${movement.itemId}`} className="dashboard-movement-name">
+                    <Link
+                      to={`/items/${movement.itemId}`}
+                      className="dashboard-movement-name"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       {itemName}
                     </Link>
                   ) : (

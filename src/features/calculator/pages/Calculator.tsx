@@ -167,45 +167,45 @@ export const Calculator: React.FC = () => {
         description="Aritmética básica e fórmulas científicas com histórico local."
       />
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-      <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
-        <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
-          Motor Matemático
-        </span>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setActiveTab(t.id)}
-            className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
-              activeTab === t.id
-                ? "bg-primary text-white font-semibold shadow-ih-xs"
-                : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </Card>
+        <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
+          <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
+            Motor Matemático
+          </span>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
+                activeTab === t.id
+                  ? "bg-primary text-white font-semibold shadow-ih-xs"
+                  : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </Card>
 
-      <Card className="lg:col-span-3 space-y-5">
-        <CalculatorKeypad
-          activeTab={activeTab}
-          display={display}
-          equation={equation}
-          onAppend={appendChar}
-          onClear={handleClear}
-          onBackspace={handleBackspace}
-          onCalculate={calculateStandard}
-          onScientific={runScientific}
-        />
-        {activeTab === "HISTORICO" && (
-          <CalculatorHistoryPanel
-            history={history}
-            onClear={() => void handleClearHistory()}
-            onCopy={copyToClipboard}
+        <Card className="lg:col-span-3 space-y-5">
+          <CalculatorKeypad
+            activeTab={activeTab}
+            display={display}
+            equation={equation}
+            onAppend={appendChar}
+            onClear={handleClear}
+            onBackspace={handleBackspace}
+            onCalculate={calculateStandard}
+            onScientific={runScientific}
           />
-        )}
-      </Card>
+          {activeTab === "HISTORICO" && (
+            <CalculatorHistoryPanel
+              history={history}
+              onClear={() => void handleClearHistory()}
+              onCopy={copyToClipboard}
+            />
+          )}
+        </Card>
       </div>
     </div>
   );

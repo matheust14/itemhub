@@ -71,71 +71,73 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       <section className="space-y-3">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Classificação</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select
-          label="Categoria *"
-          value={form.categoryId}
-          onChange={(event) => onChange({ categoryId: event.target.value })}
-          error={errors.categoryId}
-        >
-          {categories.length === 0 ? (
-            <option value="">Nenhuma categoria cadastrada</option>
-          ) : (
-            categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))
-          )}
-        </Select>
+          <Select
+            label="Categoria *"
+            value={form.categoryId}
+            onChange={(event) => onChange({ categoryId: event.target.value })}
+            error={errors.categoryId}
+          >
+            {categories.length === 0 ? (
+              <option value="">Nenhuma categoria cadastrada</option>
+            ) : (
+              categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))
+            )}
+          </Select>
 
-        <Select
-          label="Estante / Localização *"
-          value={form.locationId}
-          onChange={(event) => onChange({ locationId: event.target.value })}
-          error={errors.locationId}
-        >
-          {locations.length === 0 ? (
-            <option value="">Nenhuma estante cadastrada</option>
-          ) : (
-            locations.map((location) => (
-              <option key={location.id} value={location.id}>
-                {location.name}
-              </option>
-            ))
-          )}
-        </Select>
+          <Select
+            label="Estante / Localização *"
+            value={form.locationId}
+            onChange={(event) => onChange({ locationId: event.target.value })}
+            error={errors.locationId}
+          >
+            {locations.length === 0 ? (
+              <option value="">Nenhuma estante cadastrada</option>
+            ) : (
+              locations.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name}
+                </option>
+              ))
+            )}
+          </Select>
         </div>
       </section>
 
       <section className="space-y-3">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Estoque</h4>
         <div className="grid grid-cols-3 gap-3">
-        <Input
-          label="Quantidade em estoque *"
-          type="number"
-          inputMode="numeric"
-          enterKeyHint="next"
-          autoComplete="off"
-          value={form.quantity}
-          onChange={(event) => onChange({ quantity: Math.max(0, parseInt(event.target.value, 10) || 0) })}
-          error={errors.quantity}
-        />
-        <Input
-          label="Alerta mínimo *"
-          type="number"
-          inputMode="numeric"
-          enterKeyHint="next"
-          autoComplete="off"
-          value={form.minQuantity}
-          onChange={(event) => onChange({ minQuantity: Math.max(0, parseInt(event.target.value, 10) || 0) })}
-          error={errors.minQuantity}
-        />
-        <Input
-          label="Unidade"
-          value={form.unit}
-          onChange={(event) => onChange({ unit: event.target.value })}
-          placeholder="exemplares"
-        />
+          <Input
+            label="Quantidade em estoque *"
+            type="number"
+            inputMode="numeric"
+            enterKeyHint="next"
+            autoComplete="off"
+            value={form.quantity}
+            onChange={(event) => onChange({ quantity: Math.max(0, parseInt(event.target.value, 10) || 0) })}
+            error={errors.quantity}
+          />
+          <Input
+            label="Alerta mínimo *"
+            type="number"
+            inputMode="numeric"
+            enterKeyHint="next"
+            autoComplete="off"
+            value={form.minQuantity}
+            onChange={(event) =>
+              onChange({ minQuantity: Math.max(0, parseInt(event.target.value, 10) || 0) })
+            }
+            error={errors.minQuantity}
+          />
+          <Input
+            label="Unidade"
+            value={form.unit}
+            onChange={(event) => onChange({ unit: event.target.value })}
+            placeholder="exemplares"
+          />
         </div>
       </section>
 

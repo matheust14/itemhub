@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Menu, Search, X } from "lucide-react";
 import React from "react";
-import { Link } from "react-router-dom";
 
 import { ThemeToggle } from "@/shared/components";
 
 import { NotificationBell } from "./NotificationBell.js";
+import { UserMenu } from "./UserMenu.js";
 
 interface DashboardHeaderProps {
   isCompact: boolean;
@@ -13,10 +13,16 @@ interface DashboardHeaderProps {
   sectionTitle: string;
   pageTitle: string;
   userName: string;
+  userEmail?: string;
+  userPhotoUrl?: string;
+  accountCreatedAt?: string;
   userRole: string;
   isAdmin: boolean;
   isBellOpen: boolean;
   onBellOpenChange: (isOpen: boolean) => void;
+  isUserMenuOpen: boolean;
+  onUserMenuOpenChange: (isOpen: boolean) => void;
+  onLogout: () => void | Promise<void>;
   onOpenMenu: () => void;
   onBack: () => void;
   onOpenSearch: () => void;
@@ -28,10 +34,16 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   sectionTitle,
   pageTitle,
   userName,
+  userEmail,
+  userPhotoUrl,
+  accountCreatedAt,
   userRole,
   isAdmin,
   isBellOpen,
   onBellOpenChange,
+  isUserMenuOpen,
+  onUserMenuOpenChange,
+  onLogout,
   onOpenMenu,
   onBack,
   onOpenSearch,
@@ -83,18 +95,16 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
       <div className="w-px h-5 bg-line hidden sm:block mx-0.5" />
 
-      <Link
-        to="/profile"
-        className="hidden sm:flex items-center gap-2.5 rounded-xl py-1 px-1.5 hover:bg-surface-muted motion-fast"
-      >
-        <div className="text-right">
-          <span className="text-xs font-semibold text-ink block leading-none mb-0.5">{userName}</span>
-          <span className="text-[10px] text-ink-muted font-medium tracking-wide">{userRole}</span>
-        </div>
-        <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-display font-bold text-xs">
-          {userName[0]?.toUpperCase()}
-        </div>
-      </Link>
+      <UserMenu
+        userName={userName}
+        userEmail={userEmail}
+        userPhotoUrl={userPhotoUrl}
+        accountCreatedAt={accountCreatedAt}
+        userRole={userRole}
+        isOpen={isUserMenuOpen}
+        onOpenChange={onUserMenuOpenChange}
+        onLogout={onLogout}
+      />
     </div>
   </header>
 );

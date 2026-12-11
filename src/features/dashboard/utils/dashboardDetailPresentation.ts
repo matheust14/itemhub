@@ -28,25 +28,29 @@ export function getDashboardDetailPresentation({
       ? itemStatus
         ? DASHBOARD_STATUS_LABELS[itemStatus]
         : "Publicações"
-      : kind === "stock"
-        ? "Exemplares"
-        : kind === "categories"
-          ? "Categorias"
-          : kind === "locations"
-            ? "Estantes"
-            : "Movimentações";
+      : kind === "restock"
+        ? "Precisam de reposição"
+        : kind === "stock"
+          ? "Exemplares"
+          : kind === "categories"
+            ? "Categorias"
+            : kind === "locations"
+              ? "Estantes"
+              : "Movimentações";
   const totalLabel =
     kind === "items"
       ? "Publicações no Estoque"
-      : kind === "stock"
-        ? "Exemplares cadastrados"
-        : kind === "categories"
-          ? "Categorias cadastradas"
-          : kind === "locations"
-            ? "Estantes cadastradas"
-            : "Movimentações no período";
+      : kind === "restock"
+        ? "Títulos para repor"
+        : kind === "stock"
+          ? "Exemplares cadastrados"
+          : kind === "categories"
+            ? "Categorias cadastradas"
+            : kind === "locations"
+              ? "Estantes cadastradas"
+              : "Movimentações no período";
   const total =
-    kind === "items"
+    kind === "items" || kind === "restock"
       ? filteredItems.length
       : kind === "stock"
         ? filteredItems.reduce((sum, item) => sum + item.quantity, 0)
@@ -82,7 +86,9 @@ export function getDashboardDetailPresentation({
         ? "Abrir estantes"
         : kind === "movements"
           ? "Abrir movimentações"
-          : "Abrir Estoque";
+          : kind === "restock"
+            ? "Ver lista de reposição"
+            : "Abrir Estoque";
 
   return { title, totalLabel, total, chartTitle, routePath, navLabel };
 }

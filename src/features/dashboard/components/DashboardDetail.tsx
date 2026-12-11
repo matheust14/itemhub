@@ -15,6 +15,7 @@ import { getDashboardDetailPresentation } from "../utils/dashboardDetailPresenta
 import { dateInputValue, getDashboardDetailRange } from "../utils/dashboardDetailRange.js";
 import { DashboardDetailCharts } from "./DashboardDetailCharts.js";
 import { DashboardDetailControls } from "./DashboardDetailControls.js";
+import { DashboardDetailItems } from "./DashboardDetailItems.js";
 
 export type { DashboardDetailKind } from "../types.js";
 
@@ -228,6 +229,8 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
                       chartTheme={chartTheme}
                       tooltipContentStyle={tooltipContentStyle}
                     />
+
+                    <DashboardDetailItems items={filteredItems} movements={filteredMovements} kind={kind} />
 
                     <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs text-ink-muted">

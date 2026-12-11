@@ -146,7 +146,7 @@ export const AppRoutes: React.FC = () => {
                 }
               />
               <Route
-                path="/categories"
+                path="/organization"
                 element={
                   <ProtectedRoute>
                     <CategoriesAndLocations />
@@ -154,10 +154,18 @@ export const AppRoutes: React.FC = () => {
                 }
               />
               <Route
+                path="/categories"
+                element={
+                  <ProtectedRoute>
+                    <Navigate to="/organization?tab=category" replace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/locations"
                 element={
                   <ProtectedRoute>
-                    <CategoriesAndLocations />
+                    <Navigate to="/organization?tab=location" replace />
                   </ProtectedRoute>
                 }
               />
