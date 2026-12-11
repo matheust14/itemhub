@@ -2622,3 +2622,146 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
 .ih-stat-accent {
   color: rgb(var(--ih-stat-accent));
 }
+
+/* Dashboard "Visão Geral" — cards quadrados 2 por linha (somente mobile <=767px).
+   Escopo restrito a .dashboard-summary: nenhum estilo de desktop é alterado. */
+@media (max-width: 767px) {
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  .dashboard {
+    max-width: 100%;
+    overflow-x: clip;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dashboard-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .dashboard-summary > .dashboard-card:first-child {
+    grid-column: auto;
+  }
+
+  .dashboard-summary .dashboard-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    padding: 12px;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .dashboard-summary .dashboard-card-head {
+    gap: 6px;
+  }
+
+  .dashboard-summary .dashboard-card-cta {
+    display: none;
+  }
+
+  .dashboard-summary .dashboard-card-title {
+    font-size: 13px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dashboard-summary .dashboard-card-value {
+    margin: 2px 0 0;
+    font-size: clamp(26px, 8vw, 36px);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .dashboard-summary .dashboard-card-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dashboard-summary .dashboard-card-sub-stack p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dashboard-summary .dashboard-progress {
+    margin-top: 6px;
+    height: 5px;
+  }
+
+  .dashboard-summary .dashboard-legend {
+    margin-top: 4px;
+    gap: 3px 8px;
+    font-size: 10px;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-summary .dashboard-legend-item {
+    gap: 4px;
+  }
+
+  .dashboard-summary .dashboard-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .dashboard-summary .dashboard-delta {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .dashboard-summary .dashboard-card-foot {
+    margin-top: 4px;
+    padding-top: 6px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .dashboard-period {
+    max-width: 100%;
+  }
+
+  .dashboard-period-label {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .dashboard-period-divider {
+    flex-shrink: 0;
+  }
+
+  .dashboard-period button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
