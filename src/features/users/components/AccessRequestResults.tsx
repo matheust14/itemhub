@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Chrome, Mail } from "lucide-react";
 import React from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
@@ -33,10 +33,12 @@ function RequestIdentity({ entry }: { entry: AccessRequest }) {
         <p className="truncate text-xs text-ink-secondary">{entry.email}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
           {entry.provider === "google" ? (
-            <span>Google</span>
+            <span className="inline-flex items-center gap-1">
+              <Chrome className="h-3 w-3" aria-hidden="true" /> Google
+            </span>
           ) : (
             <span className="inline-flex items-center gap-1">
-              <Mail className="h-3 w-3" /> E-mail
+              <Mail className="h-3 w-3" aria-hidden="true" /> E-mail
             </span>
           )}
           <span aria-hidden="true">·</span>

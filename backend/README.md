@@ -1,13 +1,13 @@
 # ItemHub Security API
 
-Java 21 / Spring Boot 3 API that verifies Firebase ID tokens, checks the current
+Java 25 / Spring Boot 3 API that verifies Firebase ID tokens, checks the current
 Firestore user profile on every request, authorizes the ItemHub roles, and owns
 sensitive writes and their audit records. The React app remains on Vercel.
 
 ## Run locally
 
-1. Install JDK 21 and Maven 3.9+.
-2. Set `FIREBASE_PROJECT_ID` and `FIREBASE_STORAGE_BUCKET`.
+1. Install JDK 25 and Maven 3.9+.
+2. Set `FIREBASE_PROJECT_ID`.
 3. Use Application Default Credentials (`gcloud auth application-default login`)
    or set `FIREBASE_SERVICE_ACCOUNT_JSON` to a secret-managed service-account JSON
    value. Do not put a service-account key in this repository.
@@ -46,7 +46,6 @@ is pending or rejected.
 | `PUT /api/items/{id}` | `EDIT` |
 | `DELETE /api/items/{id}` | `DELETE` |
 | `POST /api/items/{id}/movements` | `EDIT` |
-| `POST /api/items/{id}/image` | `CREATE` or `EDIT`; multipart `file`, max 5 MB |
 | `POST /api/categories`, `PUT/DELETE /api/categories/{id}` | `MANAGE_TAXONOMY` |
 | `POST /api/locations`, `PUT/DELETE /api/locations/{id}` | `MANAGE_TAXONOMY` |
 | `POST /api/approve-access`, `POST /api/reject-access` | `APPROVE_USERS` |
@@ -78,12 +77,14 @@ Content-Type: application/json
 {"code":"invalid_request","message":"Revise os dados enviados e tente novamente.","correlationId":"..."}
 ```
 
-The API rejects unknown JSON properties and bounds page sizes. Audit documents
+The API rejects unknown JSON properties and bounds page sizes. For backward
+compatibility, item requests ignore legacy `price`, `imageUrl`, `preco`, and
+`imagemUrl` properties; they are neither validated nor written or returned.
+Other unknown properties remain rejected. Audit documents
 are written only by the server, include actor/action/resource, UTC server time,
 IP and user-agent, and are append-only. Clearing audit history is deliberately
 disabled; use a retention/export process outside the application.
-JSON request bodies are limited to 1 MiB and multipart uploads to 6 MiB total
-(individual images remain limited to 5 MiB).
+JSON request bodies are limited to 1 MiB.
 
 ## AI stock analysis
 
@@ -110,7 +111,7 @@ service-account credential and performs no privileged Firestore access.
 The function accepts periods of 7, 30, or 365 days and limits each user/IP to
 five analyses per minute per Vercel function instance. It sends total counts,
 status counts, category labels/counts, and movement counts to Google. It does not
-send item records or IDs, user details, audit events, credentials, or images.
+send item records or IDs, user details, audit events, credentials, prices, or images.
 Category labels are user-managed text. Review your privacy notice and Google's
 API data-use terms. AI output is advisory, never an automatic inventory action.
 
@@ -131,11 +132,14 @@ AI endpoint.
 Approved-user reads/listeners for inventory, users/access requests, notifications,
 and audit remain direct in Firestore so existing live UI updates continue. The
 client cannot create, update, or delete inventory, movements, taxonomy, access
-requests, protected user fields, audit records, or Storage objects. Those writes
-must use this API. Calculator history remains a per-user direct write.
+requests, protected user fields, or audit records. Those writes must use this API.
+Publication image uploads have been removed. Existing image fields and Storage
+objects are not migrated or deleted; the existing Storage rules remain unchanged.
+Calculator history remains a per-user direct write.
 
-The Java service account needs only the required Firebase Authentication, Firestore,
-and Storage permissions. Storage rules require the Storage↔Firestore integration.
+The Java service account needs only the required Firebase Authentication and
+Firestore permissions. Existing Storage rules may still require the
+Storage↔Firestore integration.
 Enable Firebase App Check for the web app and enforce it for Firebase client
 services. API App Check enforcement should be enabled after the front-end sends
 the App Check token in `X-Firebase-AppCheck`.
@@ -146,7 +150,7 @@ Build locally with `docker build -t itemhub-security-api backend` and run with
 Cloud Run's attached service account / local ADC. The multi-stage image runs as a
 non-root user and exposes only health. See `cloudrun-service.yaml` for the Cloud
 Run template. Configure the runtime service account with least-privilege
-Firebase/Storage IAM, set exact `FRONTEND_ORIGINS`, and use Secret Manager for
+Firebase IAM, set exact `FRONTEND_ORIGINS`, and use Secret Manager for
 any future external integration secrets. Do not set a service-account key in Cloud Run; use
 Application Default Credentials.
 
@@ -159,7 +163,7 @@ API once the tightened Firebase Rules are deployed.
 ## Deployment and manual security checks
 
 1. Create a dedicated service account and grant narrowly scoped Firebase
-   Authentication, Firestore, and Storage roles; do not download a key for Cloud
+   Authentication and Firestore roles; do not download a key for Cloud
    Run. For local development, use ADC or a key stored outside the repository.
 2. New access requests create a Firestore notification for the live admin UI; no
    user details are sent to an external email provider.
@@ -170,7 +174,7 @@ API once the tightened Firebase Rules are deployed.
    service account, verify `/actuator/health`, and set the service URL in Vercel.
 6. Manually test missing/invalid/revoked tokens, unverified/pending/blocked/
    removed users, each role, self-role changes, last-admin protection, item CRUD,
-   upload MIME spoofing, audit pagination/immutability, 429 responses, and both
+   ignored legacy price/image fields, audit pagination/immutability, 429 responses, and both
    localhost and production CORS origins.
 
 The included tests exercise role authorization, authentication rejection,

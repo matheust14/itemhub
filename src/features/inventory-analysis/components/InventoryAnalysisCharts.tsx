@@ -1,3 +1,4 @@
+import { AlertTriangle, PieChart as PieChartIcon } from "lucide-react";
 import React, { useMemo } from "react";
 import {
   Bar,
@@ -14,6 +15,7 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
+import { SectionCardHeader } from "@/shared/components";
 import { designTokens } from "@/theme/tokens.js";
 
 import type { StockIndicators, StockPublication } from "../types.js";
@@ -68,10 +70,13 @@ export const InventoryAnalysisCharts: React.FC<InventoryAnalysisChartsProps> = (
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-sm font-semibold text-ink">Situação do estoque</h2>
-        <p className="mt-1 text-xs text-ink-muted">Distribuição das publicações por situação</p>
-        <div className="mt-3 h-64">
+      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <SectionCardHeader
+          icon={PieChartIcon}
+          title="Situação das publicações"
+          description="Distribuição das publicações por situação"
+        />
+        <div className="h-64 p-4">
           {situationData.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-ink-muted">
               Não há dados para exibir.
@@ -95,10 +100,14 @@ export const InventoryAnalysisCharts: React.FC<InventoryAnalysisChartsProps> = (
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-sm font-semibold text-ink">Publicações mais críticas</h2>
-        <p className="mt-1 text-xs text-ink-muted">Exemplares disponíveis comparados ao estoque mínimo</p>
-        <div className="mt-3 h-64">
+      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <SectionCardHeader
+          icon={AlertTriangle}
+          tone="warning"
+          title="Publicações mais críticas"
+          description="Exemplares disponíveis comparados ao limite mínimo"
+        />
+        <div className="h-64 p-4">
           {criticalData.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-ink-muted">
               Nenhuma publicação esgotada ou em alerta.

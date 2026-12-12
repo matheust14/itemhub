@@ -3,11 +3,10 @@ import {
   Calculator,
   FileText,
   History,
+  Layers,
   LayoutDashboard,
-  MapPin,
   Package,
   ShieldAlert,
-  Tags,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -15,14 +14,13 @@ import {
 import type { DashboardAdminNavItem, DashboardNavItem } from "./DashboardSidebar.js";
 
 export const dashboardNavItems: DashboardNavItem[] = [
-  { label: "Dashboard", path: "/", icon: LayoutDashboard },
-  { label: "Publicações", path: "/items", icon: Package },
-  { label: "Categorias", path: "/categories", icon: Tags },
-  { label: "Estantes", path: "/locations", icon: MapPin },
-  { label: "Movimentações", path: "/movements", icon: History },
-  { label: "Calculadora", path: "/calculator", icon: Calculator },
-  { label: "Relatórios", path: "/reports", icon: FileText },
-  { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2 },
+  { label: "Dashboard", path: "/", icon: LayoutDashboard, section: "Principal" },
+  { label: "Publicações", path: "/items", icon: Package, section: "Estoque" },
+  { label: "Movimentações", path: "/movements", icon: History, section: "Estoque" },
+  { label: "Organização", path: "/organization", icon: Layers, section: "Estoque" },
+  { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2, section: "Análise" },
+  { label: "Relatórios", path: "/reports", icon: FileText, section: "Análise" },
+  { label: "Calculadora", path: "/calculator", icon: Calculator, section: "Análise" },
 ];
 
 export const dashboardAdminNavItems: DashboardAdminNavItem[] = [
@@ -38,9 +36,9 @@ export const dashboardAdminNavItems: DashboardAdminNavItem[] = [
 
 export function getDashboardBreadcrumb(pathname: string): string {
   if (pathname === "/") return "Dashboard / Visão Geral";
-  if (pathname === "/items") return "Publicações / Acervo Geral";
-  if (pathname === "/categories") return "Categorias / Organização";
-  if (pathname === "/locations") return "Estantes / Localização Física";
+  if (pathname === "/items") return "Estoque / Publicações";
+  if (pathname === "/organization" || pathname === "/categories" || pathname === "/locations")
+    return "Estoque / Organização";
   if (pathname === "/movements") return "Movimentações / Livro de Registro";
   if (pathname === "/calculator") return "Calculadora / Auxiliar";
   if (pathname === "/reports") return "Relatórios / Inventário & PDF";

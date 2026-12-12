@@ -5,7 +5,7 @@ import React, { createContext, useCallback, useEffect, useMemo, useState } from 
 import { auth, db } from "@/core/firebase";
 import { isAppRole, normalizeRole } from "@/core/security";
 import { useSessionInactivity } from "@/hooks/useSessionInactivity.js";
-import { useToast } from "@/shared/components";
+import { markWelcomePending, useToast } from "@/shared/components";
 
 import { requestAccess } from "../services/access.js";
 import { backendRequest } from "../services/backend.js";
@@ -125,9 +125,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let unsubscribeProfile: Unsubscribe | undefined;
     let approvalRefreshInFlight = false;
 
-    getRedirectResult(auth).catch((error) => {
-      console.warn("Falha ao concluir o login por redirecionamento:", error);
-    });
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) markWelcomePending();
+      })
+      .catch((error) => {
+        console.warn("Falha ao concluir o login por redirecionamento:", error);
+      });
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       const requestId = ++claimsRequest;

@@ -56,7 +56,7 @@ function hexToRgbString(hex: string): string {
 export const designTokens = {
   brand: {
     name: "ItemHub",
-    tagline: "Gestão de Publicações & Acervo",
+    tagline: "Gestão de Publicações & Estoque",
     organization: "Congregação Local · Salão do Reino",
     markTop: "#38BDF8",
     markLeft: "#2563EB",
@@ -65,21 +65,28 @@ export const designTokens = {
   },
 
   typography: {
-    displayFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+    displayFamily: "'Inter', system-ui, -apple-system, sans-serif",
     sansFamily: "'Inter', system-ui, -apple-system, sans-serif",
     monoFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     scale: {
-      xs: "0.75rem", // 12px
+      xs: "0.75rem", // 12px — legenda
       sm: "0.8125rem", // 13px
-      base: "0.875rem", // 14px
-      md: "1rem", // 16px
+      base: "0.875rem", // 14px — corpo
+      md: "1rem", // 16px — subtítulo
       lg: "1.125rem", // 18px
-      xl: "1.25rem", // 20px
+      xl: "1.25rem", // 20px — seção
       "2xl": "1.5rem", // 24px
-      "3xl": "1.875rem", // 30px
+      "3xl": "1.75rem", // 28px — título de página
+    },
+    semantic: {
+      pageTitle: "1.75rem", // 28px / 700
+      sectionTitle: "1.25rem", // 20px / 600
+      subtitle: "1rem", // 16px / 600
+      body: "0.875rem", // 14px / 400
+      caption: "0.75rem", // 12px / 500
     },
     lineHeight: {
-      tight: 1.2,
+      tight: 1.25,
       snug: 1.35,
       normal: 1.5,
       relaxed: 1.625,
@@ -103,10 +110,10 @@ export const designTokens = {
   },
 
   radius: {
-    sm: "0.5rem", // 8px
-    md: "0.75rem", // 12px
-    lg: "1rem", // 16px
-    xl: "1.25rem", // 20px
+    sm: "0.5rem", // 8px — inputs e botões
+    md: "0.75rem", // 12px — cards
+    lg: "1rem", // 16px — modais
+    xl: "1rem", // 16px
     full: "9999px",
   },
 
@@ -158,32 +165,32 @@ export const designTokens = {
     } satisfies ThemePalette,
 
     dark: {
-      bg: "#0B0F17",
-      surface: "#111827",
-      surfaceElevated: "#172033",
-      surfaceMuted: "#0E1420",
-      surfaceSubtle: "#1E293B",
-      border: "#232E42",
-      borderStrong: "#334155",
-      ink: "#F1F5F9",
-      inkSecondary: "#94A3B8",
-      inkMuted: "#7C8BA1",
-      primary: "#3B6FF5",
-      primaryHover: "#2563EB",
-      primaryText: "#7AA2FF",
-      primarySoft: "#1E3A8A",
-      accent: "#38BDF8",
-      accentSoft: "#0C4A6E",
-      success: "#34D399",
-      successSolid: "#059669",
-      successSoft: "#064E3B",
-      warning: "#FBBF24",
-      warningSolid: "#D97706",
-      warningSoft: "#78350F",
-      danger: "#F87171",
-      dangerSolid: "#DC2626",
-      dangerSoft: "#7F1D1D",
-      focus: "#60A5FA",
+      bg: "#0A0F1F",
+      surface: "#0F1629",
+      surfaceElevated: "#16213F",
+      surfaceMuted: "#111A33",
+      surfaceSubtle: "#1D2742",
+      border: "#1D2742",
+      borderStrong: "#26335A",
+      ink: "#E8ECF6",
+      inkSecondary: "#9AA6C4",
+      inkMuted: "#8F9AB6",
+      primary: "#4B8BF5",
+      primaryHover: "#639BF7",
+      primaryText: "#6F9BFF",
+      primarySoft: "#17234A",
+      accent: "#FF7A3D",
+      accentSoft: "#3A2417",
+      success: "#3ECF6A",
+      successSolid: "#2FAE5F",
+      successSoft: "#10301D",
+      warning: "#F2A516",
+      warningSolid: "#D98F0E",
+      warningSoft: "#33230E",
+      danger: "#EF5B5B",
+      dangerSolid: "#E04848",
+      dangerSoft: "#4A1D24",
+      focus: "#6F9BFF",
     } satisfies ThemePalette,
   },
 
@@ -198,12 +205,12 @@ export const designTokens = {
       cursorFill: "rgba(15, 23, 42, 0.04)",
     },
     dark: {
-      palette: ["#4F83FF", "#38BDF8", "#60A5FA", "#22D3EE", "#818CF8", "#2DD4BF", "#94A3B8"],
-      grid: "#1E293B",
-      axisTick: "#7C8BA1",
-      tooltipBg: "#172033",
-      tooltipBorder: "#334155",
-      tooltipText: "#F1F5F9",
+      palette: ["#4B8BF5", "#FF7A3D", "#3ECF6A", "#F2A516", "#6F9BFF", "#38BDF8", "#9AA6C4"],
+      grid: "#1D2742",
+      axisTick: "#9AA6C4",
+      tooltipBg: "#0F1629",
+      tooltipBorder: "#26335A",
+      tooltipText: "#E8ECF6",
       cursorFill: "rgba(255, 255, 255, 0.04)",
     },
   },

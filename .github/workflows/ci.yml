@@ -34,17 +34,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.0.0
         with:
-          node-version: "26"
+          node-version: "24"
           cache: npm
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.0.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - run: npm ci
       - name: Reject high and critical npm advisories
         run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Format check
+        run: npm run format:check
       - name: Build
         run: npm run build
       - name: Calculator tests
@@ -53,6 +57,12 @@ jobs:
         run: npm run test:permissions
       - name: CSP report endpoint tests
         run: npm run test:csp
+      - name: AI API tests
+        run: npm run test:ai-api
+      - name: Inventory analysis tests
+        run: npm run test:inventory-analysis
+      - name: Item status tests
+        run: npm run test:item-status
       - name: Firebase Security Rules tests
         run: npm run test:security:rules
 
@@ -66,7 +76,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.0.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - name: Run Java tests and package

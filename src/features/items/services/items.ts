@@ -19,9 +19,8 @@ import {
 
 import { db } from "@/core/firebase";
 import { backendRequest, jsonBody } from "@/services/backend.js";
-import { uploadItemImage } from "@/services/storage.js";
 import { trackSyncOperation } from "@/services/syncStatus.js";
-import type { AuditChange, Item } from "@/shared/types";
+import type { Item } from "@/shared/types";
 
 import { toItem } from "./itemMappers.js";
 import { getItemServiceError, requireUser } from "./itemServiceUtils.js";
@@ -49,8 +48,6 @@ export interface ItemInput {
   minQuantity: number;
   unit: string;
   supplier?: string;
-  price?: number | null;
-  imageUrl?: string;
 }
 
 export interface ItemFilters {
@@ -114,14 +111,9 @@ function validateItemInput(input: ItemInput) {
     input.quantity > 1_000_000_000 ||
     !Number.isSafeInteger(input.minQuantity) ||
     input.minQuantity < 0 ||
-    input.minQuantity > 1_000_000_000 ||
-    (input.price != null && (!Number.isFinite(input.price) || input.price < 0))
+    input.minQuantity > 1_000_000_000
   ) {
-    throw new Error("Quantidade ou preço inválido.");
-  }
-  const finalImageUrl = input.imageUrl;
-  if (finalImageUrl && !finalImageUrl.startsWith("https://firebasestorage.googleapis.com/")) {
-    throw new Error("A imagem precisa estar armazenada no Firebase Storage.");
+    throw new Error("Quantidade inválida.");
   }
 }
 
@@ -234,16 +226,15 @@ export function subscribeItemsPage(
   );
 }
 
-export async function createItem(input: ItemInput, image?: File): Promise<Item> {
+export async function createItem(input: ItemInput): Promise<Item> {
   try {
     requireUser();
     const itemRef = doc(itemsCollection);
     validateItemInput(input);
-    const imageUrl = image ? await uploadItemImage(image, itemRef.id) : input.imageUrl;
     return await trackSyncOperation(() =>
       backendRequest<Item>("/api/items", {
         method: "POST",
-        body: jsonBody({ ...input, id: itemRef.id, imageUrl: imageUrl ?? null }),
+        body: jsonBody({ ...input, id: itemRef.id }),
       })
     );
   } catch (error) {
@@ -251,22 +242,14 @@ export async function createItem(input: ItemInput, image?: File): Promise<Item> 
   }
 }
 
-export async function updateItem(
-  id: string,
-  input: ItemInput,
-  image?: File,
-  changes: AuditChange[] = [],
-  expectedRevision?: string
-): Promise<void> {
+export async function updateItem(id: string, input: ItemInput, expectedRevision?: string): Promise<void> {
   try {
     requireUser();
     validateItemInput(input);
-    const imageUrl = image ? await uploadItemImage(image, id) : input.imageUrl;
-    void changes;
     await trackSyncOperation(() =>
       backendRequest<Item>(`/api/items/${encodeURIComponent(id)}`, {
         method: "PUT",
-        body: jsonBody({ ...input, imageUrl: imageUrl ?? null, expectedRevision }),
+        body: jsonBody({ ...input, expectedRevision }),
       })
     );
   } catch (error) {

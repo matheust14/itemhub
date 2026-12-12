@@ -2,28 +2,21 @@ import { Clock, MailCheck, ShieldAlert } from "lucide-react";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { Logo } from "@/components/Logo.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { requestAccess } from "@/services/access.js";
 import { getAuthErrorMessage, logout, resendVerificationEmail } from "@/services/auth.js";
 import { Button, Card, Skeleton, ThemeToggle, useToast } from "@/shared/components";
+import { Logo } from "@/shared/components/Logo.tsx";
 
 const AccessShell: React.FC<{
   title: string;
   badge?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ title, badge, children }) => (
-  <div className="min-h-screen bg-canvas px-4 py-10 flex items-center justify-center relative">
+  <div className="auth-screen min-h-dvh bg-canvas px-4 py-10 flex items-center justify-center relative">
     <div className="fixed top-4 right-4 z-20">
       <ThemeToggle compact />
     </div>
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0"
-      style={{
-        backgroundImage: "radial-gradient(circle at 50% 0%, rgb(var(--ih-primary) / 0.08), transparent 55%)",
-      }}
-    />
     <Card className="w-full max-w-lg p-6 sm:p-8 shadow-ih-lg relative z-10">
       <div className="mb-6 flex items-center justify-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-surface-muted border border-line flex items-center justify-center">

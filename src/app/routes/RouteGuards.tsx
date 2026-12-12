@@ -7,11 +7,14 @@ import { Button, Card, Skeleton } from "@/shared/components";
 
 import { DashboardLayout } from "../layouts/DashboardLayout.js";
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ProtectedRoute: React.FC<{ children: React.ReactNode; standalone?: boolean }> = ({
+  children,
+  standalone = false,
+}) => {
   const { user, loading, approved, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -35,17 +38,18 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
       />
     );
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return standalone ? <>{children}</> : <DashboardLayout>{children}</DashboardLayout>;
 };
 
 export const PermissionRoute: React.FC<{
   action: PermissionAction;
   label: string;
   children: React.ReactNode;
-}> = ({ action, label, children }) => {
+  standalone?: boolean;
+}> = ({ action, label, children, standalone = false }) => {
   const { role } = useAuth();
   return (
-    <ProtectedRoute>
+    <ProtectedRoute standalone={standalone}>
       {can(role, action) ? (
         children
       ) : (
@@ -76,7 +80,7 @@ export const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children 
   const { user, loading, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -91,7 +95,7 @@ export const AdminMfaRoute: React.FC<{ children: React.ReactNode }> = ({ childre
   const { user, loading, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -110,7 +114,7 @@ export const AuthStatusRoute: React.FC<{
   const { user, loading, approved, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -132,7 +136,7 @@ export const AuthStatusRoute: React.FC<{
 };
 
 export const RouteSkeleton: React.FC = () => (
-  <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8">
+  <div className="min-h-dvh bg-canvas p-4 sm:p-6 lg:p-8">
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="space-y-2">
         <Skeleton className="h-7 w-48" />

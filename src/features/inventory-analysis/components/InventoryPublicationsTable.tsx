@@ -1,4 +1,7 @@
+import { BookOpen } from "lucide-react";
 import React, { useMemo, useState } from "react";
+
+import { SectionCardHeader } from "@/shared/components";
 
 import type { PublicationSituation, StockPublication } from "../types.js";
 
@@ -62,12 +65,13 @@ export const InventoryPublicationsTable: React.FC<InventoryPublicationsTableProp
 
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <div className="border-b border-line p-4">
-        <h2 className="font-bold text-ink">Publicações cadastradas</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          {filtered.length} de {publications.length} publicações
-        </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <SectionCardHeader
+        icon={BookOpen}
+        title="Publicações cadastradas"
+        description={`${filtered.length} de ${publications.length} publicações`}
+      />
+      <div className="space-y-4 p-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <label className="sr-only" htmlFor="inventory-search">
             Buscar publicação
           </label>
@@ -125,70 +129,74 @@ export const InventoryPublicationsTable: React.FC<InventoryPublicationsTableProp
             <option value="movement">Movimentação mais antiga</option>
           </select>
         </div>
-      </div>
-      {publications.length === 0 ? (
-        <p className="p-6 text-center text-sm text-ink-muted">Nenhuma publicação cadastrada para analisar.</p>
-      ) : filtered.length === 0 ? (
-        <p className="p-6 text-center text-sm text-ink-muted">Nenhuma publicação corresponde aos filtros.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-page text-xs uppercase text-ink-muted">
-              <tr>
-                <th scope="col" className="px-4 py-3">
-                  Publicação
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Categoria
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Disponíveis
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Mínimo
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Situação
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Última movimentação
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {filtered.map((publication) => (
-                <tr key={publication.id} className="text-ink">
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{publication.publicacao || "Sem título"}</p>
-                    <p className="text-xs text-ink-muted">{publication.codigo || "Sem código"}</p>
-                  </td>
-                  <td className="px-4 py-3">{publication.categoria}</td>
-                  <td className="px-4 py-3 font-semibold">
-                    {publication.quantidadeDisponivel} {publication.unidade}
-                  </td>
-                  <td className="px-4 py-3">
-                    {publication.estoqueMinimo} {publication.unidade}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${situationStyle[publication.situacao]}`}
-                    >
-                      {situationLabel[publication.situacao]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-ink-muted">
-                    {publication.ultimaMovimentacao
-                      ? new Date(publication.ultimaMovimentacao).toLocaleDateString("pt-BR")
-                      : publication.semMovimentacao90Dias
-                        ? "Há 90+ dias"
-                        : "Sem registro"}
-                  </td>
+        {publications.length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">
+            Nenhuma publicação cadastrada para analisar.
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">
+            Nenhuma publicação corresponde aos filtros.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-surface-muted text-xs uppercase text-ink-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3">
+                    Publicação
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Categoria
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Disponíveis
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Mínimo
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Situação
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Última movimentação
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-y divide-line">
+                {filtered.map((publication) => (
+                  <tr key={publication.id} className="text-ink">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{publication.publicacao || "Sem título"}</p>
+                      <p className="text-xs text-ink-muted">{publication.codigo || "Sem código"}</p>
+                    </td>
+                    <td className="px-4 py-3">{publication.categoria}</td>
+                    <td className="px-4 py-3 font-semibold">
+                      {publication.quantidadeDisponivel} {publication.unidade}
+                    </td>
+                    <td className="px-4 py-3">
+                      {publication.estoqueMinimo} {publication.unidade}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${situationStyle[publication.situacao]}`}
+                      >
+                        {situationLabel[publication.situacao]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-ink-muted">
+                      {publication.ultimaMovimentacao
+                        ? new Date(publication.ultimaMovimentacao).toLocaleDateString("pt-BR")
+                        : publication.semMovimentacao90Dias
+                          ? "Há 90+ dias"
+                          : "Sem registro"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </section>
   );
 };

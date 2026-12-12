@@ -1,6 +1,7 @@
+import { Calculator as CalculatorIcon } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { Card, useToast } from "@/shared/components";
+import { Card, PageHeader, useConfirm, useToast } from "@/shared/components";
 
 import { CalculatorHistoryPanel } from "../components/CalculatorHistoryPanel.js";
 import { CalculatorKeypad } from "../components/CalculatorKeypad.js";
@@ -25,6 +26,7 @@ export const Calculator: React.FC = () => {
   const [hasCalculated, setHasCalculated] = useState(false);
   const [history, setHistory] = useState<CalcHistory[]>([]);
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     return subscribeCalcHistory(setHistory, (error) => {
@@ -145,13 +147,23 @@ export const Calculator: React.FC = () => {
   };
 
   const handleClearHistory = async () => {
-    try {
-      await clearCalcHistory();
-      showToast("Histórico limpo.", "info");
-    } catch (error) {
-      console.error("Não foi possível limpar o histórico da calculadora:", error);
-      showToast("Não foi possível limpar o histórico.", "error");
-    }
+    const accepted = await confirm({
+      title: "Limpar histórico",
+      description: "Todos os cálculos salvos no histórico local serão apagados permanentemente.",
+      confirmText: "Limpar histórico",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await clearCalcHistory();
+          showToast("Histórico limpo.", "info");
+        } catch (error) {
+          console.error("Não foi possível limpar o histórico da calculadora:", error);
+          showToast("Não foi possível limpar o histórico.", "error");
+          throw error;
+        }
+      },
+    });
+    void accepted;
   };
 
   const tabs: { id: CalculatorTab; label: string }[] = [
@@ -161,46 +173,56 @@ export const Calculator: React.FC = () => {
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-      <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
-        <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
-          Motor Matemático
-        </span>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setActiveTab(t.id)}
-            className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
-              activeTab === t.id
-                ? "bg-primary text-white font-semibold shadow-ih-xs"
-                : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </Card>
+    <div className="space-y-6">
+      <PageHeader
+        icon={CalculatorIcon}
+        title="Calculadora"
+        description="Aritmética básica e fórmulas científicas com histórico local."
+      />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start max-w-5xl mx-auto">
+        <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
+          <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
+            Motor Matemático
+          </span>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
+                activeTab === t.id
+                  ? "bg-primary text-white font-semibold shadow-ih-xs"
+                  : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </Card>
 
-      <Card className="lg:col-span-3 space-y-5">
-        <CalculatorKeypad
-          activeTab={activeTab}
-          display={display}
-          equation={equation}
-          onAppend={appendChar}
-          onClear={handleClear}
-          onBackspace={handleBackspace}
-          onCalculate={calculateStandard}
-          onScientific={runScientific}
-        />
-        {activeTab === "HISTORICO" && (
-          <CalculatorHistoryPanel
-            history={history}
-            onClear={() => void handleClearHistory()}
-            onCopy={copyToClipboard}
-          />
-        )}
-      </Card>
+        <Card className="lg:col-span-3 space-y-5">
+          <div className="max-w-xl mx-auto">
+            <CalculatorKeypad
+              activeTab={activeTab}
+              display={display}
+              equation={equation}
+              onAppend={appendChar}
+              onClear={handleClear}
+              onBackspace={handleBackspace}
+              onCalculate={calculateStandard}
+              onScientific={runScientific}
+            />
+          </div>
+          {activeTab === "HISTORICO" && (
+            <CalculatorHistoryPanel
+              history={history}
+              onClear={() => void handleClearHistory()}
+              onCopy={copyToClipboard}
+            />
+          )}
+        </Card>
+      </div>
+      {dialog}
     </div>
   );
 };

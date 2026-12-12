@@ -18,8 +18,6 @@ spec:
               value: prod
             - name: FIREBASE_PROJECT_ID
               value: PROJECT_ID
-            - name: FIREBASE_STORAGE_BUCKET
-              value: PROJECT_ID.firebasestorage.app
             - name: FRONTEND_ORIGINS
               value: https://YOUR_VERCEL_DOMAIN
             - name: APP_FORCE_HTTPS

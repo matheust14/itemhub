@@ -1,7 +1,7 @@
 import { Calculator as CalcIcon, Clipboard, Trash2 } from "lucide-react";
 import React from "react";
 
-import { EmptyState } from "@/shared/components";
+import { EmptyState, IconBadge } from "@/shared/components";
 
 import type { CalcHistory } from "../services/calculatorHistory.js";
 
@@ -18,7 +18,10 @@ export const CalculatorHistoryPanel: React.FC<CalculatorHistoryPanelProps> = ({
 }) => (
   <div className="space-y-4">
     <div className="flex justify-between items-center">
-      <h3 className="font-display font-semibold text-sm text-ink">Histórico de cálculos recentes</h3>
+      <h3 className="font-display font-semibold text-sm text-ink flex items-center gap-2">
+        <IconBadge icon={CalcIcon} tone="primary" size="sm" />
+        Histórico de cálculos recentes
+      </h3>
       {history.length > 0 && (
         <button
           type="button"
@@ -33,7 +36,7 @@ export const CalculatorHistoryPanel: React.FC<CalculatorHistoryPanelProps> = ({
     <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
       {history.length === 0 ? (
         <EmptyState
-          icon={<CalcIcon className="w-5 h-5" />}
+          icon={CalcIcon}
           title="Nenhum cálculo registrado"
           description="Os resultados calculados aparecerão aqui para cópia rápida."
         />

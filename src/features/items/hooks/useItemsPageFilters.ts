@@ -41,6 +41,14 @@ export function useItemsPageFilters({ userId, searchParams }: UseItemsPageFilter
   }, [searchParams]);
 
   useEffect(() => {
+    const category = searchParams.get("category") || "";
+    const location = searchParams.get("location") || "";
+    if (!category && !location) return;
+    setSelectedCategory(category);
+    setSelectedLocation(location);
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!userId) return;
     try {
       localStorage.setItem(

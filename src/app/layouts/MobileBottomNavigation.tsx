@@ -11,7 +11,7 @@ interface MobileTab {
 const mobileTabs: MobileTab[] = [
   { label: "Início", path: "/", icon: LayoutDashboard },
   { label: "Itens", path: "/items", icon: Package },
-  { label: "Estoque", path: "/movements", icon: History },
+  { label: "Movimentações", path: "/movements", icon: History },
   { label: "Calc.", path: "/calculator", icon: Calculator },
 ];
 
@@ -23,7 +23,7 @@ interface MobileBottomNavigationProps {
 export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ activePath, onOpenMore }) => (
   <nav
     aria-label="Navegação principal"
-    className="shrink-0 border-t border-line bg-surface/95 backdrop-blur-md grid grid-cols-5"
+    className="ih-keyboard-hide shrink-0 border-t border-line bg-surface/95 backdrop-blur-md grid grid-cols-5"
     style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
   >
     {mobileTabs.map((tab) => {
@@ -37,7 +37,7 @@ export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ 
             isActive ? "text-primary-text" : "text-ink-muted active:text-ink"
           }`}
         >
-          <Icon className="w-5 h-5" />
+          <Icon className="w-5 h-5" strokeWidth={2.5} />
           <span>{tab.label}</span>
         </Link>
       );
@@ -47,7 +47,7 @@ export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ 
       onClick={onOpenMore}
       className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-ink-muted active:text-ink motion-fast"
     >
-      <Menu className="w-5 h-5" />
+      <Menu className="w-5 h-5" strokeWidth={2.5} />
       <span>Mais</span>
     </button>
   </nav>

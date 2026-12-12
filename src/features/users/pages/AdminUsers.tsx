@@ -1,13 +1,14 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Search, Shield } from "lucide-react";
+import { Search, Users } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { can } from "@/core/security";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, Input, Select } from "@/shared/components";
+import { Button, Card, Input, PageHeader, Select } from "@/shared/components";
 
+import { AdminUsersAnalytics } from "../components/AdminUsersAnalytics.js";
 import { AdminUsersResults } from "../components/AdminUsersResults.js";
 import { useAdminUserActions } from "../hooks/useAdminUserActions.js";
 import {
@@ -132,17 +133,30 @@ export const AdminUsers: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-5">
-        <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
-            <Shield className="h-5 w-5 text-primary-text" />
-            Usuários e permissões
-          </h1>
-          <p className="text-xs text-ink-secondary">
-            Gerencie os papéis de acesso. Todas as alterações são registradas na auditoria.
-          </p>
-        </div>
+      <PageHeader
+        icon={Users}
+        title="Usuários e permissões"
+        description="Gerencie os papéis de acesso. Todas as alterações são registradas na auditoria."
+      />
 
+      <AdminUsersAnalytics
+        users={filteredUsers}
+        loading={loading}
+        selectedRole={roleFilter}
+        selectedStatus={statusFilter}
+        onToggleRole={(nextRole) => {
+          setRoleFilter(nextRole);
+          setPageCursors([]);
+          setCursor(null);
+        }}
+        onToggleStatus={(nextStatus) => {
+          setStatusFilter(nextStatus);
+          setPageCursors([]);
+          setCursor(null);
+        }}
+      />
+
+      <Card className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Input
             aria-label="Buscar usuário por nome ou e-mail"
@@ -184,6 +198,7 @@ export const AdminUsers: React.FC = () => {
 
         <AdminUsersResults
           users={filteredUsers}
+          currentUid={currentUser?.uid}
           isMobile={isMobile}
           loading={loading}
           loadError={loadError}

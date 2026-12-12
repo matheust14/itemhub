@@ -24,7 +24,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface-muted p-1 border border-line ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1 rounded-[12px] bg-surface-muted p-1 border border-line ${className}`}
     >
       {items.map((tab) => {
         const active = tab.id === value;
@@ -35,7 +35,7 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium motion-fast ${
+            className={`inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium motion-fast ${
               active
                 ? "bg-surface text-ink shadow-ih-xs border border-line"
                 : "text-ink-secondary hover:text-ink border border-transparent"
@@ -67,11 +67,15 @@ export const ThemeToggle: React.FC<{ compact?: boolean }> = ({ compact = false }
       onClick={toggleTheme}
       aria-label={isDark ? "Mudar para modo claro" : "Mudar para modo escuro"}
       title={isDark ? "Modo claro" : "Modo escuro"}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast ${
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast ${
         compact ? "w-10 h-10" : "h-9 px-3 text-xs font-medium"
       }`}
     >
-      {isDark ? <Sun className="w-4 h-4 text-warning" /> : <Moon className="w-4 h-4 text-primary-text" />}
+      {isDark ? (
+        <Sun className="w-4 h-4 text-warning" strokeWidth={2.5} />
+      ) : (
+        <Moon className="w-4 h-4 text-primary-text" strokeWidth={2.5} />
+      )}
       {!compact && <span>{isDark ? "Claro" : "Escuro"}</span>}
     </button>
   );

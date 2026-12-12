@@ -4,22 +4,16 @@ server:
   max-http-request-header-size: 16KB
   tomcat:
     connection-timeout: 5s
-    max-http-form-post-size: 7MB
 
 spring:
   application:
     name: itemhub-security-api
-  servlet:
-    multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
   jackson:
     deserialization:
       fail-on-unknown-properties: true
 
 firebase:
   project-id: ${FIREBASE_PROJECT_ID:}
-  storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
   service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON:}
 
 app:

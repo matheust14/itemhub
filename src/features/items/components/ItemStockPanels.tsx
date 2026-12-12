@@ -1,7 +1,16 @@
 import { ArrowRight, Calculator, History, Layers, TrendingDown, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Button, Card, EmptyState, Input, Modal, UserByline } from "@/shared/components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconBadge,
+  Input,
+  Modal,
+  NumberStepper,
+  UserByline,
+} from "@/shared/components";
 import type { StockMovement } from "@/shared/types";
 
 export function ItemStockActions({
@@ -17,7 +26,7 @@ export function ItemStockActions({
     <Card className="flex flex-col justify-between space-y-6">
       <div>
         <h3 className="font-display font-semibold text-base text-ink mb-1.5 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-primary-text" />
+          <IconBadge icon={Layers} tone="primary" size="sm" />
           Lançamento rápido
         </h3>
         <p className="text-xs text-ink-secondary leading-relaxed">
@@ -47,7 +56,7 @@ export function ItemStockActions({
             onClick={() => onOpenMovement("AJUSTE", currentQty)}
           >
             <Layers className="w-4 h-4 text-warning" />
-            Ajustar saldo
+            Ajustar quantidade
           </Button>
           <Link to="/calculator" className="block pt-2 border-t border-line">
             <Button variant="ghost" size="md" className="w-full">
@@ -75,7 +84,7 @@ export function ItemStockMovementHistory({
   return (
     <Card>
       <h3 className="font-display text-base font-semibold text-ink mb-4 flex items-center gap-2">
-        <History className="w-4 h-4 text-primary-text" />
+        <IconBadge icon={History} tone="primary" size="sm" />
         Histórico de movimentações
       </h3>
       <div className="max-h-80 overflow-y-auto divide-y divide-line">
@@ -91,7 +100,7 @@ export function ItemStockMovementHistory({
           </div>
         ) : movements.length === 0 ? (
           <EmptyState
-            icon={<History className="w-5 h-5" />}
+            icon={History}
             title="Nenhuma movimentação registrada"
             description="As entradas, saídas e ajustes desta publicação aparecerão aqui."
           />
@@ -131,7 +140,7 @@ export function ItemStockMovementHistory({
                   {movement.quantity.toLocaleString("pt-BR")}
                 </span>
                 <span className="text-[11px] text-ink-muted">
-                  Saldo:{" "}
+                  Quantidade após a movimentação:{" "}
                   {movement.nextQuantity !== undefined ? movement.nextQuantity.toLocaleString("pt-BR") : "—"}
                 </span>
               </div>
@@ -170,6 +179,9 @@ export function ItemStockMovementModal({
   onQuantityChange: (quantity: number) => void;
   onReasonChange: (reason: string) => void;
 }) {
+  const movementTone = type === "ENTRADA" ? "success" : type === "SAIDA" ? "danger" : "warning";
+  const movementIcon = type === "ENTRADA" ? TrendingUp : type === "SAIDA" ? TrendingDown : Layers;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -179,8 +191,11 @@ export function ItemStockMovementModal({
           ? "Registrar entrada (+)"
           : type === "SAIDA"
             ? "Registrar saída (−)"
-            : "Ajustar saldo"
+            : "Ajustar quantidade"
       }
+      description={`Estoque atual: ${currentQty.toLocaleString("pt-BR")} un`}
+      icon={movementIcon}
+      tone={movementTone}
       onConfirm={onConfirm}
       confirmText={
         type === "ENTRADA"
@@ -229,28 +244,24 @@ export function ItemStockMovementModal({
           </button>
         </div>
 
-        <Input
-          label={type === "AJUSTE" ? "Saldo após o ajuste" : "Quantidade de exemplares"}
-          type="number"
+        <NumberStepper
+          label={type === "AJUSTE" ? "Quantidade após o ajuste" : "Quantidade de exemplares"}
           min={type === "AJUSTE" ? 0 : 1}
-          value={quantity}
           max={1_000_000_000}
-          onChange={(event) => {
-            const value = Number.parseInt(event.target.value, 10);
-            onQuantityChange(Math.max(type === "AJUSTE" ? 0 : 1, Number.isNaN(value) ? 0 : value));
-          }}
+          value={quantity}
+          onChange={(next) => onQuantityChange(Math.max(type === "AJUSTE" ? 0 : 1, next))}
         />
 
         <div className="p-3.5 bg-surface-muted/60 rounded-xl border border-line flex items-center justify-between text-xs">
           <div className="text-center">
-            <span className="text-ink-muted text-[11px] block">Estoque atual</span>
+            <span className="text-ink-muted text-[11px] block">Quantidade atual</span>
             <span className="font-semibold text-ink-secondary tabular-nums">
               {currentQty.toLocaleString("pt-BR")} un
             </span>
           </div>
           <ArrowRight className="w-4 h-4 text-primary-text shrink-0" />
           <div className="text-center">
-            <span className="text-ink-muted text-[11px] block">Estoque resultante</span>
+            <span className="text-ink-muted text-[11px] block">Quantidade resultante</span>
             <span className={`font-bold tabular-nums ${projectQty <= 0 ? "text-danger" : "text-success"}`}>
               {projectQty.toLocaleString("pt-BR")} un
             </span>

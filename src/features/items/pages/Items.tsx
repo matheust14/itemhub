@@ -1,5 +1,5 @@
-import { Plus, RefreshCw } from "lucide-react";
-import React, { useEffect } from "react";
+import { Package, Plus, RefreshCw } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
@@ -7,9 +7,10 @@ import { usePermission } from "@/core/security/usePermission.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { Button, useConfirm, useToast } from "@/shared/components";
+import { Button, PageHeader, useConfirm, useToast } from "@/shared/components";
 
 import { ItemFormModal } from "../components/ItemFormModal.js";
+import { ItemsAnalytics } from "../components/ItemsAnalytics.js";
 import { ItemsBulkActions } from "../components/ItemsBulkActions.js";
 import { ItemsFilters } from "../components/ItemsFilters.js";
 import { ItemsListingResults } from "../components/ItemsListingResults.js";
@@ -103,17 +104,15 @@ export const Items: React.FC = () => {
   const {
     form,
     formErrors,
-    handleImageChange,
     handleOpenCreate,
     handleOpenEdit,
     handleRequestClose,
     handleSave,
-    imagePreview,
     isModalOpen,
     isSaving,
     modalTitle,
     onChange,
-  } = useItemForm({ categories, locations, confirm, showToast });
+  } = useItemForm({ categories, locations, items, confirm, showToast });
   const { handleDuplicate, requestDeleteItem } = useItemsManagementActions({ confirm, showToast });
 
   useEffect(() => {
@@ -147,6 +146,21 @@ export const Items: React.FC = () => {
     void refreshData();
   });
 
+  // FAB só no mobile: some ao rolar para baixo e volta ao subir.
+  const [fabHidden, setFabHidden] = useState(false);
+  const lastScrollTop = useRef(0);
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target.scrollHeight <= target.clientHeight + 8) return;
+      const top = target.scrollTop;
+      setFabHidden(top > lastScrollTop.current && top > 96);
+      lastScrollTop.current = top;
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, []);
+
   const filteredItems = items
     .filter((item) => {
       const matchesLocation = selectedLocation ? item.locationId === selectedLocation : true;
@@ -162,14 +176,11 @@ export const Items: React.FC = () => {
 
   return (
     <div className="space-y-6" {...pullHandlers}>
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink">Controle de publicações</h1>
-          <p className="text-xs text-ink-secondary mt-1">
-            Gestão e acompanhamento das literaturas disponíveis no Salão do Reino.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+      <PageHeader
+        icon={Package}
+        title="Controle de publicações"
+        description="Gestão e acompanhamento das literaturas disponíveis no Salão do Reino."
+        secondaryActions={
           <Button
             variant="outline"
             size="md"
@@ -179,14 +190,32 @@ export const Items: React.FC = () => {
           >
             <RefreshCw className="w-4 h-4" />
           </Button>
-          {canEditItems && (
+        }
+        primaryAction={
+          canEditItems ? (
             <Button variant="primary" size="md" onClick={handleOpenCreate}>
               <Plus className="w-4 h-4" />
               Nova publicação
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
+
+      <ItemsAnalytics
+        items={filteredItems}
+        categories={categories}
+        loading={loading}
+        selectedStatus={selectedStatus}
+        selectedCategory={selectedCategory}
+        onToggleStatus={(status) => {
+          setSelectedStatus(status);
+          resetPagination();
+        }}
+        onToggleCategory={(categoryId) => {
+          setSelectedCategory(categoryId);
+          resetPagination();
+        }}
+      />
 
       <ItemsFilters
         taxonomyError={taxonomyError}
@@ -284,14 +313,23 @@ export const Items: React.FC = () => {
       />
 
       {canEditItems && (
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          aria-label="Nova publicação"
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg md:hidden motion-fast"
+        <div
+          className={`ih-keyboard-hide group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 transition-all duration-200 motion-reduce:transition-none md:hidden ${
+            fabHidden ? "translate-y-20 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+          }`}
         >
-          <Plus className="h-6 w-6" />
-        </button>
+          <span className="rounded-full bg-surface-elevated border border-line px-3 py-1.5 text-xs font-semibold text-ink shadow-ih-md opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+            Nova publicação
+          </span>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            aria-label="Nova publicação"
+            className="flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg motion-fast"
+          >
+            <Plus className="h-6 w-6" />
+          </button>
+        </div>
       )}
 
       <ItemFormModal
@@ -304,9 +342,7 @@ export const Items: React.FC = () => {
         errors={formErrors}
         categories={categories}
         locations={locations}
-        imagePreview={imagePreview}
         onChange={onChange}
-        onImageChange={handleImageChange}
       />
 
       {dialog}

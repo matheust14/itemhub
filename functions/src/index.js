@@ -4,11 +4,6 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 
 import { archiveAuditRecord } from "./archive.js";
 
-const archiveBucketName = process.env.AUDIT_ARCHIVE_BUCKET;
-if (!archiveBucketName) {
-  throw new Error("AUDIT_ARCHIVE_BUCKET must reference the locked audit archive bucket.");
-}
-
 export const archiveAuditLog = onDocumentCreated(
   {
     document: "auditLogs/{auditId}",
@@ -19,6 +14,10 @@ export const archiveAuditLog = onDocumentCreated(
   async (event) => {
     const snapshot = event.data;
     if (!snapshot) throw new Error("Firestore delivered an audit event without a document snapshot.");
+    const archiveBucketName = process.env.AUDIT_ARCHIVE_BUCKET;
+    if (!archiveBucketName) {
+      throw new Error("AUDIT_ARCHIVE_BUCKET must reference the locked audit archive bucket.");
+    }
 
     await archiveAuditRecord({
       bucket: getStorage().bucket(archiveBucketName),
