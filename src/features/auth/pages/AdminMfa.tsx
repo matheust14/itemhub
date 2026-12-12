@@ -53,7 +53,7 @@ export const AdminMfa: React.FC = () => {
   };
 
   return (
-    <main className="min-h-dvh bg-canvas px-4 py-10">
+    <main className="auth-screen min-h-dvh bg-canvas px-4 py-10">
       <Card className="mx-auto max-w-xl space-y-5 p-6 sm:p-8">
         <div>
           <h1 className="font-display text-xl font-bold text-ink">Proteja sua conta de administrador</h1>

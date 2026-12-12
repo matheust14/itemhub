@@ -13,7 +13,7 @@ const AccessShell: React.FC<{
   badge?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ title, badge, children }) => (
-  <div className="min-h-dvh bg-canvas px-4 py-10 flex items-center justify-center relative">
+  <div className="auth-screen min-h-dvh bg-canvas px-4 py-10 flex items-center justify-center relative">
     <div className="fixed top-4 right-4 z-20">
       <ThemeToggle compact />
     </div>

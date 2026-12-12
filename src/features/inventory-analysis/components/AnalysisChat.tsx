@@ -402,9 +402,7 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
         <main className="ai-chat-main">
           {isEmpty ? (
             <div className="ai-chat-hero">
-              <div className="ai-chat-hero-logo-wrap">
-                <img src="/icon.svg" alt="ItemHub" className="ai-chat-hero-logo" />
-              </div>
+              <Logo className="ai-chat-hero-logo" />
               <h1 className="ai-chat-hero-title">
                 {name ? (
                   <>

@@ -1247,24 +1247,10 @@ a.dashboard-movement-name:hover {
   position: relative;
 }
 
-.ai-chat-hero-logo-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px;
-  border-radius: 28px;
-  background: radial-gradient(circle at 30% 25%, rgba(75, 139, 245, 0.22), rgba(15, 21, 38, 0.6) 70%);
-  border: 1px solid rgba(120, 150, 220, 0.18);
-  box-shadow:
-    0 0 44px rgba(75, 139, 245, 0.22),
-    inset 0 0 24px rgba(75, 139, 245, 0.08);
-}
-
 .ai-chat-hero-logo {
   width: 72px;
   height: 72px;
   display: block;
-  object-fit: cover;
   filter: drop-shadow(0 4px 14px rgba(75, 139, 245, 0.35));
 }
 
@@ -1871,11 +1857,6 @@ a.dashboard-movement-name:hover {
   .ai-chat-column {
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  .ai-chat-hero-logo-wrap {
-    padding: 10px;
-    border-radius: 22px;
   }
 
   .ai-chat-hero-logo {
@@ -2532,7 +2513,6 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
    overflow:clip evita scroll interno e não cria scroll container (preserva overflow-y:visible). */
 .ih-card {
   min-width: 0;
-  max-width: 100%;
   overflow: hidden;
   overflow-x: clip;
   overflow-y: visible;
@@ -2544,6 +2524,11 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   .ih-card {
     padding: 14px;
     gap: 12px;
+  }
+
+  /* Telas de autenticação: card de página mantém o padding original (p-6) */
+  .auth-screen .ih-card {
+    padding: 1.5rem;
   }
 }
 
