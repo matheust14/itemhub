@@ -1,6 +1,5 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
@@ -21,6 +20,7 @@ import { DashboardSidebar } from "./DashboardSidebar.js";
 import { GlobalSearchDialog } from "./GlobalSearchDialog.js";
 import { dashboardAdminNavItems, dashboardNavItems, getDashboardBreadcrumb } from "./layoutNavigation.js";
 import { MobileBottomNavigation } from "./MobileBottomNavigation.js";
+import { SidebarEdgeHandle } from "./SidebarEdgeHandle.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -38,6 +38,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   const location = useLocation();
   const isDashboard = location.pathname === "/";
@@ -55,6 +57,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   useEffect(() => {
     if (isDesktop) setIsMobileMenuOpen(false);
   }, [isDesktop]);
+
+  // Foco entra no painel ao abrir e retorna ao elemento que abriu ao fechar.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    mobileMenuPanelRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     if (status === "APPROVED" && consumeWelcomePending()) {
@@ -181,12 +193,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     >
       {isDesktop && (
         <aside
-          className={`${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}
+          className={`relative ${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}
         >
           <DashboardSidebar
             {...sidebarProps}
             collapsed={isSidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapse}
+          />
+          <SidebarEdgeHandle
+            variant="desktop"
+            collapsed={isSidebarCollapsed}
+            onClick={toggleSidebarCollapse}
           />
         </aside>
       )}
@@ -197,7 +214,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: reduceMotion ? 0.12 : 0.25, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 z-50 flex overflow-hidden"
           >
             <div
@@ -205,21 +222,29 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
               onClick={() => setIsMobileMenuOpen(false)}
             />
             <motion.div
+              ref={mobileMenuPanelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu de navegação"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              className="relative w-64 max-w-[82vw] h-full shadow-ih-lg"
+              transition={
+                reduceMotion ? { duration: 0.12 } : { duration: 0.3, ease: [0.32, 0.72, 0, 1] }
+              }
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.4, right: 0 }}
+              dragMomentum={false}
+              onDragEnd={(_, info) => {
+                // velocity em px/ms: gesto rápido ≈ >0.5 px/ms para a esquerda
+                if (info.offset.x < -80 || info.velocity.x < -0.5) setIsMobileMenuOpen(false);
+              }}
+              className="relative w-64 max-w-[82vw] h-full shadow-ih-lg outline-none"
             >
               <DashboardSidebar {...sidebarProps} />
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Fechar menu"
-                className="absolute top-3 -right-12 w-10 h-10 flex items-center justify-center bg-surface text-ink rounded-xl shadow-ih-md"
-              >
-                <X className="w-4 h-4" strokeWidth={2.5} />
-              </button>
+              <SidebarEdgeHandle variant="close" onClick={() => setIsMobileMenuOpen(false)} />
             </motion.div>
           </motion.div>
         )}
@@ -254,7 +279,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         />
 
         <main
-          className={`flex-1 overflow-y-auto overflow-x-clip min-w-0 ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
+          className={`flex-1 min-w-0 overflow-x-clip ${isCompact && isMobileMenuOpen ? "overflow-hidden" : "overflow-y-auto"} ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
         >
           <motion.div
             key={location.pathname}
@@ -278,6 +303,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             activePath={location.pathname}
             onOpenMore={() => setIsMobileMenuOpen(true)}
           />
+        )}
+
+        {/* Aba flutuante para reabrir o menu (fica montada para devolver o foco ao fechar) */}
+        {isMobile && (
+          <div className={isMobileMenuOpen ? "hidden" : undefined}>
+            <SidebarEdgeHandle variant="open" onClick={() => setIsMobileMenuOpen(true)} />
+          </div>
         )}
 
         <WelcomeCard

@@ -1,13 +1,13 @@
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "framer-motion";
 import { AlertTriangle, Check, CheckCircle2, Info, type LucideIcon, Trash2, X } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, type ButtonProps, Input } from "./forms.js";
 
 // Design tokens de tom para ícone do cabeçalho (fundo translúcido + ícone na cor do tom)
 export type ModalTone = "primary" | "success" | "warning" | "danger" | "accent";
 export type ModalLayout = "default" | "confirm";
-export type ModalSize = "sm" | "md" | "lg";
+export type ModalSize = "sm" | "md" | "lg" | "xl";
 
 const TONE_BADGE: Record<ModalTone, string> = {
   primary: "bg-primary-soft text-primary-text",
@@ -41,24 +41,23 @@ const CONFIRM_ICON: Record<string, LucideIcon> = {
 
 const MODAL_SIZE: Record<ModalSize, string> = {
   sm: "sm:max-w-[440px]",
-  md: "sm:max-w-[540px]",
-  lg: "sm:max-w-[680px]",
+  md: "sm:max-w-[560px]",
+  lg: "sm:max-w-[640px]",
+  xl: "sm:max-w-[880px]",
 };
 
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    useCallback(
-      (onStoreChange) => {
-        const list = window.matchMedia(query);
-        list.addEventListener("change", onStoreChange);
-        return () => list.removeEventListener("change", onStoreChange);
-      },
-      [query]
-    ),
-    () => window.matchMedia(query).matches,
-    () => false
-  );
-}
+// Bottom sheet: o painel sobe de baixo em todas as telas (mobile full-width,
+// desktop centralizado com largura máxima). Apenas transform/opacity são animados.
+const SHEET_EASE = [0.32, 0.72, 0, 1] as const;
+const SHEET_ENTER_S = 0.32;
+const SHEET_EXIT_S = 0.22;
+const OVERLAY_ENTER_S = 0.25;
+const OVERLAY_EXIT_S = 0.2;
+const DRAG_CLOSE_RATIO = 0.3;
+const DRAG_CLOSE_VELOCITY = 600;
+
+// z-index monotônico: modais empilhados sempre ficam acima dos anteriores.
+let nextModalZIndex = 50;
 
 // Header fixo do modal (usado internamente; exportado para composições customizadas)
 export const ModalHeader: React.FC<{
@@ -162,7 +161,7 @@ export const ModalFooter: React.FC<{
   className?: string;
 }> = ({ children, shadowed, className = "" }) => (
   <div
-    className={`border-t border-line px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 sm:px-6 ${
+    className={`border-t border-line px-5 pb-[calc(16px_+_env(safe-area-inset-bottom,0px))] pt-3.5 sm:px-6 ${
       shadowed ? "shadow-[0_-14px_24px_-18px_rgba(2,6,23,0.55)]" : ""
     } transition-shadow duration-150 ${className}`}
   >
@@ -186,6 +185,9 @@ interface ModalProps {
   /** Substitui o rodapé padrão (Cancelar + confirmar). `null` remove o rodapé. */
   footer?: React.ReactNode;
   size?: ModalSize;
+  /** Eventos de hover no painel (ex.: pausar auto-close). */
+  onPanelMouseEnter?: React.MouseEventHandler<HTMLDivElement>;
+  onPanelMouseLeave?: React.MouseEventHandler<HTMLDivElement>;
   children: React.ReactNode;
 }
 
@@ -204,14 +206,23 @@ export const Modal: React.FC<ModalProps> = ({
   isLoading = false,
   footer,
   size = "md",
+  onPanelMouseEnter,
+  onPanelMouseLeave,
   children,
 }) => {
-  const isSheet = useMediaQuery("(max-width: 639px)");
   const reducedMotion = useReducedMotion();
   const dragControls = useDragControls();
   const titleId = React.useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [scrollState, setScrollState] = useState({ top: false, scrollable: false });
+  const [zIndex, setZIndex] = useState(50);
+
+  // Modais empilhados recebem z-index crescente na ordem de abertura.
+  useEffect(() => {
+    if (!isOpen) return;
+    setZIndex(nextModalZIndex);
+    nextModalZIndex += 10;
+  }, [isOpen]);
 
   const resolvedTone: ModalTone = tone ?? TONE_FROM_VARIANT[confirmVariant] ?? "primary";
   const ConfirmIcon = CONFIRM_ICON[confirmVariant] ?? Check;
@@ -245,10 +256,15 @@ export const Modal: React.FC<ModalProps> = ({
     const focusableSelector =
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const focusableElements = Array.from(dialog?.querySelectorAll<HTMLElement>(focusableSelector) || []);
+    // Foco inicial: confirmações destrutivas vão para "Cancelar"; formulários vão
+    // para o primeiro campo; demais casos, primeiro elemento focável.
+    const firstField = dialog?.querySelector<HTMLElement>(
+      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])'
+    );
     const initialFocus =
       confirmVariant === "danger" && layout === "confirm"
         ? dialog?.querySelector<HTMLElement>("[data-modal-cancel]")
-        : focusableElements[0];
+        : (firstField ?? focusableElements[0]);
     initialFocus?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -299,26 +315,21 @@ export const Modal: React.FC<ModalProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [isOpen, children]);
 
-  const sheetMotion = isSheet
+  const panelMotion = reducedMotion
     ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0, transition: { duration: 0.15 } },
+        transition: { duration: 0.15 },
+      }
+    : {
         initial: { y: "100%" },
         animate: { y: 0 },
         exit: {
           y: "100%",
-          transition: { duration: reducedMotion ? 0 : 0.16, ease: [0.2, 0.8, 0.2, 1] as const },
+          transition: { duration: SHEET_EXIT_S, ease: SHEET_EASE },
         },
-        transition: { duration: reducedMotion ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] as const },
-      }
-    : {
-        initial: { opacity: 0, scale: 0.97, y: 8 },
-        animate: { opacity: 1, scale: 1, y: 0 },
-        exit: {
-          opacity: 0,
-          scale: 0.97,
-          y: 8,
-          transition: { duration: reducedMotion ? 0 : 0.16, ease: [0.2, 0.8, 0.2, 1] as const },
-        },
-        transition: { duration: reducedMotion ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] as const },
+        transition: { duration: SHEET_ENTER_S, ease: SHEET_EASE },
       };
 
   const footerShadowed = scrollState.scrollable;
@@ -329,62 +340,77 @@ export const Modal: React.FC<ModalProps> = ({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+          exit={{
+            opacity: 0,
+            transition: { duration: reducedMotion ? 0.15 : OVERLAY_EXIT_S, ease: [0.4, 0, 0.2, 1] },
+          }}
+          transition={{
+            duration: reducedMotion ? 0.15 : OVERLAY_ENTER_S,
+            ease: [0.4, 0, 0.2, 1],
+          }}
+          className="fixed inset-0 z-50 flex items-end justify-center"
+          style={{ zIndex }}
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+          <div
             onClick={() => {
               if (!isLoading) onClose();
             }}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-[6px]"
+            className="absolute inset-0 bg-black/45"
           />
 
           <motion.div
             ref={dialogRef}
-            {...sheetMotion}
-            drag={isSheet && !isLoading ? "y" : false}
+            {...panelMotion}
+            drag={isLoading ? false : "y"}
             dragListener={false}
             dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.5 }}
             dragMomentum={false}
             onDragEnd={(_, info) => {
-              if (!isLoading && (info.offset.y > 110 || info.velocity.y > 700)) onClose();
+              if (isLoading) return;
+              const height = dialogRef.current?.offsetHeight ?? 0;
+              if (info.offset.y > height * DRAG_CLOSE_RATIO || info.velocity.y > DRAG_CLOSE_VELOCITY) {
+                onClose();
+              }
             }}
+            onMouseEnter={onPanelMouseEnter}
+            onMouseLeave={onPanelMouseLeave}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className={`relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[24px] border border-line bg-surface shadow-[0_24px_60px_-16px_rgba(2,6,23,0.45)] sm:max-h-[86dvh] sm:rounded-[20px] ${MODAL_SIZE[size]}`}
+            className={`relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[20px] border border-line bg-surface shadow-[0_-8px_30px_rgba(0,0,0,0.15)] ${MODAL_SIZE[size]}`}
           >
-            {isSheet && (
-              <div
-                onPointerDown={(event) => {
-                  if (!isLoading) dragControls.start(event);
-                }}
-                className="flex cursor-grab touch-none items-center justify-center pb-1 pt-2.5 active:cursor-grabbing"
-                aria-hidden="true"
-              >
-                <div className="h-1 w-9 rounded-full bg-ink-muted/40" />
-              </div>
-            )}
+            <div
+              onPointerDown={(event) => {
+                if (!isLoading) dragControls.start(event);
+              }}
+              className="flex cursor-grab touch-none items-center justify-center pb-1 pt-2.5 active:cursor-grabbing"
+              aria-hidden="true"
+            >
+              <div className="h-1 w-10 rounded-full bg-ink-muted/40" />
+            </div>
 
-            <ModalHeader
-              title={title}
-              description={description}
-              icon={icon}
-              tone={resolvedTone}
-              onClose={onClose}
-              closeDisabled={isLoading}
-              titleId={titleId}
-              layout={layout}
-              shadowed={layout === "default" && scrollState.top}
-            />
+            <div
+              onPointerDown={(event) => {
+                if (isLoading || (event.target as HTMLElement).closest("button")) return;
+                dragControls.start(event);
+              }}
+              className="touch-none"
+            >
+              <ModalHeader
+                title={title}
+                description={description}
+                icon={icon}
+                tone={resolvedTone}
+                onClose={onClose}
+                closeDisabled={isLoading}
+                titleId={titleId}
+                layout={layout}
+                shadowed={layout === "default" && scrollState.top}
+              />
+            </div>
 
             <ModalBody bodyRef={bodyRef} onScroll={handleBodyScroll}>
               {children}

@@ -135,7 +135,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                 )}
               </div>
             </div>
-            <div className="max-h-[70vh] flex-1 overflow-y-auto divide-y divide-line sm:max-h-[75vh] max-sm:max-h-none">
+            <div className="max-h-[70dvh] flex-1 overflow-y-auto divide-y divide-line sm:max-h-[75dvh] max-sm:max-h-none">
               {notificationsLoading ? (
                 <div className="space-y-3 p-5" aria-label="Carregando notificações">
                   <div className="ih-skeleton h-3.5 w-2/3 rounded" />

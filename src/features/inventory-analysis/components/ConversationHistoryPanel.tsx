@@ -60,15 +60,76 @@ export const ConversationHistoryPanel: React.FC<ConversationHistoryPanelProps> =
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(
+    null
+  );
 
   useEffect(() => {
     if (!open) {
       setQuery("");
       setRenamingId(null);
       setConfirmingId(null);
+      setDragY(0);
+      setDragging(false);
+      dragRef.current = null;
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  const handleDragStart = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if ((event.target as HTMLElement).closest("button")) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastT: event.timeStamp,
+      velocity: 0,
+    };
+    setDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handleDragMove = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const delta = Math.max(0, event.clientY - drag.startY);
+    const elapsed = event.timeStamp - drag.lastT;
+    if (elapsed > 0) drag.velocity = (event.clientY - drag.lastY) / elapsed;
+    drag.lastY = event.clientY;
+    drag.lastT = event.timeStamp;
+    setDragY(delta);
+  };
+
+  const handleDragEnd = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    const height = panelRef.current?.offsetHeight ?? 0;
+    if (dragY > height * 0.3 || drag.velocity > 0.5) {
+      onClose();
+    } else {
+      setDragY(0);
+    }
+  };
 
   useEffect(() => {
     if (renamingId) renameInputRef.current?.focus();
@@ -107,12 +168,30 @@ export const ConversationHistoryPanel: React.FC<ConversationHistoryPanelProps> =
         aria-hidden="true"
       />
       <aside
-        className={`ai-chat-drawer ${open ? "ai-chat-drawer--open" : ""}`}
+        ref={panelRef}
+        className={`ai-chat-drawer ${open ? "ai-chat-drawer--open" : ""} ${
+          dragging ? "ai-chat-drawer--dragging" : ""
+        }`}
+        style={open && dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
         role="dialog"
         aria-modal="true"
         aria-label="Conversas anteriores"
       >
-        <div className="ai-chat-drawer-head">
+        <div
+          className="ai-chat-drawer-grip"
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          aria-hidden="true"
+        />
+        <div
+          className="ai-chat-drawer-head"
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+        >
           <h2 className="ai-chat-drawer-title">Conversas</h2>
           <button type="button" className="ai-chat-icon-btn" onClick={onClose} aria-label="Fechar histórico">
             <X size={18} />

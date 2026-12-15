@@ -228,7 +228,7 @@ export const InventoryAnalysisPage: React.FC = () => {
         onOpenNavMenu={openNavMenu}
         navMenuOpen={navMenuOpen}
       />
-      <AppNavMenu open={navMenuOpen} onClose={closeNavMenu} />
+      <AppNavMenu open={navMenuOpen} onClose={closeNavMenu} onOpen={openNavMenu} />
       <ConversationHistoryPanel
         open={historyOpen}
         conversations={conversations}
