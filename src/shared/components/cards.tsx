@@ -1,6 +1,9 @@
 import { motion } from "framer-motion";
-import { Inbox } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import React from "react";
+
+import { AnimatedNumber } from "./charts.js";
+import { IconBadge } from "./iconBadge.js";
 
 // 5. Card Superfície Limpa
 export const Card: React.FC<{ children: React.ReactNode; className?: string; hoverEffect?: boolean }> = ({
@@ -12,9 +15,9 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string; hov
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className={`bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-ih-sm ${
-        hoverEffect ? "hover:border-line-strong hover:shadow-ih-md motion-base" : ""
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className={`ih-card bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-ih-xs ${
+        hoverEffect ? "hover:border-line hover:shadow-ih-sm motion-base" : ""
       } ${className}`}
     >
       {children}
@@ -59,11 +62,11 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
   };
 
   const iconTones: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
-    primary: "bg-primary/10 text-primary-text group-hover:bg-primary group-hover:text-white",
-    success: "bg-success/10 text-success group-hover:bg-success-solid group-hover:text-white",
-    warning: "bg-warning/10 text-warning group-hover:bg-warning-solid group-hover:text-white",
-    danger: "bg-danger/10 text-danger group-hover:bg-danger-solid group-hover:text-white",
-    accent: "bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white",
+    primary: "bg-primary",
+    success: "bg-success-solid",
+    warning: "bg-warning-solid",
+    danger: "bg-danger-solid",
+    accent: "bg-accent",
   };
 
   const progressFills: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
@@ -74,15 +77,23 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
     accent: "bg-accent",
   };
 
+  const statToneClass: Record<NonNullable<MetricSquareCardProps["badgeVariant"]>, string> = {
+    primary: "ih-stat--info",
+    success: "ih-stat--success",
+    warning: "ih-stat--warning",
+    danger: "ih-stat--danger",
+    accent: "ih-stat--info",
+  };
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-h-[44px] text-left bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-ih-sm flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line-strong hover:shadow-ih-md hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className={`ih-card ih-stat ${statToneClass[badgeVariant]} w-full min-h-[44px] text-left border border-line rounded-2xl p-4 sm:p-5 shadow-ih-xs flex flex-col justify-between gap-4 motion-base group relative overflow-hidden select-none cursor-pointer touch-manipulation hover:border-line hover:shadow-ih-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
     >
       <div className="flex items-center justify-between gap-2">
         <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 motion-fast ${iconTones[badgeVariant]}`}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-ih-xs ring-1 ring-black/5 motion-fast group-hover:scale-105 ${iconTones[badgeVariant]}`}
         >
           {icon}
         </div>
@@ -98,8 +109,8 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
       <div>
         <span className="text-xs font-medium text-ink-secondary block">{title}</span>
         <div className="flex items-baseline gap-1.5 mt-1">
-          <span className="text-2xl sm:text-[28px] font-display font-bold text-ink tracking-tight tabular-nums leading-none">
-            {typeof value === "number" ? value.toLocaleString("pt-BR") : value}
+          <span className="text-xl sm:text-[26px] font-semibold text-ink tracking-tight tabular-nums leading-none">
+            {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
           </span>
           {unit && <span className="text-xs text-ink-muted font-medium">{unit}</span>}
         </div>
@@ -120,9 +131,7 @@ export const MetricSquareCard: React.FC<MetricSquareCardProps> = ({
         )}
         <div className="flex justify-between items-center text-[11px] text-ink-muted">
           {trendText && <span className="text-ink-secondary font-medium tabular-nums">{trendText}</span>}
-          <span className="group-hover:text-primary-text font-medium motion-fast ml-auto">
-            {footerActionText}
-          </span>
+          <span className="text-ink-secondary font-medium ml-auto">{footerActionText}</span>
         </div>
       </div>
     </button>
@@ -147,7 +156,7 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
 
   const labels: Record<string, string> = {
     DISPONIVEL: "Disponível",
-    ESTOQUE_BAIXO: "Estoque baixo",
+    ESTOQUE_BAIXO: "Abaixo do mínimo",
     INDISPONIVEL: "Indisponível",
     INATIVO: "Inativo",
   };
@@ -167,7 +176,7 @@ export const Badge: React.FC<{ status: string }> = ({ status }) => {
 
 // 10. Estado Vazio Refinado
 export const EmptyState: React.FC<{
-  icon?: React.ReactNode;
+  icon?: React.ComponentProps<typeof IconBadge>["icon"];
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -176,9 +185,7 @@ export const EmptyState: React.FC<{
   <div
     className={`flex flex-col items-center justify-center text-center py-12 px-6 rounded-2xl border border-dashed border-line-strong bg-surface-muted/30 ${className}`}
   >
-    <div className="w-11 h-11 rounded-xl bg-surface-muted border border-line flex items-center justify-center text-ink-muted mb-3">
-      {icon || <Inbox className="w-5 h-5" />}
-    </div>
+    <IconBadge icon={icon ?? PackageOpen} tone="neutral" size="lg" className="mb-3" />
     <p className="text-sm font-semibold text-ink">{title}</p>
     {description && <p className="text-xs text-ink-secondary mt-1 max-w-sm leading-relaxed">{description}</p>}
     {action && <div className="mt-4">{action}</div>}

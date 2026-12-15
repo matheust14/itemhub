@@ -119,8 +119,8 @@ service cloud.firestore {
         && getAfter(path).data.atualizadoEm == request.time
         && get(path).data.diff(getAfter(path).data).affectedKeys().hasAny([
           'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
-          'localizacao', 'localizacaoId', 'preco', 'quantidade', 'quantidadeMinima',
-          'unidade', 'fornecedor', 'code', 'status', 'imagemUrl'
+          'localizacao', 'localizacaoId', 'quantidade', 'quantidadeMinima',
+          'unidade', 'fornecedor', 'code', 'status'
         ]);
     }
 
@@ -174,7 +174,7 @@ service cloud.firestore {
         && change.field is string
         && change.field in [
           'name', 'code', 'categoryId', 'locationId', 'quantity', 'minQuantity',
-          'unit', 'supplier', 'price', 'role', 'active', 'description', 'imageUrl'
+          'unit', 'supplier', 'role', 'active', 'description'
         ]
         && change.before is string
         && change.before.size() <= 200
@@ -208,15 +208,15 @@ service cloud.firestore {
     function validItem(data) {
       return data.keys().hasAll([
           'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
-          'localizacao', 'localizacaoId', 'preco', 'quantidade',
+          'localizacao', 'localizacaoId', 'quantidade',
           'quantidadeMinima', 'unidade', 'fornecedor', 'code', 'status',
-          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm'
+          'criadoPor', 'criadoEm', 'atualizadoEm'
         ])
         && data.keys().hasOnly([
           'nome', 'nomeNormalizado', 'descricao', 'categoria', 'categoriaId',
-          'localizacao', 'localizacaoId', 'preco', 'quantidade',
+          'localizacao', 'localizacaoId', 'quantidade',
           'quantidadeMinima', 'unidade', 'fornecedor', 'code', 'status',
-          'imagemUrl', 'criadoPor', 'criadoEm', 'atualizadoEm',
+          'criadoPor', 'criadoEm', 'atualizadoEm',
           'criadoPorNome', 'atualizadoPor', 'atualizadoPorNome'
         ])
         && data.nome is string
@@ -238,7 +238,6 @@ service cloud.firestore {
         && data.unidade.size() <= 40
         && data.fornecedor is string
         && data.fornecedor.size() <= 160
-        && (data.preco == null || data.preco is number)
         && data.quantidade is int
         && data.quantidade >= 0
         && data.quantidade <= 1000000000
@@ -246,13 +245,9 @@ service cloud.firestore {
         && data.quantidadeMinima >= 0
         && data.quantidadeMinima <= 1000000000
         && data.status in ['DISPONIVEL', 'ESTOQUE_BAIXO', 'INDISPONIVEL', 'INATIVO']
-        && (data.imagemUrl == null
-          || (data.imagemUrl is string
-            && data.imagemUrl.matches('https://firebasestorage.googleapis.com/.*')))
         && data.criadoPor is string
         && data.criadoEm is timestamp
         && data.atualizadoEm is timestamp
-        && (data.preco == null || data.preco >= 0)
         && (!data.keys().hasAny(['criadoPorNome'])
           || (data.criadoPorNome is string && data.criadoPorNome.size() <= 160))
         && (!data.keys().hasAny(['atualizadoPor'])

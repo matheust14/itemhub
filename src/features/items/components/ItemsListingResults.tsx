@@ -91,7 +91,7 @@ export const ItemsListingResults: React.FC<ItemsListingResultsProps> = ({
   if (items.length === 0) {
     return (
       <EmptyState
-        icon={<Package className="w-5 h-5" />}
+        icon={Package}
         title="Nenhuma publicação encontrada"
         description="Ajuste os termos de pesquisa ou remova os filtros aplicados."
         action={

@@ -10,7 +10,6 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import com.itemhub.securityapi.audit.AuditService;
@@ -40,12 +39,6 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleInvalidInput(Exception exception) {
         return ResponseEntity.badRequest().body(error("invalid_request",
                 "Revise os dados enviados e tente novamente."));
-    }
-
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<ApiErrorResponse> handleUploadTooLarge() {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(error("payload_too_large", "O arquivo excede o limite permitido."));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

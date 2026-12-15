@@ -78,7 +78,7 @@ export async function generateInventoryPdf(options: InventoryPdfOptions): Promis
 
   let y = drawDocumentHeader(doc, logoPng, {
     title: "Inventário de Publicações",
-    subtitle: "Relatório consolidado de estoque físico e situação do acervo",
+    subtitle: "Relatório consolidado das publicações e das quantidades em estoque",
     generatedBy: options.generatedBy,
     now,
     scopeNote: options.searchFilter ? `Filtro: "${options.searchFilter}"` : undefined,
@@ -88,7 +88,7 @@ export async function generateInventoryPdf(options: InventoryPdfOptions): Promis
     { label: "Total de títulos", value: totalTitles.toLocaleString("pt-BR") },
     { label: "Volume físico", value: `${totalUnits.toLocaleString("pt-BR")} un` },
     {
-      label: "Estoque baixo",
+      label: "Abaixo do mínimo",
       value: lowStockCount.toLocaleString("pt-BR"),
       tone: lowStockCount > 0 ? "warning" : "default",
     },
@@ -101,7 +101,7 @@ export async function generateInventoryPdf(options: InventoryPdfOptions): Promis
 
   const statusLabels: Record<string, string> = {
     DISPONIVEL: "Disponível",
-    ESTOQUE_BAIXO: "Estoque baixo",
+    ESTOQUE_BAIXO: "Abaixo do mínimo",
     INDISPONIVEL: "Indisponível",
     INATIVO: "Inativo",
   };

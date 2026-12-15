@@ -45,11 +45,12 @@ export function useDashboardDetailChartData({
 }: UseDashboardDetailChartDataOptions) {
   const filteredItems = useMemo(
     () =>
-      items.filter(
-        (item) =>
-          (!categoryId || item.categoryId === categoryId) && (!itemStatus || item.status === itemStatus)
-      ),
-    [categoryId, itemStatus, items]
+      items.filter((item) => {
+        if (categoryId && item.categoryId !== categoryId) return false;
+        if (kind === "restock") return item.status === "ESTOQUE_BAIXO" || item.status === "INDISPONIVEL";
+        return !itemStatus || item.status === itemStatus;
+      }),
+    [categoryId, itemStatus, items, kind]
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const filteredMovements = useMemo(

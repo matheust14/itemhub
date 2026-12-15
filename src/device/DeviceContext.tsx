@@ -128,7 +128,18 @@ export const DeviceProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const next = detectDevice();
-        setDevice((current) => (sameDevice(current, next) ? current : next));
+        const active = document.activeElement;
+        const editingField =
+          active instanceof HTMLElement &&
+          (active.tagName === "INPUT" ||
+            active.tagName === "TEXTAREA" ||
+            active.tagName === "SELECT" ||
+            active.isContentEditable);
+        setDevice((current) => {
+          // Teclado virtual aberto altera só a altura: não repaginar o layout.
+          if (editingField && current.width === next.width) return current;
+          return sameDevice(current, next) ? current : next;
+        });
       });
     };
 
@@ -152,6 +163,24 @@ export const DeviceProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     document.documentElement.dataset.device = device.type;
     document.documentElement.dataset.touch = String(device.isTouch);
   }, [device.type, device.isTouch]);
+
+  // Marca <html data-keyboard-open> enquanto o teclado virtual reduz o visual viewport.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateKeyboardState = () => {
+      const keyboardOpen = window.innerHeight - viewport.height > 150;
+      document.documentElement.dataset.keyboardOpen = String(keyboardOpen);
+    };
+    viewport.addEventListener("resize", updateKeyboardState);
+    viewport.addEventListener("scroll", updateKeyboardState);
+    updateKeyboardState();
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboardState);
+      viewport.removeEventListener("scroll", updateKeyboardState);
+      delete document.documentElement.dataset.keyboardOpen;
+    };
+  }, []);
 
   const value = useMemo(() => device, [device]);
   return <DeviceContext.Provider value={value}>{children}</DeviceContext.Provider>;

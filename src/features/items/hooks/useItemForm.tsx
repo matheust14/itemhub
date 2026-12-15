@@ -1,7 +1,6 @@
-import { type ChangeEvent, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { coreStore } from "@/services/api.js";
-import { validateItemImage } from "@/services/storage.js";
 import { useConfirm, useToast } from "@/shared/components";
 import type { Category, Item, Location } from "@/shared/types";
 
@@ -14,6 +13,7 @@ type ShowToast = ReturnType<typeof useToast>["showToast"];
 interface UseItemFormOptions {
   categories: Category[];
   locations: Location[];
+  items: Item[];
   confirm: Confirm;
   showToast: ShowToast;
 }
@@ -29,11 +29,9 @@ const emptyForm: ItemFormValues = {
   minQuantity: 0,
   unit: "exemplares",
   supplier: "Betel",
-  price: "",
-  imageUrl: "",
 };
 
-export function useItemForm({ categories, locations, confirm, showToast }: UseItemFormOptions) {
+export function useItemForm({ categories, locations, items, confirm, showToast }: UseItemFormOptions) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [modalTitle, setModalTitle] = useState("Registrar Nova Publicação");
@@ -41,30 +39,6 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
   const [form, setForm] = useState<ItemFormValues>(emptyForm);
   const [formBaseline, setFormBaseline] = useState(form);
   const [editRevision, setEditRevision] = useState<string | undefined>();
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState("");
-
-  useEffect(() => {
-    if (!imageFile) {
-      setImagePreview("");
-      return;
-    }
-    const preview = URL.createObjectURL(imageFile);
-    setImagePreview(preview);
-    return () => URL.revokeObjectURL(preview);
-  }, [imageFile]);
-
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] || null;
-    if (!file) return;
-    try {
-      validateItemImage(file);
-      setImageFile(file);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Arquivo de imagem inválido.", "error");
-      event.target.value = "";
-    }
-  };
 
   const handleOpenCreate = () => {
     setModalTitle("Registrar nova publicação");
@@ -80,7 +54,6 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     };
     setForm(newForm);
     setFormBaseline(newForm);
-    setImageFile(null);
     setIsModalOpen(true);
   };
 
@@ -99,18 +72,15 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
       minQuantity: item.minQuantity,
       unit: item.unit,
       supplier: item.supplier || "Betel",
-      price: item.price?.toString() || "",
-      imageUrl: item.imageUrl || "",
     };
     setForm(editForm);
     setFormBaseline(editForm);
-    setImageFile(null);
     setIsModalOpen(true);
   };
 
   const handleRequestClose = async () => {
     if (isSaving) return;
-    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline) || Boolean(imageFile);
+    const hasUnsavedChanges = JSON.stringify(form) !== JSON.stringify(formBaseline);
     if (!hasUnsavedChanges) {
       setIsModalOpen(false);
       return;
@@ -134,6 +104,15 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
     const errors: Record<string, string> = {};
     if (!form.name.trim()) errors.name = "O título é obrigatório.";
     if (!form.code.trim()) errors.code = "O código/símbolo é obrigatório.";
+    const normalizedCode = form.code.trim().toLocaleLowerCase("pt-BR");
+    if (
+      normalizedCode &&
+      items.some(
+        (item) => item.id !== form.id && item.code.trim().toLocaleLowerCase("pt-BR") === normalizedCode
+      )
+    ) {
+      errors.code = "Este código/símbolo já está em uso.";
+    }
     if (!form.categoryId) {
       errors.categoryId =
         categories.length === 0
@@ -146,58 +125,64 @@ export function useItemForm({ categories, locations, confirm, showToast }: UseIt
           ? "Cadastre ao menos uma estante antes de criar uma publicação."
           : "Selecione uma localização.";
     }
-    if (form.quantity < 0) errors.quantity = "Quantidade não pode ser negativa.";
-    if (form.minQuantity < 0) errors.minQuantity = "Alerta mínimo não pode ser negativo.";
-    if (form.price !== "" && (!Number.isFinite(Number(form.price)) || Number(form.price) < 0)) {
-      errors.price = "Informe um preço válido.";
+    if (!Number.isSafeInteger(form.quantity) || form.quantity < 0 || form.quantity > 1_000_000_000) {
+      errors.quantity = "Informe uma quantidade inteira entre 0 e 1.000.000.000.";
+    }
+    if (!Number.isSafeInteger(form.minQuantity) || form.minQuantity < 0 || form.minQuantity > 1_000_000_000) {
+      errors.minQuantity = "Informe um alerta inteiro entre 0 e 1.000.000.000.";
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  const handleSave = async () => {
-    if (!validateForm()) return;
-
+  const persistForm = async () => {
     setIsSaving(true);
     try {
       if (form.id) {
-        await coreStore.updateItem(
-          form.id,
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined,
-          editRevision
-        );
+        await coreStore.updateItem(form.id, form, editRevision);
         showToast("Publicação atualizada com sucesso!", "success");
       } else {
-        await coreStore.createItem(
-          {
-            ...form,
-            price: form.price === "" ? null : Number(form.price),
-          },
-          imageFile || undefined
-        );
+        await coreStore.createItem(form);
         showToast("Nova publicação cadastrada no banco de dados!", "success");
       }
       setIsModalOpen(false);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Erro ao salvar publicação.", "error");
+      throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
+  const handleSave = async () => {
+    if (!validateForm()) return;
+
+    if (!form.id) {
+      await persistForm().catch(() => {});
+      return;
+    }
+
+    await confirm({
+      title: "Salvar alterações",
+      description: (
+        <>
+          As alterações em <strong className="text-ink">{form.name || "esta publicação"}</strong> serão
+          aplicadas ao inventário.
+        </>
+      ),
+      confirmText: "Salvar alterações",
+      variant: "primary",
+      onConfirm: persistForm,
+    });
+  };
+
   return {
     form,
     formErrors,
-    handleImageChange,
     handleOpenCreate,
     handleOpenEdit,
     handleRequestClose,
     handleSave,
-    imagePreview,
     isModalOpen,
     isSaving,
     modalTitle,

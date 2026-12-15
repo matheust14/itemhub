@@ -22,13 +22,7 @@ export default defineConfig({
       output: {
         // Separa as bibliotecas pesadas para melhorar o cache e o primeiro carregamento.
         manualChunks: {
-          firebase: [
-            "firebase/app",
-            "firebase/auth",
-            "firebase/firestore",
-            "firebase/storage",
-            "firebase/app-check",
-          ],
+          firebase: ["firebase/app", "firebase/auth", "firebase/firestore", "firebase/app-check"],
           charts: ["recharts"],
           pdf: ["jspdf", "jspdf-autotable"],
           react: ["react", "react-dom", "react-router-dom"],

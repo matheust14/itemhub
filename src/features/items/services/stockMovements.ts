@@ -134,7 +134,7 @@ export async function registerStockMovement(
     if (!Number.isInteger(quantity) || quantity < minimumQuantity || quantity > 1_000_000_000) {
       throw new Error(
         type === "AJUSTE"
-          ? "Informe um saldo entre zero e 1.000.000.000."
+          ? "Informe uma quantidade entre zero e 1.000.000.000."
           : "Informe uma quantidade entre 1 e 1.000.000.000."
       );
     }

@@ -37,7 +37,13 @@ export const AccessRequestActions: React.FC<AccessRequestActionsProps> = ({
       <Button size="sm" variant="success" disabled={busy} onClick={onApprove}>
         <Check className="h-3.5 w-3.5" /> Aprovar
       </Button>
-      <Button size="sm" variant="danger" disabled={busy} onClick={onReject}>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={onReject}
+        className="text-danger border-danger/30 hover:bg-danger/10 hover:text-danger"
+      >
         <X className="h-3.5 w-3.5" /> Rejeitar
       </Button>
     </div>
