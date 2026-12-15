@@ -7,7 +7,7 @@ import { subscribeItemsPage } from "@/features/items";
 import type { IconBadgeTone } from "@/shared/components";
 import type { Item } from "@/shared/types";
 
-import type { DashboardNavItem } from "./DashboardSidebar.js";
+import type { DashboardNavItem } from "./layoutNavigation.js";
 import { dashboardAdminNavItems, dashboardNavItems } from "./layoutNavigation.js";
 
 const RECENT_SEARCHES_KEY = "itemhub-recent-searches";

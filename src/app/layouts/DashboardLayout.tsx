@@ -1,5 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
@@ -14,32 +14,19 @@ import {
   WelcomeCard,
 } from "@/shared/components";
 
-import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
 import { DashboardHeader } from "./DashboardHeader.js";
-import { DashboardSidebar } from "./DashboardSidebar.js";
+import { FloatingNav } from "./FloatingNav.js";
 import { GlobalSearchDialog } from "./GlobalSearchDialog.js";
-import { dashboardAdminNavItems, dashboardNavItems, getDashboardBreadcrumb } from "./layoutNavigation.js";
-import { MobileBottomNavigation } from "./MobileBottomNavigation.js";
-import { SidebarEdgeHandle } from "./SidebarEdgeHandle.js";
+import { getDashboardBreadcrumb } from "./layoutNavigation.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("itemhub-sidebar-collapsed") === "true";
-    } catch {
-      return false;
-    }
-  });
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
-  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
 
   const location = useLocation();
   const isDashboard = location.pathname === "/";
@@ -50,23 +37,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const userRole = role;
   const userName = user?.displayName || user?.email || "Usuário";
   const { showToast } = useToast();
-  const { isDesktop, isCompact, isMobile } = useDevice();
+  const { isMobile } = useDevice();
   const isAdmin = can(userRole, "approveUsers");
-  const pendingApprovals = usePendingApprovalNotifications(isAdmin, user?.uid);
-
-  useEffect(() => {
-    if (isDesktop) setIsMobileMenuOpen(false);
-  }, [isDesktop]);
-
-  // Foco entra no painel ao abrir e retorna ao elemento que abriu ao fechar.
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    mobileMenuPanelRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     if (status === "APPROVED" && consumeWelcomePending()) {
@@ -96,10 +68,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   }, [isMobile]);
 
   const handleSmartBack = useCallback(() => {
-    if (isMobileMenuOpen) {
-      setIsMobileMenuOpen(false);
-      return;
-    }
     if (isBellOpen) {
       setIsBellOpen(false);
       return;
@@ -120,7 +88,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     } else {
       navigate("/");
     }
-  }, [isMobileMenuOpen, isBellOpen, isUserMenuOpen, navigate]);
+  }, [isBellOpen, isUserMenuOpen, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -131,7 +99,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return;
       }
       if (event.key !== "Escape") return;
-      setIsMobileMenuOpen(false);
       setIsBellOpen(false);
       setIsUserMenuOpen(false);
       setIsGlobalSearchOpen(false);
@@ -159,30 +126,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     }
   };
 
-  const toggleSidebarCollapse = () => {
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem("itemhub-sidebar-collapsed", String(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
-
-  const permittedAdminItems = dashboardAdminNavItems.filter((item) => can(userRole, item.permission));
   const [sectionTitle, pageTitle] = getDashboardBreadcrumb(location.pathname).split(" / ");
-  const sidebarProps = {
-    activePath: location.pathname,
-    navItems: dashboardNavItems,
-    adminItems: permittedAdminItems,
-    pendingApprovals,
-    userName,
-    userRole,
-    onNavigate: () => setIsMobileMenuOpen(false),
-    onLogout: handleLogout,
-  };
 
   return (
     <div
@@ -191,68 +135,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       }`}
       data-theme={isDashboard ? "dark" : undefined}
     >
-      {isDesktop && (
-        <aside
-          className={`relative ${isSidebarCollapsed ? "w-[72px]" : "w-64"} h-full shrink-0 transition-[width] duration-200 ease-out`}
-        >
-          <DashboardSidebar
-            {...sidebarProps}
-            collapsed={isSidebarCollapsed}
-            onToggleCollapse={toggleSidebarCollapse}
-          />
-          <SidebarEdgeHandle
-            variant="desktop"
-            collapsed={isSidebarCollapsed}
-            onClick={toggleSidebarCollapse}
-          />
-        </aside>
-      )}
-
-      <AnimatePresence>
-        {isCompact && isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0.12 : 0.25, ease: [0.4, 0, 0.2, 1] }}
-            className="fixed inset-0 z-50 flex overflow-hidden"
-          >
-            <div
-              className="fixed inset-0 bg-slate-950/75 backdrop-blur-lg"
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            <motion.div
-              ref={mobileMenuPanelRef}
-              tabIndex={-1}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu de navegação"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={
-                reduceMotion ? { duration: 0.12 } : { duration: 0.3, ease: [0.32, 0.72, 0, 1] }
-              }
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={{ left: 0.4, right: 0 }}
-              dragMomentum={false}
-              onDragEnd={(_, info) => {
-                // velocity em px/ms: gesto rápido ≈ >0.5 px/ms para a esquerda
-                if (info.offset.x < -80 || info.velocity.x < -0.5) setIsMobileMenuOpen(false);
-              }}
-              className="relative w-64 max-w-[82vw] h-full shadow-ih-lg outline-none"
-            >
-              <DashboardSidebar {...sidebarProps} />
-              <SidebarEdgeHandle variant="close" onClick={() => setIsMobileMenuOpen(false)} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
         <DashboardHeader
-          isCompact={isCompact}
           pathname={location.pathname}
           sectionTitle={sectionTitle}
           pageTitle={pageTitle}
@@ -273,13 +157,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             if (open) setIsBellOpen(false);
           }}
           onLogout={handleLogout}
-          onOpenMenu={() => setIsMobileMenuOpen(true)}
           onBack={handleSmartBack}
           onOpenSearch={() => setIsGlobalSearchOpen(true)}
         />
 
         <main
-          className={`flex-1 min-w-0 overflow-x-clip ${isCompact && isMobileMenuOpen ? "overflow-hidden" : "overflow-y-auto"} ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
+          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
         >
           <motion.div
             key={location.pathname}
@@ -298,20 +181,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           onClose={() => setIsGlobalSearchOpen(false)}
         />
 
-        {isMobile && (
-          <MobileBottomNavigation
-            activePath={location.pathname}
-            onOpenMore={() => setIsMobileMenuOpen(true)}
-          />
-        )}
-
-        {/* Aba flutuante para reabrir o menu (fica montada para devolver o foco ao fechar) */}
-        {isMobile && (
-          <div className={isMobileMenuOpen ? "hidden" : undefined}>
-            <SidebarEdgeHandle variant="open" onClick={() => setIsMobileMenuOpen(true)} />
-          </div>
-        )}
-
         <WelcomeCard
           open={welcomeOpen}
           name={user?.displayName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || undefined}
@@ -319,6 +188,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         />
         {dialog}
       </div>
+
+      <FloatingNav />
     </div>
   );
 };

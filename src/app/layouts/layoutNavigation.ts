@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   BarChart2,
   Calculator,
@@ -11,7 +12,16 @@ import {
   Users,
 } from "lucide-react";
 
-import type { DashboardAdminNavItem, DashboardNavItem } from "./DashboardSidebar.js";
+export interface DashboardNavItem {
+  label: string;
+  path: string;
+  icon: LucideIcon;
+  section?: string;
+}
+
+export interface DashboardAdminNavItem extends DashboardNavItem {
+  permission: "approveUsers" | "managePermissions" | "viewAudit";
+}
 
 export const dashboardNavItems: DashboardNavItem[] = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard, section: "Principal" },

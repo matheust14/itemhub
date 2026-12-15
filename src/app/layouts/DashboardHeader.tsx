@@ -1,4 +1,4 @@
-import { ArrowLeft, Menu, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import React from "react";
 
 import { ThemeToggle } from "@/shared/components";
@@ -7,7 +7,6 @@ import { NotificationBell } from "./NotificationBell.js";
 import { UserMenu } from "./UserMenu.js";
 
 interface DashboardHeaderProps {
-  isCompact: boolean;
   pathname: string;
   sectionTitle: string;
   pageTitle: string;
@@ -22,13 +21,11 @@ interface DashboardHeaderProps {
   isUserMenuOpen: boolean;
   onUserMenuOpenChange: (isOpen: boolean) => void;
   onLogout: () => void | Promise<void>;
-  onOpenMenu: () => void;
   onBack: () => void;
   onOpenSearch: () => void;
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
-  isCompact,
   pathname,
   sectionTitle,
   pageTitle,
@@ -43,23 +40,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   isUserMenuOpen,
   onUserMenuOpenChange,
   onLogout,
-  onOpenMenu,
   onBack,
   onOpenSearch,
 }) => (
   <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
     <div className="flex flex-1 items-center gap-2 min-w-0 sm:gap-3">
-      {isCompact && (
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          className="w-9 h-9 sm:w-10 sm:h-10 inline-flex items-center justify-center bg-surface-muted hover:bg-surface-subtle rounded-xl text-ink motion-fast shrink-0"
-          aria-label="Abrir menu"
-        >
-          <Menu className="w-4 h-4" strokeWidth={2.5} />
-        </button>
-      )}
-
       {pathname !== "/" && (
         <button
           type="button"

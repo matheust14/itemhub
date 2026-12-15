@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Copy,
   History,
-  Menu,
   Pencil,
   Plus,
   RotateCcw,
@@ -44,8 +43,6 @@ interface AnalysisChatProps {
   onOpenHistory: () => void;
   onRegenerate: () => void;
   onEditMessage: (message: AnalysisChatMessage) => void;
-  onOpenNavMenu?: () => void;
-  navMenuOpen?: boolean;
 }
 
 const SUGGESTIONS = [
@@ -75,8 +72,6 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
   onOpenHistory,
   onRegenerate,
   onEditMessage,
-  onOpenNavMenu,
-  navMenuOpen = false,
 }) => {
   const [draft, setDraft] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -365,18 +360,6 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
     <div className="ai-chat" ref={chatRef}>
       <div className="ai-chat-topbar">
         <div className="ai-chat-topbar-side">
-          {onOpenNavMenu && (
-            <button
-              type="button"
-              className="ai-chat-icon-btn ai-chat-menu-btn"
-              onClick={onOpenNavMenu}
-              aria-label="Abrir menu"
-              aria-expanded={navMenuOpen}
-              title="Menu"
-            >
-              <Menu size={18} aria-hidden="true" />
-            </button>
-          )}
           <button
             type="button"
             className="ai-chat-icon-btn"
