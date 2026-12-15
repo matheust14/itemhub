@@ -3,6 +3,7 @@ import {
   doc,
   type DocumentData,
   endAt,
+  getCountFromServer,
   getDoc,
   getDocs,
   limit,
@@ -139,6 +140,14 @@ export async function listItems(filters: ItemFilters = {}): Promise<Item[]> {
     cursor = snapshot.docs[snapshot.docs.length - 1] ?? null;
     if (!cursor) return items;
   }
+}
+
+/** Conta títulos que precisam de reposição (abaixo do mínimo ou indisponíveis). */
+export async function countItemsNeedingRestock(): Promise<number> {
+  const snapshot = await getCountFromServer(
+    query(itemsCollection, where("status", "in", ["ESTOQUE_BAIXO", "INDISPONIVEL"]))
+  );
+  return snapshot.data().count;
 }
 
 export async function getDashboardItemStats(): Promise<DashboardItemStats> {

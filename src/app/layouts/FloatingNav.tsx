@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
 import { useDevice } from "@/device/DeviceContext.js";
+import { countItemsNeedingRestock } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
 import { clearWelcomePending, Modal, useConfirm, useToast } from "@/shared/components";
@@ -51,6 +52,7 @@ export const FloatingNav: React.FC = () => {
   const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
   const [concealed, setConcealed] = useState(false);
+  const [restockCount, setRestockCount] = useState(0);
   const lastScrollTop = useRef(0);
 
   const isAdmin = can(role, "approveUsers");
@@ -96,13 +98,34 @@ export const FloatingNav: React.FC = () => {
         return;
       }
       const delta = top - lastScrollTop.current;
-      if (delta > 6 && top > 80) setConcealed(true);
-      else if (delta < -6) setConcealed(false);
+      if (delta > 8 && top > 80) setConcealed(true);
+      else if (delta < -8) setConcealed(false);
       lastScrollTop.current = top;
     };
-    document.addEventListener("scroll", handleScroll, true);
+    document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", handleScroll, true);
   }, [isMobile]);
+
+  // Badge de reposição no item "Itens": contagem agregada, atualizada por
+  // navegação e quando a aba/janela volta ao foco.
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      countItemsNeedingRestock()
+        .then((count) => {
+          if (!cancelled) setRestockCount(count);
+        })
+        .catch(() => {
+          if (!cancelled) setRestockCount(0);
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [location.pathname]);
 
   const handleLogout = useCallback(async () => {
     setMoreOpen(false);
@@ -197,14 +220,17 @@ export const FloatingNav: React.FC = () => {
           {primaryItems.map((item) => {
             const Icon = item.icon;
             const active = isActivePath(location.pathname, item.path);
+            const isAi = item.path === "/inventory-analysis";
+            const shortLabel = SHORT_LABELS[item.path] ?? item.label;
             return (
               <Link
                 key={item.path}
                 to={item.path}
+                aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
                   active ? "text-white" : "text-ink-muted hover:text-ink"
-                }`}
+                } ${isAi ? `ih-rgb-item${active ? " ih-rgb-active" : ""}` : ""}`}
               >
                 {active && (
                   <motion.span
@@ -214,19 +240,34 @@ export const FloatingNav: React.FC = () => {
                     aria-hidden="true"
                   />
                 )}
-                <Icon
-                  className="relative h-5 w-5"
-                  strokeWidth={active ? 0 : 2.2}
-                  fill={active ? "currentColor" : "none"}
-                  aria-hidden="true"
-                />
-                <span className="relative">{SHORT_LABELS[item.path] ?? item.label}</span>
+                <span className="relative flex h-6 w-6 items-center justify-center">
+                  {isAi ? (
+                    <span className={`ih-rgb-icon ${active ? "ih-nav-pop" : ""}`} aria-hidden="true" />
+                  ) : (
+                    <Icon
+                      className={`h-6 w-6 ${active ? "ih-nav-pop" : ""}`}
+                      strokeWidth={active ? 0 : 1.75}
+                      fill={active ? "currentColor" : "none"}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {item.path === "/items" && restockCount > 0 && (
+                    <span
+                      className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
+                      aria-label={`${restockCount} título${restockCount === 1 ? "" : "s"} para repor`}
+                    >
+                      {restockCount > 99 ? "99+" : restockCount}
+                    </span>
+                  )}
+                </span>
+                <span className="relative">{shortLabel}</span>
               </Link>
             );
           })}
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
+            aria-label="Mais seções"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
@@ -242,8 +283,8 @@ export const FloatingNav: React.FC = () => {
               />
             )}
             <LayoutGrid
-              className="relative h-5 w-5"
-              strokeWidth={moreActive ? 0 : 2.2}
+              className={`relative h-6 w-6 ${moreActive ? "ih-nav-pop" : ""}`}
+              strokeWidth={moreActive ? 0 : 1.75}
               fill={moreActive ? "currentColor" : "none"}
               aria-hidden="true"
             />

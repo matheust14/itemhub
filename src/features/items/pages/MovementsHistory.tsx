@@ -207,7 +207,7 @@ export const MovementsHistory: React.FC = () => {
           ) : (
             <DeviceSwitch
               mobile={
-                <div className="space-y-3">
+                <div className="ih-stagger space-y-3">
                   {filteredMovements.map((movement) => (
                     <article
                       key={movement.id}

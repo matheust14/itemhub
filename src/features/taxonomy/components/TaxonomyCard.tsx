@@ -75,7 +75,7 @@ export function TaxonomyCard({
 
   return (
     <article
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-ih-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-ih-md motion-fast"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-ih-xs hover:-translate-y-0.5 hover:border-line-strong hover:shadow-ih-md motion-fast"
       onClick={isEditing ? undefined : onViewItems}
       role={isEditing ? undefined : "link"}
       tabIndex={isEditing ? undefined : 0}

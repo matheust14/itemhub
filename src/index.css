@@ -2774,3 +2774,181 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
     font-size: 12px;
   }
 }
+
+/* ===== Tokens de movimento da navegação flutuante ===== */
+:root {
+  --ih-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ih-ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --ih-dur-fast: 150ms;
+  --ih-dur-base: 250ms;
+  --ih-dur-slow: 350ms;
+}
+
+/* Ícone RGB do item "IA" — gradiente cônico animado via @property */
+@property --ih-rgb-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes ih-rgb-spin {
+  to {
+    --ih-rgb-angle: 360deg;
+  }
+}
+
+@keyframes ih-rgb-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.ih-rgb-item {
+  --ih-rgb-angle: 0deg;
+  animation: ih-rgb-spin 7s linear infinite;
+}
+
+.ih-rgb-item.ih-rgb-active::before {
+  animation:
+    ih-rgb-spin 7s linear infinite,
+    ih-rgb-pulse 3s ease-in-out infinite;
+}
+
+/* Brilho difuso atrás do item IA */
+.ih-rgb-item::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 26px;
+  background: conic-gradient(
+    from var(--ih-rgb-angle),
+    #38bdf8,
+    #6366f1,
+    #c084fc,
+    #f472b6,
+    #22d3ee,
+    #38bdf8
+  );
+  filter: blur(12px);
+  opacity: 0.35;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Anel fino com o mesmo gradiente ao redor do item */
+.ih-rgb-item::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 27px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--ih-rgb-angle),
+    #38bdf8,
+    #6366f1,
+    #c084fc,
+    #f472b6,
+    #22d3ee,
+    #38bdf8
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Silhueta do ícone sparkles preenchida com o gradiente */
+.ih-rgb-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: conic-gradient(
+    from var(--ih-rgb-angle),
+    #7dd3fc,
+    #a78bfa,
+    #f9a8d4,
+    #67e8f9,
+    #7dd3fc
+  );
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3Cpath d='M5 3v4'/%3E%3Cpath d='M19 17v4'/%3E%3Cpath d='M3 5h4'/%3E%3Cpath d='M17 19h4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3Cpath d='M5 3v4'/%3E%3Cpath d='M19 17v4'/%3E%3Cpath d='M3 5h4'/%3E%3Cpath d='M17 19h4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-rgb-item,
+  .ih-rgb-item.ih-rgb-active::before {
+    animation: none;
+  }
+}
+
+/* Pop suave do ícone ao virar ativo */
+@keyframes ih-nav-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.ih-nav-pop {
+  animation: ih-nav-pop var(--ih-dur-base) var(--ih-ease-spring);
+}
+
+/* Entrada escalonada de listas/cards (máx. 8 itens) */
+@keyframes ih-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ih-stagger > * {
+  animation: ih-rise var(--ih-dur-base) var(--ih-ease-out) both;
+}
+
+.ih-stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.ih-stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+.ih-stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.ih-stagger > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+.ih-stagger > *:nth-child(6) {
+  animation-delay: 200ms;
+}
+.ih-stagger > *:nth-child(7) {
+  animation-delay: 240ms;
+}
+.ih-stagger > *:nth-child(n + 8) {
+  animation-delay: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-stagger > * {
+    animation: none;
+  }
+}
