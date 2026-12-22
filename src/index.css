@@ -2866,6 +2866,12 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   pointer-events: none;
 }
 
+/* Brilho suave #38bdf8 no ícone da aba IA quando ativa */
+.ih-ia-glow {
+  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.65))
+    drop-shadow(0 0 14px rgba(56, 189, 248, 0.3));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ih-rgb-item,
   .ih-rgb-item.ih-rgb-active::before {

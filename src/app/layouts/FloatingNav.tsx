@@ -9,7 +9,7 @@ import { countItemsNeedingRestock } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
 import { clearWelcomePending, Modal, useConfirm, useToast } from "@/shared/components";
-import { AiCubeLogo } from "@/shared/components/AiCubeLogo.js";
+import { IaTabLogo } from "@/shared/components/IaTabLogo.js";
 
 import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
 import {
@@ -227,11 +227,11 @@ export const FloatingNav: React.FC = () => {
               <Link
                 key={item.path}
                 to={item.path}
-                aria-label={item.label}
+                aria-label={isAi ? "IA" : item.label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
-                  active ? "text-white" : "text-ink-muted hover:text-ink"
-                } ${isAi ? `ih-rgb-item${active ? " ih-rgb-active" : ""}` : ""}`}
+                className={`relative flex min-h-12 min-w-[64px] flex-1 items-center justify-center rounded-2xl px-2 motion-fast focus-visible:outline-none sm:flex-none ${
+                  isAi ? "py-0" : "flex-col gap-0.5 py-1.5"
+                } ${active ? "text-white" : "text-ink-muted hover:text-ink"} ${isAi ? `ih-rgb-item${active ? " ih-rgb-active" : ""}` : ""}`}
               >
                 {active && (
                   <motion.span
@@ -241,29 +241,33 @@ export const FloatingNav: React.FC = () => {
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative flex h-6 w-6 items-center justify-center">
-                  {isAi ? (
-                    <AiCubeLogo
-                      className={`h-6 w-6 rounded-lg ${active ? "ih-nav-pop" : ""}`}
-                    />
-                  ) : (
-                    <Icon
-                      className={`h-6 w-6 ${active ? "ih-nav-pop" : ""}`}
-                      strokeWidth={active ? 0 : 1.75}
-                      fill={active ? "currentColor" : "none"}
-                      aria-hidden="true"
-                    />
-                  )}
-                  {item.path === "/items" && restockCount > 0 && (
-                    <span
-                      className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
-                      aria-label={`${restockCount} título${restockCount === 1 ? "" : "s"} para repor`}
-                    >
-                      {restockCount > 99 ? "99+" : restockCount}
+                {isAi ? (
+                  <IaTabLogo
+                    className={`relative block h-11 w-11 ${active ? "ih-ia-glow" : ""}`}
+                  />
+                ) : (
+                  <>
+                    <span className="relative flex h-6 w-6 items-center justify-center">
+                      <Icon
+                        className={`h-6 w-6 ${active ? "ih-nav-pop" : ""}`}
+                        strokeWidth={active ? 0 : 1.75}
+                        fill={active ? "currentColor" : "none"}
+                        aria-hidden="true"
+                      />
+                      {item.path === "/items" && restockCount > 0 && (
+                        <span
+                          className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
+                          aria-label={`${restockCount} título${restockCount === 1 ? "" : "s"} para repor`}
+                        >
+                          {restockCount > 99 ? "99+" : restockCount}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span className="relative">{shortLabel}</span>
+                    <span className="relative text-[11px] font-semibold leading-tight">
+                      {shortLabel}
+                    </span>
+                  </>
+                )}
               </Link>
             );
           })}
