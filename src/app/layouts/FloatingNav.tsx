@@ -9,6 +9,7 @@ import { countItemsNeedingRestock } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
 import { clearWelcomePending, Modal, useConfirm, useToast } from "@/shared/components";
+import { AiCubeLogo } from "@/shared/components/AiCubeLogo.js";
 
 import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
 import {
@@ -242,7 +243,9 @@ export const FloatingNav: React.FC = () => {
                 )}
                 <span className="relative flex h-6 w-6 items-center justify-center">
                   {isAi ? (
-                    <span className={`ih-rgb-icon ${active ? "ih-nav-pop" : ""}`} aria-hidden="true" />
+                    <AiCubeLogo
+                      className={`h-6 w-6 rounded-lg ${active ? "ih-nav-pop" : ""}`}
+                    />
                   ) : (
                     <Icon
                       className={`h-6 w-6 ${active ? "ih-nav-pop" : ""}`}
