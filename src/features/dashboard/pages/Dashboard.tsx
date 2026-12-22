@@ -1,27 +1,71 @@
-import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Layers, Package, RefreshCw, XCircle } from "lucide-react";
-import React, { useCallback, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarDays } from "lucide-react";
+import type { ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
-import { useTheme } from "@/contexts/ThemeContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, MetricSquareCard, Skeleton } from "@/shared/components";
-import { designTokens } from "@/theme/tokens.js";
 
-import { AiStockAnalysisCard } from "../components/AiStockAnalysisCard.js";
-import { DashboardDetail } from "../components/DashboardDetail.js";
+import type { DashboardOpenDetailHandler } from "../components/DashboardPanels.js";
 import {
-  DashboardInventoryChart,
-  DashboardQuickAccess,
-  DashboardRecentActivity,
+  DashboardCategoryBars,
+  DashboardMovementChart,
+  DashboardMovementList,
+  DashboardRestockList,
+  DashboardSummaryCards,
 } from "../components/DashboardPanels.js";
 import { useDashboardData } from "../hooks/useDashboardData.js";
-import type { DashboardDetailKind } from "../types.js";
+import type { DashboardDetailKind, DashboardItemStatus, DashboardOverviewPeriod } from "../types.js";
 
-export const Dashboard: React.FC = () => {
+const DashboardDetail = lazy(() =>
+  import("../components/DashboardDetail.js").then((module) => ({
+    default: module.DashboardDetail,
+  }))
+);
+
+interface DetailState {
+  kind: DashboardDetailKind;
+  itemStatus?: DashboardItemStatus;
+  cardKey: string;
+}
+
+const PERIOD_OPTIONS: Array<{ id: DashboardOverviewPeriod; label: string }> = [
+  { id: "7d", label: "7 dias" },
+  { id: "30d", label: "30 dias" },
+  { id: "90d", label: "90 dias" },
+];
+
+function DashboardSkeleton() {
+  return (
+    <div className="dashboard" aria-label="Carregando painel">
+      <div className="ih-skeleton dashboard-skeleton-title" />
+      <div className="ih-skeleton dashboard-skeleton-subtitle" />
+      <div className="dashboard-controls">
+        <div className="ih-skeleton dashboard-skeleton-period" />
+        <div className="ih-skeleton dashboard-skeleton-button" />
+      </div>
+      <div className="dashboard-summary dashboard-skeleton-summary">
+        {[0, 1, 2].map((index) => (
+          <div key={index} className="ih-skeleton dashboard-skeleton-card" />
+        ))}
+      </div>
+      <div className="dashboard-analyses">
+        <div className="dashboard-grid">
+          <div className="ih-skeleton dashboard-skeleton-panel" />
+          <div className="ih-skeleton dashboard-skeleton-panel" />
+        </div>
+        <div className="dashboard-grid">
+          <div className="ih-skeleton dashboard-skeleton-panel" />
+          <div className="ih-skeleton dashboard-skeleton-panel" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Dashboard() {
   const { user } = useAuth();
-  const { resolvedTheme } = useTheme();
+  const navigate = useNavigate();
   const {
     categories,
     locations,
@@ -29,222 +73,164 @@ export const Dashboard: React.FC = () => {
     error: taxonomyError,
     retry: retryTaxonomy,
   } = useTaxonomy();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [refreshKey, setRefreshKey] = useState(0);
-  const { loading, loadError, metrics, chartData, activity } = useDashboardData(refreshKey);
+  const [period, setPeriod] = useState<DashboardOverviewPeriod>("30d");
+  const [detail, setDetail] = useState<DetailState | null>(null);
 
-  const detailParam = searchParams.get("detail");
-  const detailKind: DashboardDetailKind | null =
-    detailParam === "items" ||
-    detailParam === "stock" ||
-    detailParam === "categories" ||
-    detailParam === "locations" ||
-    detailParam === "movements"
-      ? detailParam
-      : null;
-  const statusParam = searchParams.get("detailStatus");
-  const detailItemStatus =
-    statusParam === "DISPONIVEL" ||
-    statusParam === "ESTOQUE_BAIXO" ||
-    statusParam === "INDISPONIVEL" ||
-    statusParam === "INATIVO"
-      ? statusParam
-      : undefined;
-  const openDetail = (kind: DashboardDetailKind, status?: string) => {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("detail", kind);
-    if (status) nextParams.set("detailStatus", status);
-    else nextParams.delete("detailStatus");
-    setSearchParams(nextParams, { preventScrollReset: true });
-  };
-  const closeDetail = useCallback(() => {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete("detail");
-    nextParams.delete("detailStatus");
-    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
-  }, [searchParams, setSearchParams]);
+  const {
+    loading,
+    chartsLoading,
+    loadError,
+    metrics,
+    movementSummary,
+    trendData,
+    categoryDistribution,
+    attentionItems,
+    recentMovements,
+  } = useDashboardData(refreshKey, period, categories);
 
   const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
 
+  const openDetail = useCallback<DashboardOpenDetailHandler>((kind, itemStatus, cardKey) => {
+    setDetail({
+      kind,
+      itemStatus,
+      cardKey:
+        cardKey ??
+        (kind === "items" && itemStatus
+          ? `items:${itemStatus}`
+          : kind === "movements"
+            ? "movements:card"
+            : kind),
+    });
+  }, []);
+
+  const closeDetail = useCallback(() => {
+    setDetail((current) => {
+      if (current) {
+        window.requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>(`[data-detail-card="${current.cardKey}"]`)?.focus();
+        });
+      }
+      return null;
+    });
+  }, []);
+  const restockCount = metrics.estoqueBaixo + metrics.indisponivel;
+  const periodDays = period === "7d" ? 7 : period === "90d" ? 90 : 30;
+  const subtitle =
+    restockCount === 0
+      ? "Nenhum título precisa de reposição. O estoque está em ordem."
+      : `${restockCount} ${restockCount === 1 ? "título precisa" : "títulos precisam"} de reposição. O resto do estoque está em ordem.`;
+
+  let content: ReactNode;
   if (loadError || taxonomyError) {
-    return (
-      <Card className="p-8 text-center">
-        <p className="text-sm text-danger font-medium">{loadError || taxonomyError}</p>
-        <Button
-          variant="primary"
-          size="sm"
-          className="mt-4"
+    content = (
+      <div className="dashboard-panel dashboard-state">
+        <p role="alert" className="dashboard-state-error">
+          {loadError || taxonomyError}
+        </p>
+        <button
+          type="button"
+          className="dashboard-state-retry"
           onClick={() => {
             retryTaxonomy();
             setRefreshKey((current) => current + 1);
           }}
         >
-          <RefreshCw className="h-4 w-4" />
           Tentar novamente
-        </Button>
-      </Card>
-    );
-  }
-
-  const total = metrics.totalItems || 1;
-  const pctDisponivel = Math.round((metrics.disponivel / total) * 100);
-  const pctBaixo = Math.round((metrics.estoqueBaixo / total) * 100);
-  const pctIndisponivel = Math.round((metrics.indisponivel / total) * 100);
-
-  if (loading || taxonomyLoading) {
-    return (
-      <div className="space-y-6" aria-label="Carregando painel">
-        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-48" />
-            <Skeleton className="h-4 w-72 max-w-full" />
-          </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-10 w-10 rounded-xl" />
-            <Skeleton className="h-10 w-36 rounded-xl" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-40 w-full rounded-2xl" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Skeleton className="h-64 lg:col-span-2 w-full rounded-2xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
-        </div>
-        <Skeleton className="h-60 w-full rounded-2xl" />
+        </button>
       </div>
     );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink tracking-tight">
-            Olá, <span className="text-primary-text">{userName}</span>
+  } else if (loading || taxonomyLoading) {
+    content = <DashboardSkeleton />;
+  } else {
+    content = (
+      <>
+        <header className="dashboard-header">
+          <h1 className="dashboard-title">
+            Olá, <span className="dashboard-name">{userName}</span>
           </h1>
-          <p className="text-xs text-ink-secondary mt-1">
-            Visão geral da literatura teocrática e dos insumos do Salão do Reino.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setRefreshKey((current) => current + 1)}
-            aria-label="Atualizar indicadores"
-            title="Atualizar indicadores"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Link
-            to="/items"
-            className="h-10 px-4 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-medium motion-fast inline-flex items-center gap-2 shadow-ih-xs"
-          >
-            <span>Gerenciar acervo</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
+          <p className="dashboard-subtitle">{subtitle}</p>
+          <div className="dashboard-controls">
+            <div className="dashboard-period" role="group" aria-label="Selecionar período do dashboard">
+              <span className="dashboard-period-label">
+                <CalendarDays size={15} aria-hidden="true" />
+                Período
+              </span>
+              <span className="dashboard-period-divider" aria-hidden="true" />
+              {PERIOD_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={period === option.id}
+                  onClick={() => setPeriod(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <Link to="/items" className="dashboard-manage">
+              Gerenciar estoque
+            </Link>
+          </div>
+        </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <MetricSquareCard
-          title="Publicações"
-          value={metrics.totalItems}
-          badgeText="Total"
-          badgeVariant="primary"
-          icon={<Package className="w-4 h-4" />}
-          subtitle="Títulos no acervo"
-          progressPercent={100}
-          onClick={() => openDetail("items")}
-          trendText="100% catalogados"
-          footerActionText="Abrir gráficos →"
-        />
-
-        <MetricSquareCard
-          title="Disponíveis"
-          value={metrics.disponivel}
-          badgeText="Regular"
-          badgeVariant="success"
-          icon={<CheckCircle2 className="w-4 h-4" />}
-          subtitle="Saldo regular"
-          progressPercent={pctDisponivel}
-          onClick={() => openDetail("items", "DISPONIVEL")}
-          trendText={`${pctDisponivel}% do acervo`}
-          footerActionText="Abrir gráficos →"
-        />
-
-        <MetricSquareCard
-          title="Estoque baixo"
-          value={metrics.estoqueBaixo}
-          badgeText="Alerta"
-          badgeVariant="warning"
-          icon={<AlertTriangle className="w-4 h-4" />}
-          subtitle="Abaixo do mínimo"
-          progressPercent={pctBaixo}
-          onClick={() => openDetail("items", "ESTOQUE_BAIXO")}
-          trendText={`${pctBaixo}% em alerta`}
-          footerActionText="Abrir gráficos →"
-        />
-
-        <MetricSquareCard
-          title="Esgotados"
-          value={metrics.indisponivel}
-          badgeText="Zerado"
-          badgeVariant="danger"
-          icon={<XCircle className="w-4 h-4" />}
-          subtitle="Sem exemplares"
-          progressPercent={pctIndisponivel}
-          onClick={() => openDetail("items", "INDISPONIVEL")}
-          trendText={`${pctIndisponivel}% zerados`}
-          footerActionText="Abrir gráficos →"
-        />
-
-        <div className="sm:col-span-2 lg:col-span-1">
-          <MetricSquareCard
-            title="Exemplares"
-            value={metrics.totalStockQuantity}
-            unit="un"
-            badgeText="Físico"
-            badgeVariant="accent"
-            icon={<Layers className="w-4 h-4" />}
-            subtitle="Volume no salão"
-            progressPercent={Math.min(100, Math.round((metrics.totalStockQuantity / 1000) * 100))}
-            trendText="Total de cópias"
-            onClick={() => openDetail("stock")}
-            footerActionText="Abrir gráficos →"
+        <section className="dashboard-summary" aria-label="Resumo">
+          <DashboardSummaryCards
+            metrics={metrics}
+            movementSummary={movementSummary}
+            periodDays={periodDays}
+            onOpenDetail={openDetail}
           />
-        </div>
-      </div>
+        </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <DashboardInventoryChart chartData={chartData} chartTheme={designTokens.charts[resolvedTheme]} />
-        <DashboardQuickAccess
-          categoryCount={categories.length}
-          locationCount={locations.length}
-          onOpenDetail={openDetail}
-        />
-      </div>
+        <section className="dashboard-analyses" aria-label="Análises">
+          <div className="dashboard-grid">
+            <DashboardMovementChart
+              data={trendData}
+              period={period}
+              loading={chartsLoading}
+              onOpenDetail={openDetail}
+            />
+            <DashboardRestockList
+              items={attentionItems}
+              totalCount={restockCount}
+              loading={chartsLoading}
+              onOpenDetail={openDetail}
+            />
+          </div>
+          <div className="dashboard-grid">
+            <DashboardCategoryBars
+              data={categoryDistribution}
+              loading={chartsLoading}
+              onOpenDetail={openDetail}
+            />
+            <DashboardMovementList
+              movements={recentMovements}
+              loading={chartsLoading}
+              onOpenDetail={openDetail}
+            />
+          </div>
+        </section>
 
-      <DashboardRecentActivity activity={activity} />
-      <AiStockAnalysisCard />
-
-      <AnimatePresence>
-        {detailKind && (
-          <DashboardDetail
-            key={`${detailKind}-${detailItemStatus || "all"}`}
-            kind={detailKind}
-            itemStatus={detailItemStatus}
-            categories={categories}
-            locations={locations}
-            onClose={closeDetail}
-            onNavigate={navigate}
-          />
+        {detail && (
+          <Suspense fallback={null}>
+            <DashboardDetail
+              kind={detail.kind}
+              itemStatus={detail.itemStatus}
+              categories={categories}
+              locations={locations}
+              onClose={closeDetail}
+              onNavigate={(path) => {
+                setDetail(null);
+                navigate(path);
+              }}
+            />
+          </Suspense>
         )}
-      </AnimatePresence>
-    </div>
-  );
-};
+      </>
+    );
+  }
+
+  return <div className="dashboard">{content}</div>;
+}

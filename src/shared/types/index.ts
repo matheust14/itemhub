@@ -4,6 +4,7 @@ export type {
   AuditLog,
   Category,
   Item,
+  ItemStatus,
   Location,
   Notification,
   StockMovement,

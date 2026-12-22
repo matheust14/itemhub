@@ -1,13 +1,11 @@
 package com.itemhub.securityapi.config;
 
 import com.google.auth.oauth2.GoogleCredentials;
-import com.google.cloud.storage.Bucket;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.appcheck.FirebaseAppCheck;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.cloud.FirestoreClient;
-import com.google.firebase.cloud.StorageClient;
 import com.google.cloud.firestore.Firestore;
 import com.itemhub.securityapi.exception.ApiException;
 import org.springframework.http.HttpStatus;
@@ -22,16 +20,13 @@ import java.nio.charset.StandardCharsets;
 public class FirebaseClientProvider {
     private static final Logger LOGGER = LoggerFactory.getLogger(FirebaseClientProvider.class);
     private final String projectId;
-    private final String storageBucket;
     private final String serviceAccountJson;
     private volatile FirebaseApp app;
 
     public FirebaseClientProvider(
             @org.springframework.beans.factory.annotation.Value("${firebase.project-id:}") String projectId,
-            @org.springframework.beans.factory.annotation.Value("${firebase.storage-bucket:}") String storageBucket,
             @org.springframework.beans.factory.annotation.Value("${firebase.service-account-json:}") String serviceAccountJson) {
         this.projectId = projectId;
-        this.storageBucket = storageBucket;
         this.serviceAccountJson = serviceAccountJson;
     }
 
@@ -45,11 +40,6 @@ public class FirebaseClientProvider {
 
     public Firestore firestore() {
         return FirestoreClient.getFirestore(app());
-    }
-
-    public Bucket bucket() {
-        StorageClient storage = StorageClient.getInstance(app());
-        return storageBucket.isBlank() ? storage.bucket() : storage.bucket(storageBucket);
     }
 
     private FirebaseApp app() {
@@ -71,9 +61,6 @@ public class FirebaseClientProvider {
                 FirebaseOptions.Builder builder = FirebaseOptions.builder()
                         .setCredentials(credentials)
                         .setProjectId(projectId);
-                if (!storageBucket.isBlank()) {
-                    builder.setStorageBucket(storageBucket);
-                }
                 FirebaseOptions options = builder.build();
                 app = FirebaseApp.initializeApp(options, "itemhub-security-api");
                 return app;

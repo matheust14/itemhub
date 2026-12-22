@@ -21,7 +21,6 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class RequestSizeLimitFilter extends OncePerRequestFilter {
     private static final int MAX_JSON_BYTES = 1024 * 1024;
-    private static final int MAX_MULTIPART_BYTES = 6 * 1024 * 1024;
     private final ObjectMapper objectMapper;
 
     public RequestSizeLimitFilter(ObjectMapper objectMapper) {
@@ -33,22 +32,17 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
             HttpServletRequest request,
             HttpServletResponse response,
             jakarta.servlet.FilterChain filterChain) throws ServletException, IOException {
-        String contentType = request.getContentType();
-        boolean multipart = contentType != null && contentType.toLowerCase(java.util.Locale.ROOT)
-                .startsWith("multipart/");
-        int maxBytes = multipart ? MAX_MULTIPART_BYTES : MAX_JSON_BYTES;
-        if (request.getContentLengthLong() > maxBytes) {
+        if (request.getContentLengthLong() > MAX_JSON_BYTES) {
             reject(response);
             return;
         }
-        if (multipart || "GET".equalsIgnoreCase(request.getMethod())
-                || "HEAD".equalsIgnoreCase(request.getMethod())) {
+        if ("GET".equalsIgnoreCase(request.getMethod()) || "HEAD".equalsIgnoreCase(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        byte[] body = request.getInputStream().readNBytes(maxBytes + 1);
-        if (body.length > maxBytes) {
+        byte[] body = request.getInputStream().readNBytes(MAX_JSON_BYTES + 1);
+        if (body.length > MAX_JSON_BYTES) {
             reject(response);
             return;
         }

@@ -23,7 +23,9 @@ export function useInventoryAnalysis() {
       })
       .catch((error: unknown) => {
         if (active) {
-          setLoadError(error instanceof Error ? error.message : "Não foi possível carregar o estoque.");
+          setLoadError(
+            error instanceof Error ? error.message : "Não foi possível carregar os dados da análise."
+          );
         }
       })
       .finally(() => {
@@ -34,13 +36,16 @@ export function useInventoryAnalysis() {
     };
   }, [refreshKey]);
 
-  const generate = useCallback(async (force = false) => {
+  const generate = useCallback(async (force = false): Promise<InventoryAnalysisSnapshot | null> => {
     setGenerating(true);
     setAnalysisError("");
     try {
-      setSnapshot(await generateInventoryAnalysis(force));
+      const result = await generateInventoryAnalysis(force);
+      setSnapshot(result);
+      return result;
     } catch (error) {
       setAnalysisError(error instanceof Error ? error.message : "Não foi possível gerar a análise com IA.");
+      return null;
     } finally {
       setGenerating(false);
     }

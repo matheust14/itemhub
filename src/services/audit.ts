@@ -54,11 +54,9 @@ const SAFE_CHANGE_FIELDS = new Set([
   "minQuantity",
   "unit",
   "supplier",
-  "price",
   "role",
   "active",
   "description",
-  "imageUrl",
 ]);
 
 export async function createAuditLogWrite(

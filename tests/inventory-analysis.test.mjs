@@ -8,7 +8,7 @@ import { calculateStockIndicators } from "../api/_lib/stock-indicators.js";
 
 const PROJECT_ID = "inventory-analysis-test";
 
-function itemDocument(id, name, quantity, minimum, category = "Acervo") {
+function itemDocument(id, name, quantity, minimum, category = "Geral") {
   return {
     name: `projects/${PROJECT_ID}/databases/(default)/documents/items/${id}`,
     fields: {
@@ -249,6 +249,150 @@ test("authorizes the live profile, calculates the stock, retries invalid Gemini 
     await handler(makeRequest("GET", fixture.token), limitedResponse);
     assert.equal(limitedResponse.statusCode, 429);
     assert.equal(limitedResponse.body.code, "rate_limited");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = previousProjectId;
+    if (previousApiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousApiKey;
+    if (previousModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = previousModel;
+  }
+});
+
+test("responde perguntas de chat com o snapshot de estoque e valida o corpo", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousProjectId = process.env.FIREBASE_PROJECT_ID;
+  const previousApiKey = process.env.GEMINI_API_KEY;
+  const previousModel = process.env.GEMINI_MODEL;
+  process.env.FIREBASE_PROJECT_ID = PROJECT_ID;
+  process.env.GEMINI_API_KEY = "test-key";
+  delete process.env.GEMINI_MODEL;
+  const fixture = createFixture();
+  const geminiBodies = [];
+  const jwSearchQueries = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const urlString = String(url);
+    if (urlString.includes("b.jw-cdn.org/tokens/jworg.jwt")) {
+      return new Response("test-jwt", { status: 200 });
+    }
+    if (urlString.includes("b.jw-cdn.org/apis/search")) {
+      const query = new URL(urlString).searchParams.get("q");
+      jwSearchQueries.push(query);
+      if (query?.includes("oração")) {
+        return Response.json({
+          results: [
+            {
+              type: "group",
+              results: [
+                {
+                  type: "item",
+                  subtype: "article",
+                  title: "Oração",
+                  snippet: "Deus ouve <strong>orações</strong> sinceras.",
+                  links: { "jw.org": "https://www.jw.org/pt/ensaio/artigo-teste/" },
+                  insight: { rank: 1 },
+                },
+              ],
+            },
+          ],
+        });
+      }
+      return Response.json({ results: [] });
+    }
+    if (urlString.includes("jw.org/pt/ensaio/artigo-teste")) {
+      return new Response(
+        '<html><body><article id="article"><p>Deus ouve orações sinceras feitas segundo a vontade dele.</p></article></body></html>',
+        { status: 200 }
+      );
+    }
+    if (urlString.includes("securetoken@system.gserviceaccount.com")) {
+      return new Response(JSON.stringify({ [fixture.kid]: fixture.certificate }), {
+        status: 200,
+        headers: { "cache-control": "public, max-age=3600" },
+      });
+    }
+    if (urlString.includes(`/documents/users/${fixture.uid}`)) {
+      return Response.json({
+        fields: {
+          role: { stringValue: "VIEWER" },
+          status: { stringValue: "APPROVED" },
+          active: { booleanValue: true },
+          removido: { booleanValue: false },
+        },
+      });
+    }
+    if (urlString.includes("/documents/items")) {
+      return Response.json({
+        documents: [
+          itemDocument("out", "Publicação esgotada", 0, 4),
+          itemDocument("normal", "Publicação normal", 8, 2),
+        ],
+      });
+    }
+    if (urlString.includes("/documents/stockMovements")) return Response.json({ documents: [] });
+    if (urlString.includes("generativelanguage.googleapis.com")) {
+      geminiBodies.push(JSON.parse(init.body));
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: "Há 1 publicação esgotada no estoque." }] } }],
+      });
+    }
+    throw new Error(`Unexpected request: ${urlString}`);
+  };
+
+  const ip = "198.51.100.200";
+  try {
+    for (const body of [
+      { prompt: 123 },
+      { prompt: "oi", extra: true },
+      { prompt: "oi", history: [{ role: "system", content: "x" }] },
+      { prompt: "oi", history: "não-lista" },
+    ]) {
+      const invalid = createResponse();
+      await handler(makeRequest("POST", fixture.token, body, ip), invalid);
+      assert.equal(invalid.statusCode, 400);
+    }
+    assert.equal(geminiBodies.length, 0);
+
+    const chatResponse = createResponse();
+    await handler(
+      makeRequest(
+        "POST",
+        fixture.token,
+        {
+          prompt: "Quantas publicações estão esgotadas?",
+          history: [
+            { role: "user", content: "Oi" },
+            { role: "assistant", content: "Olá!" },
+          ],
+        },
+        ip
+      ),
+      chatResponse
+    );
+    assert.equal(chatResponse.statusCode, 200);
+    assert.equal(chatResponse.body.reply, "Há 1 publicação esgotada no estoque.");
+    assert.equal(chatResponse.body.model, "gemini-3.5-flash-lite");
+
+    const sentPrompt = geminiBodies.at(-1).contents[0].parts[0].text;
+    assert.match(sentPrompt, /Quantas publicações estão esgotadas/);
+    assert.match(sentPrompt, /Publicação esgotada/);
+    assert.match(sentPrompt, /Usuário: Oi/);
+    assert.match(sentPrompt, /Assistente: Olá!/);
+
+    const jwChatResponse = createResponse();
+    await handler(
+      makeRequest("POST", fixture.token, { prompt: "O que a jw.org ensina sobre oração?" }, ip),
+      jwChatResponse
+    );
+    assert.equal(jwChatResponse.statusCode, 200);
+    const jwPrompt = geminiBodies.at(-1).contents[0].parts[0].text;
+    assert.match(jwPrompt, /jw\.org\/pt\/ensaio\/artigo-teste/);
+    assert.match(jwPrompt, /Deus ouve orações sinceras/);
+    assert.deepEqual(jwSearchQueries, [
+      "Quantas publicações estão esgotadas?",
+      "O que a jw.org ensina sobre oração?",
+    ]);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;

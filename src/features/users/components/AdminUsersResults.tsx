@@ -9,6 +9,7 @@ import { RoleBadge, StatusBadge, UserActions, UserCard, UserIdentity } from "./A
 
 interface AdminUsersResultsProps {
   users: AdminUser[];
+  currentUid?: string;
   isMobile: boolean;
   loading: boolean;
   loadError: string;
@@ -24,6 +25,7 @@ interface AdminUsersResultsProps {
 
 export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
   users,
+  currentUid,
   isMobile,
   loading,
   loadError,
@@ -62,7 +64,7 @@ export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
   if (users.length === 0) {
     return (
       <EmptyState
-        icon={<Users className="w-5 h-5" />}
+        icon={Users}
         title="Nenhum usuário encontrado"
         description="Ajuste os filtros aplicados ou navegue entre as páginas."
       />
@@ -76,6 +78,7 @@ export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
           <UserCard
             key={entry.uid}
             entry={entry}
+            isCurrent={entry.uid === currentUid}
             canManageRole={canManageRole(entry)}
             canManageAccess={canManageAccess(entry)}
             isSuperAdmin={isSuperAdmin}
@@ -103,9 +106,14 @@ export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
         </thead>
         <tbody className="divide-y divide-line">
           {users.map((entry) => (
-            <tr key={entry.uid} className="text-ink-secondary hover:bg-surface-muted/40 motion-fast">
+            <tr
+              key={entry.uid}
+              className={`text-ink-secondary hover:bg-surface-muted/40 motion-fast ${
+                entry.uid === currentUid ? "bg-primary/5" : ""
+              }`}
+            >
               <td className="px-4 py-3.5">
-                <UserIdentity entry={entry} />
+                <UserIdentity entry={entry} isCurrent={entry.uid === currentUid} />
               </td>
               <td className="px-4 py-3.5">
                 {canManageRole(entry) && !entry.removed ? (
