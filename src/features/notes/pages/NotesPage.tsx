@@ -1,19 +1,19 @@
-import { Plus, Search, StickyNote } from "lucide-react";
+import { Plus, StickyNote, X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import {
   Button,
-  Card,
   EmptyState,
-  Input,
   PageHeader,
-  SectionCardHeader,
+  SectionPanel,
   SegmentedControl,
   Skeleton,
   useConfirm,
   useToast,
 } from "@/shared/components";
+import { RefNoteIcon, RefPlusIcon, RefSearchIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Note } from "@/shared/types";
 
 import { NoteFormSheet } from "../components/NoteFormSheet.js";
@@ -116,50 +116,59 @@ export const NotesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={StickyNote}
+        icon={RefNoteIcon}
+        accent={SECTION_TONES.notes.accent}
         title="Anotações"
         description="Anotações e observações da equipe, com vínculo opcional a publicações."
         primaryAction={
           canCreate ? (
             <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <RefPlusIcon size={17} strokeWidth={1.7} />
               Nova anotação
             </Button>
           ) : undefined
         }
       />
 
-      <Card className="!p-0">
-        <SectionCardHeader
-          icon={StickyNote}
-          tone="primary"
-          title="Registros"
-          description="Busque por título ou texto e filtre por tipo."
-          action={
-            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-              <div className="sm:w-64">
-                <Input
-                  type="text"
-                  placeholder="Buscar anotações..."
-                  inputMode="search"
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  aria-label="Buscar anotações"
-                  icon={<Search className="w-4 h-4" />}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
-              <SegmentedControl
-                ariaLabel="Filtrar anotações"
-                options={FILTER_OPTIONS}
-                value={filter}
-                onChange={setFilter}
+      <SectionPanel
+        accent={SECTION_TONES.notes.accent}
+        title="Registros"
+        className="!p-0"
+      >
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <label className="ih-search w-full lg:max-w-sm">
+              <RefSearchIcon size={17} aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Buscar anotações..."
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                aria-label="Buscar anotações"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
-            </div>
-          }
-        />
-        <div className="space-y-3 p-5 sm:p-6">
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Limpar busca"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
+            <SegmentedControl
+              ariaLabel="Filtrar anotações"
+              options={FILTER_OPTIONS}
+              value={filter}
+              onChange={setFilter}
+            />
+          </div>
+        </div>
+        <div className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
           {loading ? (
             <div className="space-y-3" aria-label="Carregando anotações">
               {[0, 1, 2].map((index) => (
@@ -212,7 +221,7 @@ export const NotesPage: React.FC = () => {
             </div>
           )}
         </div>
-      </Card>
+      </SectionPanel>
 
       <NoteFormSheet
         isOpen={sheetOpen}

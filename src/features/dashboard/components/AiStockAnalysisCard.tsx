@@ -2,7 +2,8 @@ import { AlertCircle, Lightbulb, Sparkles } from "lucide-react";
 import React from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
-import { Button, Card, Select, Skeleton } from "@/shared/components";
+import { Button, SectionPanel, Select, Skeleton } from "@/shared/components";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { useAiStockAnalysis } from "../hooks/useAiStockAnalysis.js";
 import type { StockAnalysisPriority } from "../services/aiStockAnalysis.js";
@@ -26,7 +27,7 @@ export const AiStockAnalysisCard: React.FC = () => {
   if (!canView) return null;
 
   return (
-    <Card className="p-5 sm:p-6">
+    <SectionPanel accent={SECTION_TONES.analysis.accent} className="p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-primary/10 p-2.5 text-primary-text">
@@ -139,6 +140,6 @@ export const AiStockAnalysisCard: React.FC = () => {
           </p>
         </div>
       )}
-    </Card>
+    </SectionPanel>
   );
 };
