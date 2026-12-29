@@ -134,7 +134,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   return (
     <div
       className={`flex h-dvh w-full overflow-hidden font-sans ${
-        isDashboard ? "bg-[#0a0f1f] text-[#e8ecf6]" : "bg-canvas text-ink"
+        isDashboard ? "bg-[#0A0E1A] text-[#E6EBF7]" : "bg-canvas text-ink"
       }`}
       data-theme={isDashboard ? "dark" : undefined}
     >
@@ -163,14 +163,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         />
 
         <main
-          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}
+          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isMobile ? "p-4" : "p-8"}`}
         >
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className={isDashboard ? "w-full" : "max-w-7xl mx-auto"}
+            className="ih-wrap"
           >
             {children}
           </motion.div>

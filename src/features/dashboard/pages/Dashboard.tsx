@@ -1,10 +1,11 @@
-import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
+import { RefCubeIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import type { DashboardOpenDetailHandler } from "../components/DashboardPanels.js";
 import {
@@ -35,29 +36,28 @@ const PERIOD_OPTIONS: Array<{ id: DashboardOverviewPeriod; label: string }> = [
   { id: "90d", label: "90 dias" },
 ];
 
+const HOME_TONE = SECTION_TONES.home;
+
 function DashboardSkeleton() {
   return (
-    <div className="dashboard" aria-label="Carregando painel">
+    <div className="ih-page" aria-label="Carregando painel">
       <div className="ih-skeleton dashboard-skeleton-title" />
       <div className="ih-skeleton dashboard-skeleton-subtitle" />
-      <div className="dashboard-controls">
+      <div className="flex gap-2">
         <div className="ih-skeleton dashboard-skeleton-period" />
-        <div className="ih-skeleton dashboard-skeleton-button" />
+        <div className="ih-skeleton dashboard-skeleton-period" />
+        <div className="ih-skeleton dashboard-skeleton-period" />
       </div>
-      <div className="dashboard-summary dashboard-skeleton-summary">
-        {[0, 1, 2].map((index) => (
-          <div key={index} className="ih-skeleton dashboard-skeleton-card" />
-        ))}
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="ih-skeleton dashboard-skeleton-card md:col-span-2" />
+        <div className="ih-skeleton dashboard-skeleton-card" />
+        <div className="ih-skeleton dashboard-skeleton-card" />
       </div>
-      <div className="dashboard-analyses">
-        <div className="dashboard-grid">
-          <div className="ih-skeleton dashboard-skeleton-panel" />
-          <div className="ih-skeleton dashboard-skeleton-panel" />
-        </div>
-        <div className="dashboard-grid">
-          <div className="ih-skeleton dashboard-skeleton-panel" />
-          <div className="ih-skeleton dashboard-skeleton-panel" />
-        </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="ih-skeleton dashboard-skeleton-panel" />
+        <div className="ih-skeleton dashboard-skeleton-panel" />
+        <div className="ih-skeleton dashboard-skeleton-panel" />
+        <div className="ih-skeleton dashboard-skeleton-panel" />
       </div>
     </div>
   );
@@ -119,19 +119,17 @@ export function Dashboard() {
   const periodDays = period === "7d" ? 7 : period === "90d" ? 90 : 30;
   const subtitle =
     restockCount === 0
-      ? "Nenhum título precisa de reposição. O estoque está em ordem."
-      : `${restockCount} ${restockCount === 1 ? "título precisa" : "títulos precisam"} de reposição. O resto do estoque está em ordem.`;
+      ? "O estoque está em ordem"
+      : `${restockCount} ${restockCount === 1 ? "título precisa" : "títulos precisam"} de reposição`;
 
   let content: ReactNode;
   if (loadError || taxonomyError) {
     content = (
-      <div className="dashboard-panel dashboard-state">
-        <p role="alert" className="dashboard-state-error">
-          {loadError || taxonomyError}
-        </p>
+      <div className="ih-panel" role="alert">
+        <p className="text-sm text-danger">{loadError || taxonomyError}</p>
         <button
           type="button"
-          className="dashboard-state-retry"
+          className="ih-pill ih-pill--primary mt-3"
           onClick={() => {
             retryTaxonomy();
             setRefreshKey((current) => current + 1);
@@ -146,36 +144,40 @@ export function Dashboard() {
   } else {
     content = (
       <>
-        <header className="dashboard-header">
-          <h1 className="dashboard-title">
-            Olá, <span className="dashboard-name">{userName}</span>
-          </h1>
-          <p className="dashboard-subtitle">{subtitle}</p>
-          <div className="dashboard-controls">
-            <div className="dashboard-period" role="group" aria-label="Selecionar período do dashboard">
-              <span className="dashboard-period-label">
-                <CalendarDays size={15} aria-hidden="true" />
-                Período
-              </span>
-              <span className="dashboard-period-divider" aria-hidden="true" />
+        <header className="ih-page-head" style={{ color: HOME_TONE.accent }}>
+          <div className="ih-page-head-text flex items-center gap-3 min-w-0">
+            <span className="ih-page-head-icon shrink-0" aria-hidden="true">
+              <RefCubeIcon size={26} strokeWidth={1.7} />
+            </span>
+            <div className="min-w-0">
+              <h1>
+                Olá, <span className="dashboard-name">{userName}</span>
+              </h1>
+              <p className="ih-page-head-sub">{subtitle}</p>
+            </div>
+          </div>
+          <div className="ih-page-head-actions">
+            <div
+              className="ih-period-pills"
+              role="group"
+              aria-label="Selecionar período do dashboard"
+            >
               {PERIOD_OPTIONS.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   aria-pressed={period === option.id}
                   onClick={() => setPeriod(option.id)}
+                  className={`ih-pill ${period === option.id ? "ih-pill--primary" : ""}`}
                 >
                   {option.label}
                 </button>
               ))}
             </div>
-            <Link to="/items" className="dashboard-manage">
-              Gerenciar estoque
-            </Link>
           </div>
         </header>
 
-        <section className="dashboard-summary" aria-label="Resumo">
+        <section aria-label="Resumo">
           <DashboardSummaryCards
             metrics={metrics}
             movementSummary={movementSummary}
@@ -184,34 +186,37 @@ export function Dashboard() {
           />
         </section>
 
-        <section className="dashboard-analyses" aria-label="Análises">
-          <div className="dashboard-grid">
-            <DashboardMovementChart
-              data={trendData}
-              period={period}
-              loading={chartsLoading}
-              onOpenDetail={openDetail}
-            />
-            <DashboardRestockList
-              items={attentionItems}
-              totalCount={restockCount}
-              loading={chartsLoading}
-              onOpenDetail={openDetail}
-            />
-          </div>
-          <div className="dashboard-grid">
-            <DashboardCategoryBars
-              data={categoryDistribution}
-              loading={chartsLoading}
-              onOpenDetail={openDetail}
-            />
-            <DashboardMovementList
-              movements={recentMovements}
-              loading={chartsLoading}
-              onOpenDetail={openDetail}
-            />
-          </div>
+        <section className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Análises">
+          <DashboardMovementChart
+            data={trendData}
+            period={period}
+            loading={chartsLoading}
+            onOpenDetail={openDetail}
+          />
+          <DashboardRestockList
+            items={attentionItems}
+            totalCount={restockCount}
+            loading={chartsLoading}
+            onOpenDetail={openDetail}
+          />
+          <DashboardCategoryBars
+            data={categoryDistribution}
+            loading={chartsLoading}
+            onOpenDetail={openDetail}
+          />
+          <DashboardMovementList
+            movements={recentMovements}
+            loading={chartsLoading}
+            onOpenDetail={openDetail}
+          />
         </section>
+
+        <div>
+          <Link to="/items" className="ih-pill ih-pill--primary">
+            <RefCubeIcon size={17} strokeWidth={1.7} aria-hidden="true" />
+            Gerenciar estoque
+          </Link>
+        </div>
 
         {detail && (
           <Suspense fallback={null}>
@@ -232,5 +237,5 @@ export function Dashboard() {
     );
   }
 
-  return <div className="dashboard">{content}</div>;
+  return <div className="ih-page">{content}</div>;
 }

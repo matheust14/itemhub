@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -53,35 +53,37 @@ interface PanelProps {
   detailKey?: string;
 }
 
+const HOME_ACCENT = "#38BDF8";
+
 function Panel({ title, description, children, onOpenDetail, detailKey }: PanelProps) {
   return (
     <section
-      className={`dashboard-panel${onOpenDetail ? " dashboard-panel-action" : ""}`}
+      className="ih-panel ih-panel--accent ih-panel-action"
+      style={{ "--ih-panel-accent": HOME_ACCENT } as CSSProperties}
       aria-label={title}
       data-detail-card={detailKey}
       onClick={onOpenDetail}
     >
-      <header className="dashboard-panel-head">
-        <div className="dashboard-panel-head-main">
-          <h2 className="dashboard-panel-title">{title}</h2>
-          <p className="dashboard-panel-desc">{description}</p>
+      <header className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="ih-panel-title">{title}</h2>
+          <p className="text-xs text-ink-muted">{description}</p>
         </div>
         {onOpenDetail && (
           <button
             type="button"
-            className="dashboard-panel-open"
+            className="ih-panel-link shrink-0"
             aria-label={`Ver detalhes: ${title}`}
             onClick={(event) => {
               event.stopPropagation();
               onOpenDetail();
             }}
           >
-            <ArrowUpRight size={15} aria-hidden="true" />
-            <span>Ver detalhes</span>
+            Ver detalhes
           </button>
         )}
       </header>
-      <div className="dashboard-panel-body">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }
@@ -114,9 +116,10 @@ export function DashboardSummaryCards({
   const delta = movementSummary.deltaPercent;
 
   return (
-    <>
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
       <article
-        className="dashboard-card dashboard-card-green dashboard-card-action"
+        className="ih-panel ih-panel-action"
+        style={{ "--ih-panel-accent": HOME_ACCENT, borderColor: "#4ADE80" } as CSSProperties}
         role="button"
         tabIndex={0}
         aria-label="Ver detalhes de estoque em ordem"
@@ -124,14 +127,18 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("items", "DISPONIVEL")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("items", "DISPONIVEL"))}
       >
-        <div className="dashboard-card-head">
-          <h3 className="dashboard-card-title">Estoque em ordem</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="ih-panel-title">Estoque em ordem</h3>
           <CardActionCta />
         </div>
-        <p className="dashboard-card-value">{Math.round(okPercent)}%</p>
-        <p className="dashboard-card-sub">
-          {formatNumber(metrics.disponivel)} de {formatNumber(activeTotal)} títulos com exemplares suficientes
-        </p>
+        <div className="mt-1 flex items-center gap-2 text-[13px]">
+          <span className="min-w-0 flex-1 text-ink-secondary">
+            {formatNumber(metrics.disponivel)} de {formatNumber(activeTotal)} títulos
+          </span>
+          <strong className="shrink-0 text-[15px] font-bold tabular-nums text-ink">
+            {Math.round(okPercent)}%
+          </strong>
+        </div>
         <div className="dashboard-progress" aria-hidden="true">
           <span className="dashboard-progress-ok" style={{ width: `${okPercent}%` }} />
           <span className="dashboard-progress-low" style={{ width: `${lowPercent}%` }} />
@@ -154,7 +161,8 @@ export function DashboardSummaryCards({
       </article>
 
       <article
-        className="dashboard-card dashboard-card-amber dashboard-card-action"
+        className="ih-panel ih-panel--accent ih-panel-action"
+        style={{ "--ih-panel-accent": "#FBBF24" } as CSSProperties}
         role="button"
         tabIndex={0}
         aria-label="Ver detalhes de títulos que precisam de reposição"
@@ -162,20 +170,23 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("restock")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("restock"))}
       >
-        <div className="dashboard-card-head">
-          <h3 className="dashboard-card-title">Precisam de reposição</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="ih-panel-title">Precisam de reposição</h3>
           <CardActionCta />
         </div>
-        <p className="dashboard-card-value">{formatNumber(restockCount)}</p>
-        <p className="dashboard-card-sub">títulos para comprar ou repor</p>
-        <div className="dashboard-card-sub dashboard-card-sub-stack">
-          <p>{formatNumber(metrics.estoqueBaixo)} com poucos exemplares, abaixo do mínimo definido</p>
+        <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums text-[#FBBF24]">
+          {formatNumber(restockCount)}
+        </p>
+        <p className="mt-1 text-xs text-ink-muted">títulos para comprar ou repor</p>
+        <div className="mt-2 flex flex-col gap-0.5 text-xs text-ink-muted">
+          <p>{formatNumber(metrics.estoqueBaixo)} com poucos exemplares, abaixo do mínimo</p>
           <p>{formatNumber(metrics.indisponivel)} sem nenhum exemplar</p>
         </div>
       </article>
 
       <article
-        className="dashboard-card dashboard-card-neutral dashboard-card-action"
+        className="ih-panel ih-panel--accent ih-panel-action"
+        style={{ "--ih-panel-accent": HOME_ACCENT } as CSSProperties}
         role="button"
         tabIndex={0}
         aria-label="Ver detalhes das movimentações"
@@ -183,20 +194,18 @@ export function DashboardSummaryCards({
         onClick={() => onOpenDetail?.("movements")}
         onKeyDown={(event) => handleActionKeyDown(event, () => onOpenDetail?.("movements"))}
       >
-        <div className="dashboard-card-head">
-          <h3 className="dashboard-card-title">Movimentações</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="ih-panel-title">Movimentações</h3>
           <CardActionCta />
         </div>
-        <p className="dashboard-card-value dashboard-card-value-white">
+        <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums text-ink">
           {formatNumber(movementSummary.currentQuantity)}
         </p>
-        <p className="dashboard-card-sub dashboard-card-sub-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           entradas e saídas nos últimos {periodDays} dias
         </p>
-        <p className="dashboard-card-sub dashboard-card-sub-muted">
-          <span className="tabular-nums">
-            {formatNumber(movementSummary.entradas)} entradas · {formatNumber(movementSummary.saidas)} saídas
-          </span>
+        <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+          {formatNumber(movementSummary.entradas)} entradas · {formatNumber(movementSummary.saidas)} saídas
         </p>
         <p className="dashboard-delta">
           {delta === null ? (
@@ -214,7 +223,7 @@ export function DashboardSummaryCards({
           Estoque total: <strong>{formatNumber(metrics.totalStockQuantity)}</strong> exemplares
         </p>
       </article>
-    </>
+    </div>
   );
 }
 
