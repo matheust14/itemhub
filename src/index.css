@@ -22,6 +22,7 @@
   --ih-primary-hover: 29 78 216;
   --ih-primary-text: 29 78 216;
   --ih-primary-soft: 239 246 255;
+  --ih-on-primary: 255 255 255;
 
   --ih-accent: 14 116 144;
   --ih-accent-soft: 236 254 255;
@@ -80,40 +81,42 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --ih-bg: 10 15 31;
-  --ih-surface: 15 22 41;
-  --ih-surface-elevated: 22 33 63;
-  --ih-surface-muted: 17 26 51;
-  --ih-surface-subtle: 29 39 66;
+  /* Paleta do design-reference: fundo #0A0E1A, cards #121829, bordas #1E273F */
+  --ih-bg: 10 14 26;
+  --ih-surface: 18 24 41;
+  --ih-surface-elevated: 26 34 60;
+  --ih-surface-muted: 15 21 38;
+  --ih-surface-subtle: 35 43 66;
 
-  --ih-border: 29 39 66;
-  --ih-border-strong: 38 51 90;
+  --ih-border: 30 39 63;
+  --ih-border-strong: 42 53 86;
 
-  --ih-ink: 232 236 246;
-  --ih-ink-secondary: 154 166 196;
-  --ih-ink-muted: 143 154 182;
+  --ih-ink: 230 235 247;
+  --ih-ink-secondary: 165 176 204;
+  --ih-ink-muted: 142 154 184;
 
-  --ih-primary: 75 139 245;
-  --ih-primary-hover: 99 155 247;
-  --ih-primary-text: 111 155 255;
-  --ih-primary-soft: 23 35 74;
+  --ih-primary: 76 139 245;
+  --ih-primary-hover: 96 157 246;
+  --ih-primary-text: 122 162 255;
+  --ih-primary-soft: 20 32 66;
+  --ih-on-primary: 10 14 26;
 
   --ih-accent: 255 122 61;
   --ih-accent-soft: 58 36 23;
 
-  --ih-success: 62 207 106;
-  --ih-success-solid: 47 174 95;
+  --ih-success: 74 222 128;
+  --ih-success-solid: 62 207 106;
   --ih-success-soft: 16 48 29;
 
-  --ih-warning: 242 165 22;
-  --ih-warning-solid: 217 143 14;
+  --ih-warning: 251 191 36;
+  --ih-warning-solid: 245 158 11;
   --ih-warning-soft: 51 35 14;
 
-  --ih-danger: 239 91 91;
-  --ih-danger-solid: 224 72 72;
+  --ih-danger: 255 122 122;
+  --ih-danger-solid: 248 113 113;
   --ih-danger-soft: 74 29 36;
 
-  --ih-focus: 111 155 255;
+  --ih-focus: 122 162 255;
 
   /* Cards de indicadores — fundo sólido por significado (tema escuro) */
   --ih-stat-success-bg: 20 83 45;
@@ -2958,4 +2961,249 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
     -webkit-backdrop-filter: blur(14px) saturate(170%);
     backdrop-filter: blur(14px) saturate(170%);
   }
+}
+
+/* ===== Design reference — tokens de layout e componentes base ===== */
+/* Mobile-first: ≤767px mobile, 768–1199px tablet (layout desktop, menos colunas), ≥1200px desktop. */
+
+/* Contêineres de largura máxima por tipo de página */
+.ih-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.ih-wrap--calc { max-width: 860px; }
+.ih-wrap--chat,
+.ih-wrap--profile { max-width: 800px; }
+.ih-wrap--settings { max-width: 720px; }
+.ih-wrap--search { max-width: 640px; }
+.ih-wrap--auth { max-width: 400px; }
+
+/* Coluna de página: respiro vertical de 12px entre blocos */
+.ih-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Cabeçalho de página: ícone na cor da seção + título + subtítulo + ações */
+.ih-page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 2px;
+}
+.ih-page-head-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ih-page-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ih-ink);
+  letter-spacing: -0.01em;
+}
+.ih-page-head-sub {
+  font-size: 13px;
+  color: var(--ih-ink-secondary);
+}
+.ih-page-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+@media (min-width: 768px) {
+  .ih-page-head h1 { font-size: 26px; }
+}
+
+/* Botão de ícone circular 44px (voltar, busca, notificações) */
+.ih-icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 22px;
+  border: 1px solid var(--ih-border);
+  background: var(--ih-surface);
+  color: var(--ih-ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+@media (hover: hover) {
+  .ih-icon-btn:hover { filter: brightness(1.15); }
+}
+.ih-icon-btn:active { transform: scale(0.94); }
+.ih-icon-btn:focus-visible {
+  outline: 2px solid var(--ih-focus);
+  outline-offset: 2px;
+}
+
+/* Barra superior de sub-página no mobile: voltar + busca + notificações */
+.ih-subnav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+@media (min-width: 768px) {
+  .ih-subnav { display: none; }
+}
+
+/* Grade de indicadores: 2 colunas no mobile, 4 no desktop (3 com --cols-3) */
+.ih-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (min-width: 768px) {
+  .ih-kpi-grid { grid-template-columns: repeat(4, 1fr); }
+  .ih-kpi-grid--3 { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Tile de KPI 66px: rótulo 12px + valor 22px à esquerda, ícone 20px à direita */
+.ih-kpi-tile {
+  box-sizing: border-box;
+  height: 66px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--ih-surface);
+  border: 1px solid var(--ih-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ih-kpi-tile-label {
+  font-size: 12px;
+  color: var(--ih-ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ih-kpi-tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ih-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* Tile preenchido: fundo escuro saturado na cor da seção */
+.ih-kpi-tile--fill {
+  color: #fff;
+}
+.ih-kpi-tile--fill .ih-kpi-tile-label { color: rgb(255 255 255 / 0.75); }
+
+/* Card de seção/painel: raio 18, borda na cor da seção (45%) */
+.ih-panel {
+  background: var(--ih-surface);
+  border: 1px solid var(--ih-border);
+  border-radius: 18px;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--ih-ink-secondary);
+}
+.ih-panel--accent {
+  border-color: color-mix(in srgb, var(--ih-panel-accent, var(--ih-primary)) 45%, transparent);
+}
+.ih-panel-title {
+  color: var(--ih-panel-accent, var(--ih-primary));
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+/* Botões/pílulas 44px raio 22 — texto em uma linha */
+.ih-pill {
+  flex: none;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--ih-border);
+  background: var(--ih-surface);
+  color: var(--ih-ink);
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 0 16px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+.ih-pill--block { flex: 1; padding: 0 8px; }
+.ih-pill--primary {
+  background: var(--ih-primary);
+  border-color: var(--ih-primary);
+  color: var(--ih-on-primary, #0A0E1A);
+}
+@media (hover: hover) {
+  .ih-pill:hover { filter: brightness(1.12); }
+}
+.ih-pill:active { transform: scale(0.96); }
+.ih-pill:focus-visible {
+  outline: 2px solid var(--ih-focus);
+  outline-offset: 2px;
+}
+.ih-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ih-pill svg { flex: none; }
+
+/* Campo de busca em pílula 45px */
+.ih-search {
+  height: 45px;
+  border-radius: 23px;
+  background: var(--ih-surface);
+  border: 1px solid var(--ih-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  flex: none;
+  min-width: 0;
+}
+.ih-search svg { flex: none; color: var(--ih-ink-secondary); }
+.ih-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: var(--ih-ink);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+.ih-search input::placeholder { color: var(--ih-ink-secondary); }
+
+/* Toque: encolhe, clareia e volta em menos de 0,2s */
+.ih-tap {
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.ih-tap:active {
+  transform: scale(0.96);
+  filter: brightness(1.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ih-tap, .ih-tap:active { transition: none; transform: none; }
+}
+
+/* Foco visível global para os novos componentes */
+.ih-focusable:focus-visible {
+  outline: 2px solid var(--ih-focus);
+  outline-offset: 2px;
+}
+
+/* Espaçamento extra inferior para a barra flutuante não cobrir conteúdo */
+.ih-nav-space {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }

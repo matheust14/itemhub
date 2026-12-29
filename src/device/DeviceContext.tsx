@@ -21,9 +21,9 @@ export interface DeviceInfo {
   height: number;
 }
 
-/** Larguras (px) que separam as categorias. Alinhadas aos breakpoints md/lg do Tailwind. */
+/** Larguras (px) que separam as categorias: mobile ≤767, tablet 768–1199, desktop ≥1200. */
 export const MOBILE_MAX_WIDTH = 767;
-export const TABLET_MAX_WIDTH = 1023;
+export const TABLET_MAX_WIDTH = 1199;
 
 const SERVER_DEFAULT: DeviceInfo = {
   type: "desktop",

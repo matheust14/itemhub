@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const DESKTOP_QUERY = "(min-width: 640px)";
+const DESKTOP_QUERY = "(min-width: 768px)";
 
 interface AnchoredMenuPosition {
   top: number;
@@ -13,7 +13,7 @@ interface AnchoredMenuPosition {
  * `position: fixed`, o que o tira do contexto de empilhamento do cabeçalho
  * (backdrop-filter / transforms dos cards não interferem mais).
  *
- * Em telas < 640px retorna `panelStyle` indefinido para que as classes
+ * Em telas < 768px retorna `panelStyle` indefinido para que as classes
  * responsivas (ex.: bottom sheet) assumam o posicionamento.
  */
 export function useAnchoredMenu(isOpen: boolean, onClose: () => void) {
