@@ -3292,7 +3292,7 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
 .ih-pill--primary {
   background: var(--ih-primary);
   border-color: var(--ih-primary);
-  color: var(--ih-on-primary, #0A0E1A);
+  color: rgb(var(--ih-on-primary));
 }
 @media (hover: hover) {
   .ih-pill:hover { filter: brightness(1.12); }

@@ -16,7 +16,7 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string; hov
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className={`ih-card bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-ih-xs ${
+      className={`ih-card bg-surface border border-line rounded-[18px] p-4 sm:p-5 shadow-ih-xs ${
         hoverEffect ? "hover:border-line hover:shadow-ih-sm motion-base" : ""
       } ${className}`}
     >

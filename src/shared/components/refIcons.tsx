@@ -191,6 +191,12 @@ export const RefSendIcon: React.FC<RefIconProps> = ({ size, className, strokeWid
   </svg>
 );
 
+export const RefPlusIcon: React.FC<RefIconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size)} className={className} strokeWidth={strokeWidth ?? 1.7}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
 export const RefXIcon: React.FC<RefIconProps> = ({ size, className, strokeWidth }) => (
   <svg {...base(size)} className={className} strokeWidth={strokeWidth ?? 1.7}>
     <path d="M6 6l12 12M18 6L6 18" />

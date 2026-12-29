@@ -1,4 +1,3 @@
-import { Package, Plus, RefreshCw } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -7,7 +6,9 @@ import { usePermission } from "@/core/security/usePermission.js";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
-import { Button, PageHeader, useConfirm, useToast } from "@/shared/components";
+import { PageHeader, useConfirm, useToast } from "@/shared/components";
+import { RefCubeIcon, RefPlusIcon, RefRefreshIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { ItemFormModal } from "../components/ItemFormModal.js";
 import { ItemsAnalytics } from "../components/ItemsAnalytics.js";
@@ -175,28 +176,24 @@ export const Items: React.FC = () => {
     });
 
   return (
-    <div className="space-y-6" {...pullHandlers}>
+    <div className="ih-page" {...pullHandlers}>
       <PageHeader
-        icon={Package}
-        title="Controle de publicações"
+        icon={RefCubeIcon}
+        accent={SECTION_TONES.items.accent}
+        title="Publicações"
         description="Gestão e acompanhamento das literaturas disponíveis no Salão do Reino."
         secondaryActions={
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => void refreshData()}
-            title="Atualizar"
-            aria-label="Atualizar"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </Button>
+          <button type="button" className="ih-pill" onClick={() => void refreshData()} title="Atualizar">
+            <RefRefreshIcon size={17} aria-hidden="true" />
+            Atualizar
+          </button>
         }
         primaryAction={
           canEditItems ? (
-            <Button variant="primary" size="md" onClick={handleOpenCreate}>
-              <Plus className="w-4 h-4" />
+            <button type="button" className="ih-pill ih-pill--primary" onClick={handleOpenCreate}>
+              <RefPlusIcon size={17} aria-hidden="true" />
               Nova publicação
-            </Button>
+            </button>
           ) : undefined
         }
       />
@@ -327,7 +324,7 @@ export const Items: React.FC = () => {
             aria-label="Nova publicação"
             className="flex h-14 w-14 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-white shadow-ih-lg motion-fast"
           >
-            <Plus className="h-6 w-6" />
+            <RefPlusIcon size={24} />
           </button>
         </div>
       )}

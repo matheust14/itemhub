@@ -26,7 +26,7 @@ export const ItemsTable: React.FC<ItemsTableProps> = ({
   onDuplicate,
   onDelete,
 }) => (
-  <div className="rounded-2xl border border-line bg-surface shadow-ih-sm overflow-hidden">
+  <div className="rounded-[18px] border border-line bg-surface shadow-ih-sm overflow-hidden">
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse text-xs">
         <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">

@@ -25,7 +25,7 @@ export const ItemsBulkActions: React.FC<ItemsBulkActionsProps> = ({
   onSelectPage,
   onMovement,
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-ih-xs">
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-4 py-3 shadow-ih-xs">
     <div className="text-xs text-ink-secondary">
       {selectedCount
         ? `${selectedCount} item(ns) selecionado(s)`
