@@ -1,4 +1,3 @@
-import { Ban, ShieldCheck, UserCheck, Users } from "lucide-react";
 import React, { useMemo } from "react";
 import {
   Bar,
@@ -14,7 +13,14 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { ChartCard, KpiCard } from "@/shared/components";
+import { KpiTile, SectionPanel, Skeleton } from "@/shared/components";
+import {
+  RefCircleXIcon,
+  RefShieldIcon,
+  RefUserCheckIcon,
+  RefUsersIcon,
+} from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import { designTokens } from "@/theme/tokens.js";
 
 import type { AdminUser, AppRole, UserStatusFilter } from "../services/adminUsers.js";
@@ -28,6 +34,9 @@ interface AdminUsersAnalyticsProps {
   onToggleRole: (role: AppRole | "ALL") => void;
   onToggleStatus: (status: UserStatusFilter) => void;
 }
+
+const ACCENT = SECTION_TONES.users.accent;
+const FILL = SECTION_TONES.users.fill;
 
 export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
   users,
@@ -79,167 +88,168 @@ export const AdminUsersAnalytics: React.FC<AdminUsersAnalyticsProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KpiCard
-          label="Usuários na página"
+    <div className="ih-page">
+      <div className="ih-kpi-grid">
+        <KpiTile
+          label="Usuários"
           value={kpis.total}
-          icon={<Users className="w-4 h-4" />}
-          tone="neutral"
-          loading={loading}
+          icon={<RefUsersIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={FILL}
         />
-        <KpiCard
+        <KpiTile
           label="Ativos"
           value={kpis.active}
-          icon={<UserCheck className="w-4 h-4" />}
-          tone="success"
-          loading={loading}
+          icon={<RefUserCheckIcon size={20} strokeWidth={1.7} />}
+          accent={SECTION_TONES.success.accent}
+          fill={SECTION_TONES.success.fill}
         />
-        <KpiCard
+        <KpiTile
           label="Bloqueados"
           value={kpis.blocked}
-          icon={<Ban className="w-4 h-4" />}
-          tone={kpis.blocked > 0 ? "danger" : "neutral"}
-          loading={loading}
+          icon={<RefCircleXIcon size={20} strokeWidth={1.7} />}
+          accent={SECTION_TONES.danger.accent}
         />
-        <KpiCard
-          label="Gestão / Admins"
+        <KpiTile
+          label="Admins"
           value={kpis.elevated}
-          icon={<ShieldCheck className="w-4 h-4" />}
-          tone="primary"
-          loading={loading}
+          icon={<RefShieldIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={FILL}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard
-          title="Usuários por papel"
-          subtitle="Clique em uma barra para filtrar por papel"
-          loading={loading}
-          empty={roleData.length === 0}
-          heightClass="h-48"
-          delayIndex={0}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={roleData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: chartTheme.cursorFill }}
-                formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Usuários"]}
-              />
-              <Bar
-                dataKey="count"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={40}
-                label={{ position: "top", fontSize: 10, fill: chartTheme.axisTick }}
-                className="cursor-pointer"
-                onClick={(_, index) => {
-                  const row = roleData[index];
-                  if (!row) return;
-                  onToggleRole(selectedRole === row.role ? "ALL" : row.role);
-                }}
-              >
-                {roleData.map((entry, index) => (
-                  <Cell
-                    key={entry.role}
-                    fill={chartTheme.palette[index % chartTheme.palette.length]}
-                    opacity={selectedRole !== "ALL" && selectedRole !== entry.role ? 0.35 : 1}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Status de acesso"
-          subtitle="Clique para filtrar ativos ou bloqueados"
-          loading={loading}
-          empty={statusData.length === 0}
-          heightClass="h-48"
-          delayIndex={1}
-        >
-          <div className="h-full flex flex-col justify-between">
-            <div className="h-32 relative">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <SectionPanel accent={ACCENT} title="Por papel" className="min-w-0">
+          <p className="mb-3 text-xs text-ink-muted">Clique em uma barra para filtrar por papel</p>
+          {loading ? (
+            <Skeleton className="h-48 w-full rounded-xl" />
+          ) : roleData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o período.</p>
+          ) : (
+            <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusData}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={32}
-                    outerRadius={52}
-                    paddingAngle={2}
-                    className="cursor-pointer outline-none"
-                    onClick={(_, index) => {
-                      const slice = statusData[index];
-                      if (!slice) return;
-                      onToggleStatus(selectedStatus === slice.key ? "ALL" : slice.key);
-                    }}
-                  >
-                    {statusData.map((entry) => (
-                      <Cell
-                        key={entry.key}
-                        fill={entry.color}
-                        opacity={selectedStatus !== "ALL" && selectedStatus !== entry.key ? 0.35 : 1}
-                        stroke="transparent"
-                      />
-                    ))}
-                  </Pie>
+                <BarChart data={roleData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
                   <Tooltip
                     contentStyle={tooltipStyle}
-                    formatter={(value, name) => [
-                      `${Number(value).toLocaleString("pt-BR")} usuários`,
-                      String(name),
-                    ]}
+                    cursor={{ fill: chartTheme.cursorFill }}
+                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Usuários"]}
                   />
-                </PieChart>
+                  <Bar
+                    dataKey="count"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={40}
+                    label={{ position: "top", fontSize: 10, fill: chartTheme.axisTick }}
+                    className="cursor-pointer"
+                    onClick={(_, index) => {
+                      const row = roleData[index];
+                      if (!row) return;
+                      onToggleRole(selectedRole === row.role ? "ALL" : row.role);
+                    }}
+                  >
+                    {roleData.map((entry, index) => (
+                      <Cell
+                        key={entry.role}
+                        fill={chartTheme.palette[index % chartTheme.palette.length]}
+                        opacity={selectedRole !== "ALL" && selectedRole !== entry.role ? 0.35 : 1}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-lg font-bold text-ink tabular-nums leading-none">
-                  {statusData.reduce((sum, entry) => sum + entry.value, 0)}
-                </span>
-                <span className="text-[10px] text-ink-muted mt-0.5">total</span>
+            </div>
+          )}
+        </SectionPanel>
+
+        <SectionPanel accent={ACCENT} title="Status de acesso" className="min-w-0">
+          <p className="mb-3 text-xs text-ink-muted">Clique para filtrar ativos ou bloqueados</p>
+          {loading ? (
+            <Skeleton className="h-48 w-full rounded-xl" />
+          ) : statusData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o período.</p>
+          ) : (
+            <div className="flex h-48 flex-col justify-between">
+              <div className="relative h-32">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={32}
+                      outerRadius={52}
+                      paddingAngle={2}
+                      className="cursor-pointer outline-none"
+                      onClick={(_, index) => {
+                        const slice = statusData[index];
+                        if (!slice) return;
+                        onToggleStatus(selectedStatus === slice.key ? "ALL" : slice.key);
+                      }}
+                    >
+                      {statusData.map((entry) => (
+                        <Cell
+                          key={entry.key}
+                          fill={entry.color}
+                          opacity={selectedStatus !== "ALL" && selectedStatus !== entry.key ? 0.35 : 1}
+                          stroke="transparent"
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      formatter={(value, name) => [
+                        `${Number(value).toLocaleString("pt-BR")} usuários`,
+                        String(name),
+                      ]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-lg font-bold leading-none text-ink tabular-nums">
+                    {statusData.reduce((sum, entry) => sum + entry.value, 0)}
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-ink-muted">total</span>
+                </div>
+              </div>
+              <div className="flex justify-center gap-4 border-t border-line pt-2">
+                {statusData.map((entry) => {
+                  const total = statusData.reduce((sum, item) => sum + item.value, 0) || 1;
+                  const percent = Math.round((entry.value / total) * 100);
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      onClick={() => onToggleStatus(selectedStatus === entry.key ? "ALL" : entry.key)}
+                      className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-ink motion-fast"
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: entry.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{entry.name}</span>
+                      <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
+                      <span className="tabular-nums text-ink-muted">({percent}%)</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="flex justify-center gap-4 pt-2 border-t border-line">
-              {statusData.map((entry) => {
-                const total = statusData.reduce((sum, item) => sum + item.value, 0) || 1;
-                const percent = Math.round((entry.value / total) * 100);
-                return (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => onToggleStatus(selectedStatus === entry.key ? "ALL" : entry.key)}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-ink motion-fast"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: entry.color }}
-                      aria-hidden="true"
-                    />
-                    <span>{entry.name}</span>
-                    <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
-                    <span className="tabular-nums text-ink-muted">({percent}%)</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </ChartCard>
+          )}
+        </SectionPanel>
       </div>
     </div>
   );

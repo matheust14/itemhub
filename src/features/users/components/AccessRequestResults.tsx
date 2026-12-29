@@ -11,6 +11,8 @@ interface AccessRequestResultsProps {
   selectedIds: string[];
   onToggleSelected: (id: string) => void;
   renderActions: (entry: AccessRequest) => React.ReactNode;
+  /** Cor de destaque da seção para a moldura da tabela desktop. */
+  accent?: string;
 }
 
 function RequestIdentity({ entry }: { entry: AccessRequest }) {
@@ -58,6 +60,7 @@ export const AccessRequestResults: React.FC<AccessRequestResultsProps> = ({
   selectedIds,
   onToggleSelected,
   renderActions,
+  accent,
 }) => {
   const requests = (
     <div className="space-y-3">
@@ -84,7 +87,10 @@ export const AccessRequestResults: React.FC<AccessRequestResultsProps> = ({
   );
 
   const desktopTable = (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-ih-sm">
+    <div
+      className="overflow-x-auto rounded-[18px] border bg-surface shadow-ih-sm"
+      style={accent ? { borderColor: `${accent}73` } : undefined}
+    >
       <table className="w-full min-w-[760px] text-left text-xs">
         <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
           <tr>

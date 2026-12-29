@@ -1,4 +1,4 @@
-import { Search, ShieldCheck, UserCheck } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { APP_ROLES, type AppRole, can } from "@/core/security";
@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   EmptyState,
-  Input,
   PageHeader,
   SegmentedControl,
   Skeleton,
@@ -15,6 +14,8 @@ import {
   useConfirm,
   useToast,
 } from "@/shared/components";
+import { RefUserCheckIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { AccessRequestActions } from "../components/AccessRequestActions.js";
 import { AccessRequestResults } from "../components/AccessRequestResults.js";
@@ -182,12 +183,15 @@ export const AdminApprovals: React.FC = () => {
     );
   };
 
+  const accent = SECTION_TONES.approvals.accent;
+
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <PageHeader
-        icon={UserCheck}
-        title="Aprovação de acessos"
-        description="Revise pedidos antes de liberar o acesso ao sistema."
+        icon={RefUserCheckIcon}
+        accent={accent}
+        title="Aprovações"
+        description="Revise pedidos de acesso"
         secondaryActions={
           filter === "PENDING" && selected.length > 0 ? (
             <div className="flex gap-2">
@@ -214,7 +218,7 @@ export const AdminApprovals: React.FC = () => {
 
       <AccessRequestsAnalytics entries={visibleRows} loading={loading} />
 
-      <Card className="space-y-4 p-4 sm:p-5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SegmentedControl<RequestState>
           ariaLabel="Filtrar solicitações por status"
           value={filter}
@@ -230,14 +234,17 @@ export const AdminApprovals: React.FC = () => {
             { value: "ALL", label: "Todos" },
           ]}
         />
-        <Input
-          aria-label="Buscar por nome ou e-mail"
-          placeholder="Buscar por nome ou e-mail..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          icon={<Search className="w-4 h-4" />}
-        />
-      </Card>
+        <div className="ih-search min-w-0 flex-1 lg:max-w-sm">
+          <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Buscar por nome ou e-mail"
+            placeholder="Buscar nome ou e-mail..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+      </div>
 
       {error && (
         <Card className="border-danger/30 bg-danger/5 p-5 text-sm text-danger">
@@ -271,6 +278,7 @@ export const AdminApprovals: React.FC = () => {
       ) : (
         <AccessRequestResults
           entries={visibleRows}
+          accent={accent}
           selectedIds={selected}
           onToggleSelected={toggleSelected}
           renderActions={(entry) => (

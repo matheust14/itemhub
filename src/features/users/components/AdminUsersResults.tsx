@@ -92,7 +92,7 @@ export const AdminUsersResults: React.FC<AdminUsersResultsProps> = ({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+    <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
           <tr>

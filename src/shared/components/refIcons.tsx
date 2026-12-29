@@ -203,6 +203,12 @@ export const RefXIcon: React.FC<RefIconProps> = ({ size, className, strokeWidth 
   </svg>
 );
 
+export const RefCircleXIcon: React.FC<RefIconProps> = ({ size, className, strokeWidth }) => (
+  <svg {...base(size)} className={className} strokeWidth={strokeWidth ?? 1.7}>
+    <path d="M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12" />
+  </svg>
+);
+
 /** Logo do assistente: cubo em três faces + check, como na referência. */
 export const RefAiLogo: React.FC<{ size?: number; className?: string }> = ({ size = 62, className }) => (
   <svg width={size} height={size * 1.1} viewBox="0 0 60 66" className={className} aria-hidden="true" focusable={false}>

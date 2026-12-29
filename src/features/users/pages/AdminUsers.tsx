@@ -1,12 +1,14 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Search, Users } from "lucide-react";
+import { Search } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { can } from "@/core/security";
 import { useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Button, Card, Input, PageHeader, Select } from "@/shared/components";
+import { Button, PageHeader, SectionPanel, Select } from "@/shared/components";
+import { RefUsersIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { AdminUsersAnalytics } from "../components/AdminUsersAnalytics.js";
 import { AdminUsersResults } from "../components/AdminUsersResults.js";
@@ -131,12 +133,15 @@ export const AdminUsers: React.FC = () => {
     }
   };
 
+  const accent = SECTION_TONES.users.accent;
+
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <PageHeader
-        icon={Users}
-        title="Usuários e permissões"
-        description="Gerencie os papéis de acesso. Todas as alterações são registradas na auditoria."
+        icon={RefUsersIcon}
+        accent={accent}
+        title="Usuários"
+        description="Papéis e permissões"
       />
 
       <AdminUsersAnalytics
@@ -156,46 +161,51 @@ export const AdminUsers: React.FC = () => {
         }}
       />
 
-      <Card className="space-y-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Input
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="ih-search min-w-0 flex-1 lg:max-w-sm">
+          <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+          <input
+            type="search"
             aria-label="Buscar usuário por nome ou e-mail"
-            placeholder="Buscar por nome ou e-mail..."
-            icon={<Search className="w-4 h-4" />}
+            placeholder="Buscar nome ou e-mail..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <Select
-            aria-label="Filtrar por papel"
-            value={roleFilter}
-            onChange={(event) => {
-              setRoleFilter(event.target.value as AppRole | "ALL");
-              setPageCursors([]);
-              setCursor(null);
-            }}
-          >
-            <option value="ALL">Todos os papéis</option>
-            {ROLE_OPTIONS.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filtrar por status"
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as UserStatusFilter);
-              setPageCursors([]);
-              setCursor(null);
-            }}
-          >
-            <option value="ALL">Todos os status</option>
-            <option value="ACTIVE">Ativos</option>
-            <option value="BLOCKED">Bloqueados</option>
-          </Select>
         </div>
+        <Select
+          aria-label="Filtrar por papel"
+          value={roleFilter}
+          onChange={(event) => {
+            setRoleFilter(event.target.value as AppRole | "ALL");
+            setPageCursors([]);
+            setCursor(null);
+          }}
+          className="w-full lg:w-48"
+        >
+          <option value="ALL">Todos os papéis</option>
+          {ROLE_OPTIONS.map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABELS[role]}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Filtrar por status"
+          value={statusFilter}
+          onChange={(event) => {
+            setStatusFilter(event.target.value as UserStatusFilter);
+            setPageCursors([]);
+            setCursor(null);
+          }}
+          className="w-full lg:w-40"
+        >
+          <option value="ALL">Todos os status</option>
+          <option value="ACTIVE">Ativos</option>
+          <option value="BLOCKED">Bloqueados</option>
+        </Select>
+      </div>
 
+      <SectionPanel accent={accent} className="space-y-5">
         <AdminUsersResults
           users={filteredUsers}
           currentUid={currentUser?.uid}
@@ -231,7 +241,7 @@ export const AdminUsers: React.FC = () => {
             Próxima página
           </Button>
         </div>
-      </Card>
+      </SectionPanel>
 
       {dialog}
     </div>
