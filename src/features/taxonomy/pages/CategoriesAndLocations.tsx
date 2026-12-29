@@ -7,7 +7,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
 import { listItems } from "@/features/items";
-import { Button, Input, PageHeader, Select, useConfirm, useToast } from "@/shared/components";
+import { Button, PageHeader, Select, useConfirm, useToast } from "@/shared/components";
+import { RefLayersIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Category, Item, Location } from "@/shared/types";
 
 import { TaxonomyAnalytics } from "../components/TaxonomyAnalytics.js";
@@ -290,37 +292,41 @@ export const CategoriesAndLocations: React.FC = () => {
     />
   );
 
+  const accent = SECTION_TONES.organization.accent;
+
   return (
-    <div className="space-y-5 pb-6">
+    <div className="ih-page pb-6">
       <PageHeader
-        icon={Layers}
+        icon={RefLayersIcon}
+        accent={accent}
         title="Organização"
         description={`${categories.length} ${categories.length === 1 ? "categoria" : "categorias"} e ${locations.length} ${locations.length === 1 ? "estante" : "estantes"} organizando as publicações.`}
-        secondaryActions={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por nome..."
-              aria-label="Buscar categoria ou estante"
-              icon={<Search className="h-4 w-4" aria-hidden="true" />}
-              className="w-full min-w-44 sm:w-56"
-            />
-            <Select
-              value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as SortId)}
-              aria-label="Ordenar por"
-              className="w-full sm:w-44"
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-        }
       />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="ih-search min-w-0 flex-1">
+          <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar por nome..."
+            aria-label="Buscar categoria ou estante"
+          />
+        </div>
+        <Select
+          value={sortBy}
+          onChange={(event) => setSortBy(event.target.value as SortId)}
+          aria-label="Ordenar por"
+          className="w-full sm:w-44"
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
 
       {error && (
         <div

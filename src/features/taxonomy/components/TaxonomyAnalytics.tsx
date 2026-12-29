@@ -1,8 +1,15 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { AnimatedNumber, ChartCard } from "@/shared/components";
+import { KpiTile, SectionPanel, Skeleton } from "@/shared/components";
+import {
+  RefChartIcon,
+  RefCubeIcon,
+  RefFileIcon,
+  RefLayersIcon,
+} from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Category, Item, Location } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
@@ -13,6 +20,9 @@ interface TaxonomyAnalyticsProps {
   itemsLoading: boolean;
   taxonomyLoading: boolean;
 }
+
+const ACCENT = SECTION_TONES.organization.accent;
+const ACCENT_FILL = "#5B21B6";
 
 export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
   categories,
@@ -82,124 +92,116 @@ export const TaxonomyAnalytics: React.FC<TaxonomyAnalyticsProps> = ({
   const loading = taxonomyLoading || itemsLoading;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Categorias
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={categories.length} />
-          </span>
-        </div>
-        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Estantes
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={locations.length} />
-          </span>
-        </div>
-        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Títulos mapeados
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={items.length} />
-          </span>
-        </div>
-        <div className="ih-stat ih-stat--success rounded-xl border border-line px-4 py-3 shadow-ih-xs">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Exemplares alocados
-          </span>
-          <span className="text-xl font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={totalUnits} />
-          </span>
-        </div>
+    <div className="ih-page">
+      <div className="ih-kpi-grid">
+        <KpiTile
+          label="Categorias"
+          value={categories.length}
+          icon={<RefLayersIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
+        <KpiTile
+          label="Estantes"
+          value={locations.length}
+          icon={<RefCubeIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
+        <KpiTile
+          label="Títulos"
+          value={items.length}
+          icon={<RefFileIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
+        <KpiTile
+          label="Exemplares"
+          value={totalUnits.toLocaleString("pt-BR")}
+          icon={<RefChartIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard
-          title="Exemplares por categoria"
-          subtitle="Distribuição de publicações por categoria"
-          loading={loading}
-          empty={categoryChartData.length === 0}
-          heightClass="h-52"
-          delayIndex={0}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={categoryChartData}
-              layout="vertical"
-              margin={{ top: 4, right: 12, left: 6, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
-              <XAxis
-                type="number"
-                allowDecimals={false}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                width={100}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: chartTheme.cursorFill }}
-                formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
-                labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
-              />
-              <Bar dataKey="exemplares" radius={[0, 6, 6, 0]} maxBarSize={22} fill={chartTheme.palette[0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Ocupação por estante"
-          subtitle="Volume físico armazenado em cada localização"
-          loading={loading}
-          empty={locationChartData.length === 0}
-          heightClass="h-52"
-          delayIndex={1}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={locationChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: chartTheme.cursorFill }}
-                formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
-                labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
-              />
-              <Bar dataKey="exemplares" radius={[6, 6, 0, 0]} maxBarSize={36}>
-                {locationChartData.map((_, index) => (
-                  <Cell
-                    key={`tax-loc-${index}`}
-                    fill={chartTheme.palette[index % chartTheme.palette.length]}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <SectionPanel accent={ACCENT} title="Por categoria" className="min-w-0">
+          {loading ? (
+            <Skeleton className="h-52 w-full rounded-xl" />
+          ) : categoryChartData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para exibir.</p>
+          ) : (
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={categoryChartData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 12, left: 6, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
                   />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={100}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    cursor={{ fill: chartTheme.cursorFill }}
+                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
+                    labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
+                  />
+                  <Bar dataKey="exemplares" radius={[0, 6, 6, 0]} maxBarSize={22} fill={ACCENT} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </SectionPanel>
+
+        <SectionPanel accent={ACCENT} title="Por estante" className="min-w-0">
+          <p className="mb-3 text-xs text-ink-muted">Volume físico armazenado em cada localização</p>
+          {loading ? (
+            <Skeleton className="h-52 w-full rounded-xl" />
+          ) : locationChartData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para exibir.</p>
+          ) : (
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={locationChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    cursor={{ fill: chartTheme.cursorFill }}
+                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
+                    labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
+                  />
+                  <Bar dataKey="exemplares" radius={[6, 6, 0, 0]} maxBarSize={36} fill={ACCENT} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </SectionPanel>
       </div>
     </div>
   );
