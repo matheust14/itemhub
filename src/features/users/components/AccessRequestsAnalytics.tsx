@@ -15,8 +15,8 @@ import {
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { KpiTile, SectionPanel, Skeleton } from "@/shared/components";
 import {
-  RefClockIcon,
   RefCircleXIcon,
+  RefClockIcon,
   RefUserCheckIcon,
   RefUsersIcon,
 } from "@/shared/components/refIcons";
