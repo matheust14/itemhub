@@ -1465,6 +1465,169 @@ function applyCors(req, res) {
   res.set("Access-Control-Max-Age", "600");
 }
 
+// ---------- Anotações ----------
+
+const NOTE_TYPES = new Set(["ANOTACAO", "OBSERVACAO"]);
+
+function noteToApi(id, data) {
+  return {
+    id,
+    title: str(data.titulo),
+    text: str(data.texto),
+    type: data.tipo === "OBSERVACAO" ? "OBSERVACAO" : "ANOTACAO",
+    pinned: data.fixada === true,
+    itemId: str(data.publicacaoId) || undefined,
+    itemName: str(data.publicacaoNome) || undefined,
+    authorId: str(data.criadoPor),
+    authorName: str(data.criadoPorNome) || undefined,
+    createdAt: iso(data.criadoEm),
+    updatedAt: iso(data.atualizadoEm) || undefined,
+  };
+}
+
+function validateNoteInput(input) {
+  const title = input.title == null ? "" : String(input.title);
+  const text = input.text == null ? "" : String(input.text);
+  const type = String(input.type ?? "ANOTACAO").trim().toUpperCase();
+  const itemId = input.itemId == null ? "" : String(input.itemId).trim();
+  if (
+    title.trim() === "" ||
+    title.length > 160 ||
+    text.length > 8000 ||
+    !NOTE_TYPES.has(type) ||
+    itemId.length > 128
+  ) {
+    throw badRequest("invalid_request", "Revise os dados enviados e tente novamente.");
+  }
+  return {
+    title: sanitize(title),
+    text: sanitize(text),
+    type,
+    itemId,
+    pinned: input.pinned === true,
+  };
+}
+
+async function resolveNoteItem(itemId) {
+  if (!itemId) return { id: "", name: "" };
+  validateId(itemId);
+  const snapshot = await db.collection("items").doc(itemId).get();
+  if (!snapshot.exists) {
+    throw badRequest("invalid_item", "A publicação vinculada não foi encontrada.");
+  }
+  return { id: itemId, name: str(snapshot.get("nome")) };
+}
+
+function noteActorName(principal) {
+  return principal.displayName.trim() ? principal.displayName : principal.email;
+}
+
+function noteFields(input, principal, item, create) {
+  const data = {
+    titulo: input.title,
+    texto: input.text,
+    tipo: input.type,
+    fixada: input.pinned,
+    publicacaoId: item.id,
+    publicacaoNome: item.name,
+    atualizadoPor: principal.uid,
+    atualizadoPorNome: noteActorName(principal),
+    atualizadoEm: FieldValue.serverTimestamp(),
+  };
+  if (create) {
+    data.criadoPor = principal.uid;
+    data.criadoPorNome = noteActorName(principal);
+    data.criadoEm = FieldValue.serverTimestamp();
+  }
+  return data;
+}
+
+async function listNotes(itemId) {
+  const base = db.collection("notes");
+  const snapshot = itemId
+    ? await base.where("publicacaoId", "==", itemId).limit(200).get()
+    : await base.limit(500).get();
+  return snapshot.docs
+    .map((doc) => noteToApi(doc.id, doc.data()))
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) || String(b.createdAt).localeCompare(String(a.createdAt))
+    );
+}
+
+async function createNote(principal, input, req) {
+  const item = await resolveNoteItem(input.itemId);
+  const ref = db.collection("notes").doc();
+  const batch = db.batch();
+  batch.set(ref, noteFields(input, principal, item, true));
+  batch.set(
+    auditRef(),
+    auditEvent(
+      principal,
+      "CREATE",
+      "Anotacao",
+      ref.id,
+      `Criou anotação "${input.title}".`,
+      [],
+      req
+    )
+  );
+  await batch.commit();
+  const snapshot = await ref.get();
+  return noteToApi(ref.id, snapshot.data());
+}
+
+async function updateNote(principal, id, input, req) {
+  validateId(id);
+  const ref = db.collection("notes").doc(id);
+  const item = await resolveNoteItem(input.itemId);
+  const batch = db.batch();
+  batch.set(
+    ref,
+    noteFields(input, principal, item, false),
+    { merge: true }
+  );
+  batch.set(
+    auditRef(),
+    auditEvent(
+      principal,
+      "UPDATE",
+      "Anotacao",
+      id,
+      `Atualizou anotação "${input.title}".`,
+      [],
+      req
+    )
+  );
+  await batch.commit();
+  const snapshot = await ref.get();
+  if (!snapshot.exists) throw notFound("note_not_found", "Anotação não encontrada.");
+  return noteToApi(id, snapshot.data());
+}
+
+async function deleteNote(principal, id, req) {
+  validateId(id);
+  const ref = db.collection("notes").doc(id);
+  const snapshot = await ref.get();
+  if (!snapshot.exists) throw notFound("note_not_found", "Anotação não encontrada.");
+  const batch = db.batch();
+  batch.delete(ref);
+  batch.set(
+    auditRef(),
+    auditEvent(
+      principal,
+      "DELETE",
+      "Anotacao",
+      id,
+      `Excluiu anotação "${str(snapshot.get("titulo"))}".`,
+      [],
+      req
+    )
+  );
+  await batch.commit();
+  return { ok: true };
+}
+
 async function route(req, res, principal) {
   const path = requestPath(req);
   const method = req.method.toUpperCase();
@@ -1570,6 +1733,26 @@ async function route(req, res, principal) {
       requirePermission(principal, "DELETE");
       await deleteItem(principal, id, req);
       return sendJson(res, 200, { ok: true });
+    }
+  }
+  if (method === "GET" && path === "/api/notes") {
+    requirePermission(principal, "VIEW");
+    const itemId = new URL(req.url || "/", "http://localhost").searchParams.get("itemId") || "";
+    return sendJson(res, 200, await listNotes(itemId));
+  }
+  if (method === "POST" && path === "/api/notes") {
+    requirePermission(principal, "CREATE");
+    return sendJson(res, 200, await createNote(principal, validateNoteInput(body), req));
+  }
+  if ((match = path.match(/^\/api\/notes\/([^/]+)$/))) {
+    const id = decodeURIComponent(match[1]);
+    if (method === "PUT") {
+      requirePermission(principal, "EDIT");
+      return sendJson(res, 200, await updateNote(principal, id, validateNoteInput(body), req));
+    }
+    if (method === "DELETE") {
+      requirePermission(principal, "EDIT");
+      return sendJson(res, 200, await deleteNote(principal, id, req));
     }
   }
   if (method === "POST" && path === "/api/categories") {

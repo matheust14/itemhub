@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { usePermission } from "@/core/security/usePermission.js";
+import { ItemNotesSection } from "@/features/notes";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
 import { Attribution, Badge, Button, Card, Skeleton, useToast } from "@/shared/components";
@@ -249,6 +250,8 @@ export const ItemDetails: React.FC = () => {
         error={movementError}
         onRetry={() => setRetryVersion((value) => value + 1)}
       />
+
+      <ItemNotesSection item={item} />
 
       <ItemStockMovementModal
         isOpen={isMoveModalOpen}

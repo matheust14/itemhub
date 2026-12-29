@@ -42,6 +42,7 @@ const CategoriesAndLocations = lazy(() =>
 const MovementsHistory = lazy(() =>
   import("@/features/items").then((module) => ({ default: module.MovementsHistory }))
 );
+const Notes = lazy(() => import("@/features/notes").then((module) => ({ default: module.NotesPage })));
 const Reports = lazy(() => import("@/features/reports").then((module) => ({ default: module.Reports })));
 const InventoryAnalysis = lazy(() =>
   import("@/features/inventory-analysis").then((module) => ({ default: module.InventoryAnalysisPage }))
@@ -174,6 +175,14 @@ export const AppRoutes: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <MovementsHistory />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/notes"
+                element={
+                  <ProtectedRoute>
+                    <Notes />
                   </ProtectedRoute>
                 }
               />

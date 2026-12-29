@@ -73,6 +73,22 @@ export interface Notification {
   createdAt: string;
 }
 
+export type NoteType = "ANOTACAO" | "OBSERVACAO";
+
+export interface Note {
+  id: string;
+  title: string;
+  text: string;
+  type: NoteType;
+  pinned: boolean;
+  itemId?: string;
+  itemName?: string;
+  authorId: string;
+  authorName?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface AuditLog {
   id: string;
   userId: string;

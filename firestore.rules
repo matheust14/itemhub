@@ -266,6 +266,11 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    match /notes/{noteId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
     function validName(data) {
       return data.keys().hasOnly([
           'nome', 'nomeNormalizado', 'criadoPor', 'criadoEm', 'atualizadoEm',

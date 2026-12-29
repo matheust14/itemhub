@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   ShieldAlert,
+  StickyNote,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -30,6 +31,7 @@ export const dashboardNavItems: DashboardNavItem[] = [
   { label: "Organização", path: "/organization", icon: Layers, section: "Estoque" },
   { label: "Análise inteligente", path: "/inventory-analysis", icon: BarChart2, section: "Análise" },
   { label: "Relatórios", path: "/reports", icon: FileText, section: "Análise" },
+  { label: "Anotações", path: "/notes", icon: StickyNote, section: "Principal" },
   { label: "Calculadora", path: "/calculator", icon: Calculator, section: "Análise" },
 ];
 
@@ -50,6 +52,7 @@ export function getDashboardBreadcrumb(pathname: string): string {
   if (pathname === "/organization" || pathname === "/categories" || pathname === "/locations")
     return "Estoque / Organização";
   if (pathname === "/movements") return "Movimentações / Livro de Registro";
+  if (pathname === "/notes") return "Principal / Anotações";
   if (pathname === "/calculator") return "Calculadora / Auxiliar";
   if (pathname === "/reports") return "Relatórios / Inventário & PDF";
   if (pathname === "/inventory-analysis") return "Estoque / Análise Inteligente";

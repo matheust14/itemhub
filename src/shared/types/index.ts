@@ -6,6 +6,8 @@ export type {
   Item,
   ItemStatus,
   Location,
+  Note,
+  NoteType,
   Notification,
   StockMovement,
 } from "./models.js";
