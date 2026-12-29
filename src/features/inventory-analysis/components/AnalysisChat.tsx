@@ -1,16 +1,20 @@
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowUp,
   Check,
   ChevronDown,
   Copy,
   History,
   Pencil,
+  PieChart,
   Plus,
   RotateCcw,
+  Scale,
   Square,
   ThumbsDown,
   ThumbsUp,
+  XCircle,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -45,11 +49,27 @@ interface AnalysisChatProps {
   onEditMessage: (message: AnalysisChatMessage) => void;
 }
 
-const SUGGESTIONS = [
-  "O que está em falta no estoque?",
-  "Quais títulos estão quase esgotando?",
-  "Resuma as movimentações recentes",
-  "Quais categorias concentram mais exemplares?",
+const SUGGESTIONS: Array<{ text: string; icon: React.ReactNode; color: string }> = [
+  {
+    text: "O que está em falta no estoque?",
+    icon: <XCircle size={18} strokeWidth={1.7} />,
+    color: "#F87171",
+  },
+  {
+    text: "Quais títulos estão quase esgotando?",
+    icon: <Scale size={18} strokeWidth={1.7} />,
+    color: "#FBBF24",
+  },
+  {
+    text: "Resuma as movimentações recentes",
+    icon: <ArrowLeftRight size={18} strokeWidth={1.7} />,
+    color: "#7AA2FF",
+  },
+  {
+    text: "Quais categorias concentram mais exemplares?",
+    icon: <PieChart size={18} strokeWidth={1.7} />,
+    color: "#4ADE80",
+  },
 ];
 
 const MAX_INPUT_HEIGHT = 192;
@@ -400,12 +420,15 @@ export const AnalysisChat: React.FC<AnalysisChatProps> = ({
               <div className="ai-chat-chips">
                 {SUGGESTIONS.map((suggestion) => (
                   <button
-                    key={suggestion}
+                    key={suggestion.text}
                     type="button"
                     className="ai-chat-chip"
-                    onClick={() => fillSuggestion(suggestion)}
+                    onClick={() => fillSuggestion(suggestion.text)}
                   >
-                    {suggestion}
+                    <span style={{ color: suggestion.color, display: "inline-flex" }} aria-hidden="true">
+                      {suggestion.icon}
+                    </span>
+                    {suggestion.text}
                   </button>
                 ))}
               </div>

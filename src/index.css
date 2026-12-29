@@ -1203,7 +1203,7 @@ a.dashboard-movement-name:hover {
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 760px;
+  max-width: 800px;
   display: flex;
   flex-direction: column;
 }
@@ -1238,30 +1238,35 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-hero-logo {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   display: block;
   filter: drop-shadow(0 4px 14px rgba(75, 139, 245, 0.35));
 }
 
 .ai-chat-hero-title {
   margin: 4px 0 0;
-  font-size: 32px;
+  font-size: 40px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.15;
   color: #f4f7ff;
 }
 
+@media (max-width: 767px) {
+  .ai-chat-hero-title { font-size: 30px; }
+  .ai-chat-hero-sub { font-size: 16px; }
+}
+
 .ai-chat-hero-name {
-  color: #6f9bff;
+  color: #7aA2FF;
 }
 
 .ai-chat-hero-sub {
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 400;
-  color: #9aa6c4;
+  color: #a5b0cc;
 }
 
 .ai-chat-hero .ai-chat-composer {
@@ -1271,29 +1276,30 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  width: min(560px, 100%);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(640px, 100%);
+  gap: 8px;
   margin-top: 22px;
 }
 
 .ai-chat-chip {
   appearance: none;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 12px 14px;
-  border: 1px solid #1d2742;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  color: #c9d2ea;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #1e273f;
+  border-radius: 20px;
+  background: #121829;
+  color: #e6ebf7;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.35;
-  text-align: center;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -1304,8 +1310,8 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-chip:hover {
-  background: #111a33;
-  border-color: #35507f;
+  background: #1a2338;
+  border-color: #2c3a63;
   color: #f1f4fb;
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
@@ -1572,19 +1578,17 @@ a.dashboard-movement-name:hover {
 
 .ai-chat-footer {
   width: 100%;
-  max-width: 760px;
+  max-width: 800px;
   flex-shrink: 0;
 }
 
 .ai-chat-composer {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(13, 19, 38, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(120, 150, 220, 0.18);
-  border-radius: 26px;
-  padding: 8px;
+  background: #121829;
+  border: 1px solid #2c3a63;
+  border-radius: 28px;
+  padding: 12px;
   box-shadow: 0 14px 40px rgba(2, 6, 23, 0.4);
   transition:
     border-color 150ms ease,
@@ -1609,9 +1613,9 @@ a.dashboard-movement-name:hover {
   border: 0;
   outline: none;
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 24px;
-  color: #f1f4fb;
+  color: #e6ebf7;
   resize: none;
   overflow-y: auto;
 }
@@ -1638,14 +1642,14 @@ a.dashboard-movement-name:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #8f9ab6;
+  border: 1px solid #1e273f;
+  border-radius: 14px;
+  background: #121829;
+  color: #e6ebf7;
   cursor: pointer;
   transition:
     color 150ms ease,
@@ -1695,18 +1699,17 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-send {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 0;
   border-radius: 50%;
-  background: #4b8bf5;
+  background: #2563eb;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(75, 139, 245, 0.35);
   transition:
     background-color 150ms ease,
     opacity 150ms ease,
@@ -1714,7 +1717,7 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-send:hover:not(:disabled) {
-  background: #639bf7;
+  background: #1d4ed8;
   transform: translateY(-1px);
 }
 
@@ -1909,15 +1912,13 @@ a.dashboard-movement-name:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  background: rgba(13, 19, 38, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(120, 150, 220, 0.16);
-  border-radius: 12px;
-  color: #a9b3cc;
+  background: #121829;
+  border: 1px solid #1e273f;
+  border-radius: 14px;
+  color: #e6ebf7;
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -1926,7 +1927,7 @@ a.dashboard-movement-name:hover {
 }
 
 .ai-chat-icon-btn:hover {
-  background: rgba(22, 31, 58, 0.8);
+  background: #1a2338;
   color: #f1f4fb;
   border-color: #2e3c66;
 }
