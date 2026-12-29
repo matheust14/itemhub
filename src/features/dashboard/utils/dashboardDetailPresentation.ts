@@ -1,6 +1,25 @@
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Boxes,
+  LayoutGrid,
+  type LucideIcon,
+  MapPin,
+  Package,
+  PackageCheck,
+  PackageSearch,
+  PackageX,
+} from "lucide-react";
+
+import type { ModalTone } from "@/shared/components";
 import type { Category, Item, Location } from "@/shared/types";
 
 import { DASHBOARD_STATUS_LABELS, type DashboardDetailKind, type DashboardItemStatus } from "../types.js";
+
+export interface DashboardDetailIdentity {
+  icon: LucideIcon;
+  tone: ModalTone;
+}
 
 interface DashboardDetailPresentationOptions {
   kind: DashboardDetailKind;
@@ -91,4 +110,28 @@ export function getDashboardDetailPresentation({
             : "Abrir Estoque";
 
   return { title, totalLabel, total, chartTitle, routePath, navLabel };
+}
+
+const ITEM_STATUS_IDENTITY: Record<DashboardItemStatus, DashboardDetailIdentity> = {
+  DISPONIVEL: { icon: PackageCheck, tone: "success" },
+  ESTOQUE_BAIXO: { icon: AlertTriangle, tone: "warning" },
+  INDISPONIVEL: { icon: PackageX, tone: "danger" },
+  INATIVO: { icon: Package, tone: "accent" },
+};
+
+const KIND_IDENTITY: Record<DashboardDetailKind, DashboardDetailIdentity> = {
+  items: { icon: Package, tone: "primary" },
+  stock: { icon: Boxes, tone: "primary" },
+  categories: { icon: LayoutGrid, tone: "accent" },
+  locations: { icon: MapPin, tone: "accent" },
+  movements: { icon: ArrowLeftRight, tone: "primary" },
+  restock: { icon: PackageSearch, tone: "warning" },
+};
+
+export function getDashboardDetailIdentity(
+  kind: DashboardDetailKind,
+  itemStatus?: DashboardItemStatus
+): DashboardDetailIdentity {
+  if (kind === "items" && itemStatus) return ITEM_STATUS_IDENTITY[itemStatus];
+  return KIND_IDENTITY[kind];
 }

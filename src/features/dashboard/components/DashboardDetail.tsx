@@ -3,17 +3,25 @@ import React, { useMemo, useState } from "react";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
 import { usePermission } from "@/core/security/usePermission.js";
-import { Button, Modal, Skeleton } from "@/shared/components";
+import { Button, Modal, type ModalTone, Skeleton } from "@/shared/components";
 import type { Category, Location } from "@/shared/types";
-import { designTokens } from "@/theme/tokens.js";
+import { designTokens, type ResolvedTheme } from "@/theme/tokens.js";
 
 import { useDashboardDetailChartData } from "../hooks/useDashboardDetailChartData.js";
 import { useDashboardDetailData } from "../hooks/useDashboardDetailData.js";
-import type { DashboardDetailKind, DashboardDetailPeriod, DashboardItemStatus } from "../types.js";
-import { getDashboardDetailPresentation } from "../utils/dashboardDetailPresentation.js";
+import type {
+  DashboardDetailKind,
+  DashboardDetailPeriod,
+  DashboardItemStatus,
+} from "../types.js";
+import {
+  getDashboardDetailIdentity,
+  getDashboardDetailPresentation,
+} from "../utils/dashboardDetailPresentation.js";
 import { dateInputValue, getDashboardDetailRange } from "../utils/dashboardDetailRange.js";
 import { DashboardDetailCharts } from "./DashboardDetailCharts.js";
 import { DashboardDetailControls } from "./DashboardDetailControls.js";
+import { DashboardDetailHero } from "./DashboardDetailHero.js";
 import { DashboardDetailItems } from "./DashboardDetailItems.js";
 
 export type { DashboardDetailKind } from "../types.js";
@@ -26,6 +34,23 @@ interface DashboardDetailProps {
   onClose: () => void;
   onNavigate: (path: string) => void;
 }
+
+const ACCENT_HEX: Record<ResolvedTheme, Record<ModalTone, string>> = {
+  light: {
+    primary: "#2563EB",
+    success: "#16A34A",
+    warning: "#D97706",
+    danger: "#DC2626",
+    accent: "#0E7490",
+  },
+  dark: {
+    primary: "#8FB0FF",
+    success: "#3ECF6A",
+    warning: "#F2A516",
+    danger: "#EF5B5B",
+    accent: "#38BDF8",
+  },
+};
 
 export const DashboardDetail: React.FC<DashboardDetailProps> = ({
   kind,
@@ -56,9 +81,7 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
     filteredItems,
     filteredMovements,
     groupedItems,
-    statusData,
-    movementTypeData,
-    movementTimeline,
+    movementFlow,
     change,
   } = useDashboardDetailChartData({
     kind,
@@ -82,6 +105,34 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
     categories,
     locations,
   });
+  const identity = getDashboardDetailIdentity(kind, itemStatus);
+  const accentColor = ACCENT_HEX[resolvedTheme][identity.tone];
+
+  // Contagem por situação ignorando o filtro de status do painel (só categoria),
+  // usada pela barra de saúde do painel "Estoque em ordem".
+  const statusCounts = useMemo(() => {
+    const counts: Record<DashboardItemStatus, number> = {
+      DISPONIVEL: 0,
+      ESTOQUE_BAIXO: 0,
+      INDISPONIVEL: 0,
+      INATIVO: 0,
+    };
+    for (const item of items) {
+      if (categoryId && item.categoryId !== categoryId) continue;
+      counts[item.status] = (counts[item.status] ?? 0) + 1;
+    }
+    return counts;
+  }, [items, categoryId]);
+
+  const movementTotals = useMemo(
+    () =>
+      movementFlow.reduce(
+        (acc, row) => ({ entradas: acc.entradas + row.entradas, saidas: acc.saidas + row.saidas }),
+        { entradas: 0, saidas: 0 }
+      ),
+    [movementFlow]
+  );
+
   const isLoading = itemsLoading || movementsLoading;
   const error = itemsError || movementsError;
 
@@ -96,11 +147,11 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
 
   const detailFooter =
     !error && !isLoading ? (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3">
         <p className="text-xs text-ink-muted">
           A variação compara o número de movimentações com o período imediatamente anterior, de mesma duração.
         </p>
-        <Button variant="outline" size="sm" onClick={() => onNavigate(routePath)}>
+        <Button variant="primary" className="w-full sm:w-auto sm:self-end" onClick={() => onNavigate(routePath)}>
           {navLabel}
           <ArrowUpRight className="h-4 w-4" />
         </Button>
@@ -108,7 +159,15 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
     ) : null;
 
   return (
-    <Modal isOpen onClose={onClose} title={title} size="xl" footer={detailFooter}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={title}
+      icon={identity.icon}
+      tone={identity.tone}
+      size="xl"
+      footer={detailFooter}
+    >
       {!canView ? (
         <div
           role="alert"
@@ -117,17 +176,25 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
           Você não tem permissão para visualizar estes dados.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
+          <DashboardDetailHero
+            kind={kind}
+            itemStatus={itemStatus}
+            items={filteredItems}
+            statusCounts={statusCounts}
+            total={total}
+            totalLabel={totalLabel}
+            movementChange={change}
+            movementTotals={movementTotals}
+            tone={identity.tone}
+          />
+
           <DashboardDetailControls
             period={period}
             categoryId={categoryId}
             categories={categories}
             customStart={customStart}
             customEnd={customEnd}
-            total={total}
-            totalLabel={totalLabel}
-            movementCount={filteredMovements.length}
-            movementChange={change}
             hasValidRange={Boolean(range)}
             onPeriodChange={setPeriod}
             onCategoryChange={setCategoryId}
@@ -158,10 +225,9 @@ export const DashboardDetail: React.FC<DashboardDetailProps> = ({
                 <DashboardDetailCharts
                   isMovementView={kind === "movements"}
                   chartTitle={chartTitle}
-                  movementTimeline={movementTimeline}
                   groupedItems={groupedItems}
-                  statusData={statusData}
-                  movementTypeData={movementTypeData}
+                  movementFlow={movementFlow}
+                  accentColor={accentColor}
                   chartTheme={chartTheme}
                   tooltipContentStyle={tooltipContentStyle}
                 />

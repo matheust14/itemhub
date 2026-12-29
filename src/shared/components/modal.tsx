@@ -380,7 +380,7 @@ export const Modal: React.FC<ModalProps> = ({
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className={`relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[20px] border border-line bg-surface shadow-[0_-8px_30px_rgba(0,0,0,0.15)] ${MODAL_SIZE[size]}`}
+            className={`liquid-glass liquid-glass--strong relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[20px] ${MODAL_SIZE[size]}`}
           >
             <div
               onPointerDown={(event) => {

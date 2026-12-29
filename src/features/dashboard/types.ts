@@ -23,7 +23,14 @@ export interface DashboardMovementChartRow {
   netQuantity: number;
 }
 
-export type DashboardMovementChange = { label: string; positive: boolean };
+export interface DashboardMovementFlowRow {
+  key: string;
+  label: string;
+  entradas: number;
+  saidas: number;
+}
+
+export type DashboardMovementChange = { label: string; positive: boolean; neutral?: boolean };
 export type DashboardItemStatus = Item["status"];
 
 export const DASHBOARD_STATUS_LABELS: Record<DashboardItemStatus, string> = {

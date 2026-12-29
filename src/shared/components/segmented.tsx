@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 rounded-xl border border-line bg-surface-muted/60 p-1 ${className}`}
+      className={`liquid-glass relative inline-flex items-center gap-1 rounded-xl p-1 ${className}`}
     >
       {options.map((option) => {
         const active = option.value === value;

@@ -20,3 +20,4 @@ export {
   subscribeStockMovementsPage,
   updateItem,
 } from "./services/items.js";
+export { generateNewItemCode } from "./utils/itemsPageSettings.js";

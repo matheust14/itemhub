@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
-import React, { useEffect } from "react";
+import React from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import { useConfirm } from "@/shared/components";
+
+import { useAnchoredMenu } from "./useAnchoredMenu.js";
 
 interface UserMenuProps {
   userName: string;
@@ -43,25 +46,9 @@ export const UserMenu: React.FC<UserMenuProps> = ({
 }) => {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (isOpen && !target.closest(".user-menu-container")) {
-        onOpenChange(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    } else {
-      document.removeEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen, onOpenChange]);
+  const { triggerRef, panelRef, panelStyle, ready } = useAnchoredMenu(isOpen, () =>
+    onOpenChange(false)
+  );
 
   const roleLabel = ROLE_LABELS[userRole?.toUpperCase()] ?? userRole;
   const memberSince = formatMemberSince(accountCreatedAt);
@@ -86,7 +73,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   };
 
   return (
-    <div className="user-menu-container relative">
+    <div ref={triggerRef} className="relative">
       <button
         type="button"
         onClick={() => onOpenChange(!isOpen)}
@@ -113,16 +100,20 @@ export const UserMenu: React.FC<UserMenuProps> = ({
       </button>
 
       <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            role="menu"
-            aria-label="Menu da conta"
-            initial={{ opacity: 0, y: 6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.99 }}
-            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-sm:fixed max-sm:inset-x-3 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto"
-          >
+        {isOpen &&
+          ready &&
+          createPortal(
+            <motion.div
+              ref={panelRef}
+              role="menu"
+              aria-label="Menu da conta"
+              initial={{ opacity: 0, y: 6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+              style={panelStyle}
+              className="liquid-glass liquid-glass--strong fixed z-[45] w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl max-sm:inset-x-3 max-sm:bottom-4 max-sm:top-auto max-sm:right-auto max-sm:w-auto"
+            >
             <div className="flex items-center gap-3 border-b border-line px-4 py-4">
               {userPhotoUrl ? (
                 <img
@@ -157,33 +148,34 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => goTo("/profile")}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface-muted motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
               >
-                <UserRound className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                Meu perfil
+                <UserRound className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Meu perfil</span>
               </button>
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => goTo("/settings")}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface-muted motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
               >
-                <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                Configurações
+                <Settings className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Configurações</span>
               </button>
               <div className="my-1 border-t border-line" />
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => void handleLogout()}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-danger hover:bg-danger/10 motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-danger hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none motion-fast"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Sair
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Sair</span>
               </button>
             </div>
-          </motion.div>
-        )}
+            </motion.div>,
+            document.body
+          )}
       </AnimatePresence>
     </div>
   );

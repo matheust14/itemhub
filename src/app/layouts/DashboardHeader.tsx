@@ -43,7 +43,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onBack,
   onOpenSearch,
 }) => (
-  <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
+  <header className="absolute inset-x-0 top-0 z-30 h-16 liquid-glass px-4 sm:px-6 flex justify-between items-center">
     <div className="flex flex-1 items-center gap-2 min-w-0 sm:gap-3">
       {pathname !== "/" && (
         <button
@@ -63,7 +63,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       </div>
     </div>
 
-    <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
+    <div className="flex items-center gap-2 shrink-0 sm:gap-3">
       <button
         type="button"
         onClick={onOpenSearch}

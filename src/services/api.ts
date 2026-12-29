@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/core/firebase";
+import { generateNewItemCode } from "@/features/items";
 import type {
   AuditAction,
   AuditChange,
@@ -28,7 +29,6 @@ import type {
   StockMovement,
 } from "@/shared/types";
 
-import { generateNewItemCode } from "@/features/items/utils/itemsPageSettings.js";
 import { parseAuditLog } from "./audit.js";
 import { backendRequest, jsonBody } from "./backend.js";
 import { getUserClaims } from "./claims.js";

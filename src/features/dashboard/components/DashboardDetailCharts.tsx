@@ -3,12 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,109 +12,67 @@ import {
 
 import { designTokens } from "@/theme/tokens.js";
 
-import type { DashboardChartRow, DashboardMovementChartRow } from "../types.js";
+import type { DashboardChartRow, DashboardMovementFlowRow } from "../types.js";
 
-export type { DashboardChartRow, DashboardMovementChartRow } from "../types.js";
+export type { DashboardChartRow, DashboardMovementFlowRow } from "../types.js";
 
 interface DashboardDetailChartsProps {
   isMovementView: boolean;
   chartTitle: string;
-  movementTimeline: DashboardMovementChartRow[];
   groupedItems: DashboardChartRow[];
-  statusData: Array<{ name: string; count: number }>;
-  movementTypeData: Array<{ name: string; count: number }>;
+  movementFlow: DashboardMovementFlowRow[];
+  /** cor de destaque do painel (hex, já resolvida para o tema) */
+  accentColor: string;
   chartTheme: (typeof designTokens.charts)[keyof typeof designTokens.charts];
   tooltipContentStyle: React.CSSProperties;
 }
 
-function chartLabel(value: string, maxLength = 16): string {
+function formatNumber(value: number): string {
+  return value.toLocaleString("pt-BR");
+}
+
+function chartLabel(value: string, maxLength = 22): string {
   return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value;
 }
 
 export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
   isMovementView,
   chartTitle,
-  movementTimeline,
   groupedItems,
-  statusData,
-  movementTypeData,
+  movementFlow,
+  accentColor,
   chartTheme,
   tooltipContentStyle,
 }) => {
-  const distributionData = isMovementView ? movementTypeData : statusData;
-
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section className="overflow-x-clip rounded-2xl border border-line bg-surface p-4">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-ink">{chartTitle}</h3>
-            <p className="text-xs text-ink-muted">
-              {isMovementView ? "Contagem e variação líquida de exemplares" : "Quantidade atual cadastrada"}
-            </p>
-          </div>
-        </div>
-        <div className="h-60 w-full">
-          {isMovementView ? (
-            movementTimeline.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-center text-sm text-ink-muted">
-                Nenhuma movimentação neste período.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={movementTimeline} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-                  />
-                  <Tooltip contentStyle={tooltipContentStyle} />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="movementCount"
-                    name="Movimentações"
-                    stroke={chartTheme.palette[0]}
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="netQuantity"
-                    name="Variação líquida"
-                    stroke={chartTheme.palette[1]}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            )
-          ) : groupedItems.length === 0 ? (
+    <section
+      className="overflow-x-clip rounded-2xl border border-line bg-surface p-4"
+      aria-label={chartTitle}
+    >
+      <div className="mb-3">
+        <h3 className="text-sm font-semibold text-ink">{chartTitle}</h3>
+        <p className="text-xs text-ink-muted">
+          {isMovementView
+            ? "Exemplares que entraram e saíram no período"
+            : "Quantidade de exemplares por categoria"}
+        </p>
+      </div>
+
+      <div className="h-64 w-full sm:h-72">
+        {isMovementView ? (
+          movementFlow.length === 0 ? (
             <div className="flex h-full items-center justify-center text-center text-sm text-ink-muted">
-              Nenhum item para exibir com os filtros selecionados.
+              Sem movimentações no período.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={groupedItems} margin={{ top: 8, right: 8, left: -18, bottom: 18 }}>
+              <BarChart data={movementFlow} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
                 <XAxis
-                  dataKey="name"
-                  interval={0}
-                  angle={-18}
-                  textAnchor="end"
-                  height={48}
+                  dataKey="label"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: chartTheme.axisTick, fontSize: 10 }}
-                  tickFormatter={(value: string) => chartLabel(value, 14)}
+                  tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
                 />
                 <YAxis
                   axisLine={false}
@@ -130,61 +83,65 @@ export const DashboardDetailCharts: React.FC<DashboardDetailChartsProps> = ({
                 <Tooltip contentStyle={tooltipContentStyle} />
                 <Legend />
                 <Bar
-                  dataKey="quantity"
-                  name="Exemplares"
+                  dataKey="entradas"
+                  name="Entradas"
                   fill={chartTheme.palette[0]}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={42}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
                 />
                 <Bar
-                  dataKey="count"
-                  name="Títulos"
+                  dataKey="saidas"
+                  name="Saídas"
                   fill={chartTheme.palette[1]}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={42}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
                 />
               </BarChart>
             </ResponsiveContainer>
-          )}
-        </div>
-      </section>
-
-      <section className="overflow-x-clip rounded-2xl border border-line bg-surface p-4">
-        <h3 className="text-sm font-semibold text-ink">
-          {isMovementView ? "Distribuição por tipo" : "Distribuição por situação"}
-        </h3>
-        <p className="mb-3 text-xs text-ink-muted">
-          {isMovementView ? "Movimentações no período selecionado" : "Quantidade atual de títulos"}
-        </p>
-        <div className="h-60 w-full">
-          {distributionData.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-center text-sm text-ink-muted">
-              Sem dados para exibir a distribuição.
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={distributionData}
-                  dataKey="count"
-                  nameKey="name"
-                  cx="50%"
-                  cy="46%"
-                  innerRadius={56}
-                  outerRadius={86}
-                  paddingAngle={3}
-                >
-                  {distributionData.map((entry, index) => (
-                    <Cell key={entry.name} fill={chartTheme.palette[index % chartTheme.palette.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipContentStyle} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </section>
-    </div>
+          )
+        ) : groupedItems.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-center text-sm text-ink-muted">
+            Nenhum item para exibir com os filtros selecionados.
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={groupedItems}
+              layout="vertical"
+              margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
+              <XAxis
+                type="number"
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+              />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={110}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                tickFormatter={(value: string) => chartLabel(value)}
+              />
+              <Tooltip
+                contentStyle={tooltipContentStyle}
+                formatter={(value) => [formatNumber(Number(value)), "Exemplares"]}
+              />
+              <Bar
+                dataKey="quantity"
+                name="Exemplares"
+                fill={accentColor}
+                radius={[0, 6, 6, 0]}
+                maxBarSize={18}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+    </section>
   );
 };

@@ -9,10 +9,14 @@ import type {
   DashboardItemStatus,
   DashboardMovementChange,
   DashboardMovementChartRow,
+  DashboardMovementFlowRow,
 } from "../types.js";
 import { DASHBOARD_STATUS_LABELS } from "../types.js";
 
 function movementChange(current: number, previous: number): DashboardMovementChange {
+  if (current === 0 && previous === 0) {
+    return { label: "Sem movimentações", positive: false, neutral: true };
+  }
   if (previous === 0) {
     return { label: current === 0 ? "0%" : "Novo período", positive: current > 0 };
   }
@@ -124,6 +128,34 @@ export function useDashboardDetailChartData({
     return [...grouped.values()].sort((first, second) => first.key.localeCompare(second.key));
   }, [filteredMovements, range]);
 
+  const movementFlow = useMemo(() => {
+    const useMonth = range && range.endExclusive.getTime() - range.start.getTime() > 90 * 24 * 60 * 60 * 1000;
+    const grouped = new Map<string, DashboardMovementFlowRow>();
+    for (const movement of filteredMovements) {
+      const date = new Date(movement.createdAt);
+      if (!Number.isFinite(date.getTime())) continue;
+      const key = useMonth ? date.toISOString().slice(0, 7) : date.toISOString().slice(0, 10);
+      const label = useMonth
+        ? date.toLocaleDateString("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" })
+        : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+      const row = grouped.get(key) || { key, label, entradas: 0, saidas: 0 };
+      const delta =
+        movement.prevQuantity !== undefined && movement.nextQuantity !== undefined
+          ? movement.nextQuantity - movement.prevQuantity
+          : movement.type === "SAIDA"
+            ? -movement.quantity
+            : movement.quantity;
+      if (movement.type === "SAIDA") {
+        row.saidas += Math.abs(delta);
+      } else {
+        row.entradas += Math.max(0, delta);
+        if (movement.type === "AJUSTE" && delta < 0) row.saidas += -delta;
+      }
+      grouped.set(key, row);
+    }
+    return [...grouped.values()].sort((first, second) => first.key.localeCompare(second.key));
+  }, [filteredMovements, range]);
+
   return {
     filteredItems,
     filteredMovements,
@@ -131,6 +163,7 @@ export function useDashboardDetailChartData({
     statusData,
     movementTypeData,
     movementTimeline,
+    movementFlow,
     change: movementChange(filteredMovements.length, filteredPreviousMovements.length),
   };
 }
