@@ -1,15 +1,12 @@
-import { ArrowLeft, Search } from "lucide-react";
 import React from "react";
 
-import { ThemeToggle } from "@/shared/components";
+import { RefBackIcon, RefSearchIcon } from "@/shared/components/refIcons";
 
 import { NotificationBell } from "./NotificationBell.js";
 import { UserMenu } from "./UserMenu.js";
 
 interface DashboardHeaderProps {
   pathname: string;
-  sectionTitle: string;
-  pageTitle: string;
   userName: string;
   userEmail?: string;
   userPhotoUrl?: string;
@@ -25,10 +22,9 @@ interface DashboardHeaderProps {
   onOpenSearch: () => void;
 }
 
+/** Barra superior fina: voltar (sub-páginas), busca, notificações e avatar. */
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   pathname,
-  sectionTitle,
-  pageTitle,
   userName,
   userEmail,
   userPhotoUrl,
@@ -43,42 +39,33 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onBack,
   onOpenSearch,
 }) => (
-  <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
-    <div className="flex flex-1 items-center gap-2 min-w-0 sm:gap-3">
+  <header className="ih-keyboard-hide flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
+    <div className="flex flex-1 items-center gap-2 min-w-0">
       {pathname !== "/" && (
         <button
           type="button"
           onClick={onBack}
-          className="liquid-glass w-9 h-9 hover:bg-surface-muted/70 text-ink-secondary hover:text-ink rounded-xl motion-fast flex items-center justify-center shrink-0"
+          className="ih-icon-btn md:hidden"
           title="Voltar para a tela anterior"
           aria-label="Voltar"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={2.5} />
+          <RefBackIcon size={20} aria-hidden="true" />
         </button>
       )}
-
-      <div className="flex flex-col min-w-0">
-        <span className="text-[11px] text-ink-muted font-medium truncate">{sectionTitle}</span>
-        <h2 className="font-display text-sm font-semibold text-ink truncate">{pageTitle || "Plataforma"}</h2>
-      </div>
     </div>
 
-    <div className="flex items-center gap-2 shrink-0 sm:gap-3">
+    <div className="flex items-center gap-2 shrink-0">
       <button
         type="button"
         onClick={onOpenSearch}
-        className="liquid-glass h-9 w-9 sm:w-auto sm:px-3 hover:bg-surface-muted/70 rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
+        className="ih-icon-btn"
         aria-label="Buscar itens"
         title="Buscar"
       >
-        <Search className="w-4 h-4" strokeWidth={2.5} />
+        <RefSearchIcon size={20} aria-hidden="true" />
       </button>
 
-      <ThemeToggle compact />
       <NotificationBell isAdmin={isAdmin} isOpen={isBellOpen} onOpenChange={onBellOpenChange} />
-
-      <div className="w-px h-5 bg-line hidden sm:block mx-0.5" />
-
       <UserMenu
         userName={userName}
         userEmail={userEmail}

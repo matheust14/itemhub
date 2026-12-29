@@ -1,65 +1,55 @@
-import { motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, LogOut, Settings, User } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { IconType } from "react-icons";
-import {
-  IoCube,
-  IoCubeOutline,
-  IoGrid,
-  IoGridOutline,
-  IoHome,
-  IoHomeOutline,
-  IoSwapHorizontal,
-  IoSwapHorizontalOutline,
-} from "react-icons/io5";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
 import { countItemsNeedingRestock } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
-import { clearWelcomePending, Modal, useConfirm, useToast } from "@/shared/components";
-import { IaTabLogo } from "@/shared/components/IaTabLogo.js";
+import { clearWelcomePending, useConfirm, useToast } from "@/shared/components";
+import {
+  RefAiIcon,
+  RefCalcIcon,
+  RefChartIcon,
+  RefChevronRightIcon,
+  RefCubeIcon,
+  RefFileIcon,
+  RefGridIcon,
+  RefHomeIcon,
+  RefLayersIcon,
+  RefLogoutIcon,
+  RefNoteIcon,
+  RefShieldIcon,
+  RefSlidersIcon,
+  RefSwapIcon,
+  RefUserCheckIcon,
+  RefUserIcon,
+  RefUsersIcon,
+  RefXIcon,
+} from "@/shared/components/refIcons";
 
 import { usePendingApprovalNotifications } from "../hooks/usePendingApprovalNotifications.js";
-import {
-  dashboardAdminNavItems,
-  type DashboardNavItem,
-  dashboardNavItems,
-} from "./layoutNavigation.js";
-
-/** Rotas exibidas diretamente na barra (as demais ficam em "Mais"). */
-const PRIMARY_PATHS = ["/", "/items", "/movements", "/inventory-analysis"];
-
-const SHORT_LABELS: Record<string, string> = {
-  "/": "Início",
-  "/items": "Itens",
-  "/movements": "Movimentos",
-  "/inventory-analysis": "IA",
-};
+import { type DashboardAdminNavItem,dashboardAdminNavItems } from "./layoutNavigation.js";
 
 const isActivePath = (pathname: string, path: string) =>
   path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
 
-/** Ícones Ionicons (contorno nas inativas, preenchidos nas ativas) da barra inferior. */
-const NAV_ICONS: Record<string, { outline: IconType; filled: IconType }> = {
-  "/": { outline: IoHomeOutline, filled: IoHome },
-  "/items": { outline: IoCubeOutline, filled: IoCube },
-  "/movements": { outline: IoSwapHorizontalOutline, filled: IoSwapHorizontal },
-};
-const MORE_ICONS = { outline: IoGridOutline, filled: IoGrid };
+const AI_PATH = "/inventory-analysis";
 
-interface NavEntry {
+interface MoreItem {
   label: string;
-  path: string;
-  icon: DashboardNavItem["icon"];
+  path?: string;
+  icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   badge?: number;
+  danger?: boolean;
+  onClick?: () => void;
 }
 
 /**
- * Barra de navegação flutuante (pílula) única da plataforma.
- * Mobile: fixa embaixo, some ao rolar para baixo e com o teclado aberto.
- * Desktop: mesma pílula centralizada embaixo. Itens excedentes vão para "Mais".
+ * Barra de navegação flutuante do design-reference.
+ * Mobile: fixa embaixo (16px laterais, 12px base), some ao rolar para baixo.
+ * Desktop: cápsula centralizada de 700px. "Mais" abre tela cheia no mobile e
+ * painel de 3 colunas no desktop.
  */
 export const FloatingNav: React.FC = () => {
   const location = useLocation();
@@ -78,30 +68,30 @@ export const FloatingNav: React.FC = () => {
   const isAdmin = can(role, "approveUsers");
   const pendingApprovals = usePendingApprovalNotifications(isAdmin, user?.uid);
 
-  const primaryItems = useMemo(
-    () => dashboardNavItems.filter((item) => PRIMARY_PATHS.includes(item.path)),
-    []
-  );
   const moreActive = useMemo(
     () =>
-      dashboardNavItems.some(
-        (item) => !PRIMARY_PATHS.includes(item.path) && isActivePath(location.pathname, item.path)
-      ) ||
-      location.pathname === "/profile" ||
-      location.pathname === "/settings" ||
-      location.pathname.startsWith("/admin/"),
+      [
+        "/organization",
+        "/notes",
+        "/reports",
+        "/calculator",
+        "/admin/approvals",
+        "/admin/users",
+        "/admin/logs",
+        "/profile",
+        "/settings",
+      ].some((path) => isActivePath(location.pathname, path)),
     [location.pathname]
   );
 
   // Recolhe a barra em um botão ao rolar para baixo e expande ao rolar para
   // cima ou voltar ao topo. Variações < 10px são ignoradas e o menu "Mais"
-  // aberto impede o recolhimento. Funciona na janela e em containers internos.
+  // aberto impede o recolhimento.
   useEffect(() => {
     scrollTops.current = new WeakMap();
     const handleScroll = (event: Event) => {
       if (moreOpenRef.current) return;
       const target = event.target;
-      // Ignora rolagem dentro de modais/bottom sheets para não recolher a barra.
       if (
         target instanceof HTMLElement &&
         target.closest('[role="dialog"], .ai-chat-overlay, .ai-chat-drawer')
@@ -123,8 +113,7 @@ export const FloatingNav: React.FC = () => {
     return () => document.removeEventListener("scroll", handleScroll, true);
   }, []);
 
-  // Badge de reposição no item "Itens": contagem agregada, atualizada por
-  // navegação e quando a aba/janela volta ao foco.
+  // Badge de reposição no item "Itens".
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
@@ -163,282 +152,268 @@ export const FloatingNav: React.FC = () => {
     }
   }, [confirm, navigate, showToast]);
 
-  const sections = useMemo(() => {
-    const grouped = dashboardNavItems.reduce<Array<{ title: string; items: DashboardNavItem[] }>>(
-      (acc, item) => {
-        const title = item.section || "Geral";
-        const existing = acc.find((section) => section.title === title);
-        if (existing) existing.items.push(item);
-        else acc.push({ title, items: [item] });
-        return acc;
-      },
-      []
-    );
-    return grouped;
-  }, []);
+  // Esc fecha o painel "Mais".
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
 
-  const adminItems = useMemo(
+  const adminItems = useMemo<MoreItem[]>(
     () =>
       dashboardAdminNavItems
-        .filter((item) => can(role, item.permission))
-        .map<NavEntry>((item) => ({
-          ...item,
+        .filter((item: DashboardAdminNavItem) => can(role, item.permission))
+        .map((item) => ({
+          label: item.label,
+          path: item.path,
+          icon: adminIconFor(item.path),
           badge: item.path === "/admin/approvals" ? pendingApprovals : undefined,
         })),
     [role, pendingApprovals]
   );
 
-  const accountItems: NavEntry[] = [
-    { label: "Perfil", path: "/profile", icon: User },
-    { label: "Configurações", path: "/settings", icon: Settings },
+  const geralItems: MoreItem[] = [
+    { label: "Organização", path: "/organization", icon: RefLayersIcon },
+    { label: "Anotações", path: "/notes", icon: RefNoteIcon },
+    { label: "Análise inteligente", path: AI_PATH, icon: RefChartIcon },
+    { label: "Relatórios", path: "/reports", icon: RefFileIcon },
+    { label: "Calculadora", path: "/calculator", icon: RefCalcIcon },
   ];
+  const contaItems: MoreItem[] = [
+    { label: "Perfil", path: "/profile", icon: RefUserIcon },
+    { label: "Configurações", path: "/settings", icon: RefSlidersIcon },
+  ];
+  const sairItem: MoreItem = {
+    label: "Sair do sistema",
+    icon: RefLogoutIcon,
+    danger: true,
+    onClick: () => void handleLogout(),
+  };
 
-  // Ícone exibido no botão recolhido: o da aba atual (preenchido, cor de ativa).
-  const collapsedPrimary = primaryItems.find((item) =>
-    isActivePath(location.pathname, item.path)
-  );
-  const collapsedIsAi = collapsedPrimary?.path === "/inventory-analysis";
-  const collapsedIsMore = !collapsedPrimary && moreActive;
-  const CollapsedIcon = collapsedPrimary
-    ? (NAV_ICONS[collapsedPrimary.path]?.filled ?? IoHome)
-    : collapsedIsMore
-      ? MORE_ICONS.filled
-      : IoHome;
-  const collapsedLabel = collapsedIsAi
-    ? "IA"
-    : collapsedIsMore
-      ? "Mais"
-      : collapsedPrimary
-        ? (SHORT_LABELS[collapsedPrimary.path] ?? collapsedPrimary.label)
-        : "Início";
+  const collapsedIsAi = isActivePath(location.pathname, AI_PATH);
+  const collapsedIsMore = moreActive;
+  const collapsedLabel = collapsedIsAi ? "Assistente IA" : collapsedIsMore ? "Mais" : "Início";
 
-  const renderSheetRow = (entry: NavEntry) => {
-    const Icon = entry.icon;
-    const active = isActivePath(location.pathname, entry.path);
+  const tabClass = (active: boolean) =>
+    `relative flex h-[52px] w-[66px] flex-none flex-col items-center justify-center gap-[3px] rounded-[18px] text-[11px] font-semibold leading-none motion-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+      active ? "text-ink" : "text-[#9BA5C0] hover:text-[#E6EBF7]"
+    }`;
+
+  const renderTab = (
+    path: string,
+    label: string,
+    Icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>,
+    badge?: number
+  ) => {
+    const active = isActivePath(location.pathname, path);
     return (
-      <li key={entry.path}>
-        <Link
-          to={entry.path}
-          onClick={() => setMoreOpen(false)}
-          aria-current={active ? "page" : undefined}
-          className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium motion-fast ${
-            active
-              ? "bg-primary/10 text-primary-text"
-              : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-          }`}
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-secondary">
-            <Icon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-          {entry.badge != null && entry.badge > 0 && (
-            <span className="rounded-full bg-danger-solid px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
-              {entry.badge > 99 ? "99+" : entry.badge}
+      <Link
+        key={path}
+        to={path}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={tabClass(active)}
+      >
+        {active && (
+          <motion.span
+            layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
+            className="ih-tab-marker absolute inset-0 rounded-[18px]"
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            aria-hidden="true"
+          />
+        )}
+        <span className="relative flex h-5 w-5 items-center justify-center">
+          <Icon size={20} strokeWidth={active ? 1.7 : 1.7} aria-hidden="true" />
+          {badge != null && badge > 0 && (
+            <span
+              className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
+              aria-label={`${badge} título${badge === 1 ? "" : "s"} para repor`}
+            >
+              {badge > 99 ? "99+" : badge}
             </span>
           )}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-        </Link>
-      </li>
+        </span>
+        <span className="relative">{label}</span>
+      </Link>
     );
   };
 
+  const renderMoreItem = (item: MoreItem) => {
+    const Icon = item.icon;
+    const active = item.path ? isActivePath(location.pathname, item.path) : false;
+    const inner = (
+      <>
+        <Icon size={20} className={item.danger ? "text-[#FF7A7A]" : undefined} aria-hidden="true" />
+        <span className="ih-more-item-label">{item.label}</span>
+        {item.badge != null && item.badge > 0 && (
+          <span className="ih-more-item-badge">{item.badge > 99 ? "99+" : item.badge}</span>
+        )}
+        {item.path && (
+          <RefChevronRightIcon size={16} className="md:hidden text-ink-muted" aria-hidden="true" />
+        )}
+      </>
+    );
+    const cls = `ih-more-item ${active ? "ih-more-item--active" : ""} ${
+      item.danger ? "ih-more-item--danger" : ""
+    }`;
+    if (item.onClick) {
+      return (
+        <button key={item.label} type="button" onClick={item.onClick} className={cls}>
+          {inner}
+        </button>
+      );
+    }
+    return (
+      <Link
+        key={item.path}
+        to={item.path!}
+        onClick={() => setMoreOpen(false)}
+        aria-current={active ? "page" : undefined}
+        className={cls}
+      >
+        {inner}
+      </Link>
+    );
+  };
+
+  const renderMoreColumn = (title: string, items: MoreItem[]) => (
+    <div className="ih-more-col" key={title} role="group" aria-label={title}>
+      <div className="ih-more-label">{title}</div>
+      {items.map(renderMoreItem)}
+    </div>
+  );
+
+  const aiActive = isActivePath(location.pathname, AI_PATH);
+
   return (
     <>
-      <nav
-        aria-label="Navegação principal"
-        className="ih-keyboard-hide pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 px-3 sm:px-6"
-      >
+      <div className="ih-tabbar-wrap ih-keyboard-hide">
         <motion.div
           layout={!reduceMotion}
           transition={{
-            layout: reduceMotion
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 320, damping: 30 },
+            layout: reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 30 },
             borderRadius: { duration: reduceMotion ? 0 : 0.3, ease: "easeOut" },
           }}
-          animate={{ borderRadius: collapsed ? 999 : 24 }}
-          className={
-            collapsed
-              ? "ih-tabbar pointer-events-auto relative ml-1 flex h-14 w-14 items-center justify-center sm:ml-3"
-              : "ih-tabbar pointer-events-auto relative mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] p-1.5 sm:w-auto sm:max-w-[560px]"
-          }
+          animate={{ borderRadius: collapsed ? 999 : 33 }}
+          className={`ih-tabbar pointer-events-auto relative flex items-center justify-between ${
+            collapsed ? "ml-1 h-14 w-14" : "h-[65px] w-full px-1.5"
+          }`}
         >
           {collapsed ? (
             <button
               type="button"
               onClick={() => setCollapsed(false)}
               aria-label={`Expandir navegação — ${collapsedLabel}`}
-              className="flex h-full w-full items-center justify-center rounded-full text-primary-text motion-fast focus-visible:outline-none"
+              className="flex h-full w-full items-center justify-center rounded-full text-[#7AA2FF] motion-fast focus-visible:outline-none"
             >
               {collapsedIsAi ? (
-                <IaTabLogo className="block h-8 w-8 ih-ia-glow" />
+                <span
+                  className="ih-tab-ai"
+                  style={{ width: 40, height: 40, borderWidth: 3 }}
+                  aria-hidden="true"
+                >
+                  <RefAiIcon size={20} className="text-[#0F2A66]" />
+                </span>
               ) : (
-                <CollapsedIcon size={26} aria-hidden="true" />
+                <RefGridIcon size={26} aria-hidden="true" />
               )}
             </button>
           ) : (
             <>
-          {primaryItems.map((item) => {
-            const navIcons = NAV_ICONS[item.path];
-            const active = isActivePath(location.pathname, item.path);
-            const isAi = item.path === "/inventory-analysis";
-            const shortLabel = SHORT_LABELS[item.path] ?? item.label;
-            const NavIcon = active ? navIcons?.filled : navIcons?.outline;
-            return (
+              {renderTab("/", "Início", RefHomeIcon)}
+              {renderTab("/items", "Itens", RefCubeIcon, restockCount)}
+              {renderTab("/movements", "Movimentos", RefSwapIcon)}
               <Link
-                key={item.path}
-                to={item.path}
-                aria-label={isAi ? "IA" : item.label}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 min-w-[64px] flex-1 items-center justify-center rounded-2xl px-2 motion-fast focus-visible:outline-none sm:flex-none ${
-                  isAi ? "py-0" : "flex-col gap-0.5 py-1.5"
-                } ${active ? "text-primary-text" : "text-ink-muted hover:text-ink"}`}
+                to={AI_PATH}
+                aria-label="Assistente IA"
+                aria-current={aiActive ? "page" : undefined}
+                className="ih-tab-ai mx-0.5"
               >
-                {active && (
+                <RefAiIcon size={26} className="text-[#0F2A66]" strokeWidth={1.7} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-label="Mais seções"
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
+                className={tabClass(moreActive)}
+              >
+                {moreActive && (
                   <motion.span
                     layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                    className="ih-tab-marker absolute inset-1 rounded-full"
+                    className="ih-tab-marker absolute inset-0 rounded-[18px]"
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     aria-hidden="true"
                   />
                 )}
-                {isAi ? (
-                  <IaTabLogo
-                    className={`relative block h-10 w-10 ${active ? "ih-ia-glow" : ""}`}
-                  />
-                ) : (
-                  <>
-                    <span className="relative flex h-6 w-6 items-center justify-center">
-                      {NavIcon && (
-                        <NavIcon
-                          size={22}
-                          className={active ? "ih-nav-pop" : ""}
-                          aria-hidden="true"
-                        />
-                      )}
-                      {item.path === "/items" && restockCount > 0 && (
-                        <span
-                          className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
-                          aria-label={`${restockCount} título${restockCount === 1 ? "" : "s"} para repor`}
-                        >
-                          {restockCount > 99 ? "99+" : restockCount}
-                        </span>
-                      )}
-                    </span>
-                    <span className="relative text-[11px] font-semibold leading-tight">
-                      {shortLabel}
-                    </span>
-                  </>
-                )}
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            aria-label="Mais seções"
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
-              moreActive ? "text-primary-text" : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            {moreActive && (
-              <motion.span
-                layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                className="ih-tab-marker absolute inset-1 rounded-full"
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                aria-hidden="true"
-              />
-            )}
-            {moreActive ? (
-              <IoGrid size={22} className="relative ih-nav-pop" aria-hidden="true" />
-            ) : (
-              <IoGridOutline size={22} className="relative" aria-hidden="true" />
-            )}
-            <span className="relative">Mais</span>
-          </button>
+                <span className="relative flex h-5 w-5 items-center justify-center">
+                  <RefGridIcon size={20} aria-hidden="true" />
+                </span>
+                <span className="relative">Mais</span>
+              </button>
             </>
           )}
         </motion.div>
-      </nav>
+      </div>
 
-      <Modal
-        isOpen={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        title="Mais"
-        footer={null}
-        size="sm"
-      >
-        <div className="space-y-5">
-          {sections.map((section) => (
-            <section key={section.title} aria-label={section.title}>
-              <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                {section.title}
-              </h3>
-              <ul className="space-y-0.5">{section.items.map(renderSheetRow)}</ul>
-            </section>
-          ))}
-
-          {adminItems.length > 0 && (
-            <section aria-label="Administração">
-              <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                Administração
-              </h3>
-              <ul className="space-y-0.5">
-                {adminItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActivePath(location.pathname, item.path);
-                  return (
-                    <li key={item.path}>
-                      <Link
-                        to={item.path}
-                        onClick={() => setMoreOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium motion-fast ${
-                          active
-                            ? "bg-primary/10 text-primary-text"
-                            : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-                        }`}
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-secondary">
-                          <Icon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                        {item.badge != null && item.badge > 0 && (
-                          <span className="rounded-full bg-danger-solid px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
-                            {item.badge > 99 ? "99+" : item.badge}
-                          </span>
-                        )}
-                        <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          <section aria-label="Conta">
-            <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-              Conta
-            </h3>
-            <ul className="space-y-0.5">{accountItems.map(renderSheetRow)}</ul>
-          </section>
-
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-danger hover:bg-danger/10 motion-fast"
+      <AnimatePresence>
+        {moreOpen && (
+          <motion.div
+            className="ih-more-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18 }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setMoreOpen(false);
+            }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mais seções"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger/10">
-              <LogOut className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            Sair do sistema
-          </button>
-        </div>
-      </Modal>
+            <motion.div
+              className="ih-more-panel"
+              initial={reduceMotion ? false : { y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={reduceMotion ? undefined : { y: 24, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+            >
+              <div className="ih-more-title flex items-center justify-between md:hidden">
+                Mais
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Fechar"
+                  className="ih-icon-btn"
+                >
+                  <RefXIcon size={20} aria-hidden="true" />
+                </button>
+              </div>
+              {renderMoreColumn("Geral", geralItems)}
+              {adminItems.length > 0 && renderMoreColumn("Administração", adminItems)}
+              {renderMoreColumn("Conta", [...contaItems, sairItem])}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {dialog}
     </>
   );
 };
+
+function adminIconFor(path: string) {
+  switch (path) {
+    case "/admin/approvals":
+      return RefUserCheckIcon;
+    case "/admin/users":
+      return RefUsersIcon;
+    case "/admin/logs":
+      return RefShieldIcon;
+    default:
+      return RefShieldIcon;
+  }
+}

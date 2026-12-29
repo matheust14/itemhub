@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import { coreStore } from "@/services/api.js";
 import { useConfirm, useToast } from "@/shared/components";
+import { RefBellIcon } from "@/shared/components/refIcons";
 import type { Notification } from "@/shared/types";
 
 import { useAnchoredMenu } from "./useAnchoredMenu.js";
@@ -73,9 +73,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
         onClick={() => onOpenChange(!isOpen)}
         aria-label="Notificações"
         aria-expanded={isOpen}
-        className="liquid-glass w-9 h-9 hover:bg-surface-muted/70 rounded-xl relative motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
+        className="ih-icon-btn relative"
       >
-        <Bell className="w-4 h-4" strokeWidth={2.5} />
+        <RefBellIcon size={20} aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-solid ring-2 ring-surface" />
         )}

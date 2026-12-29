@@ -2887,80 +2887,181 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   }
 }
 
-/* ===== Barra de navegação inferior — Liquid Glass (iOS) ===== */
-:root,
-[data-theme="light"] {
-  --ih-tabbar-bg: rgb(255 255 255 / 0.55);
-  --ih-tabbar-border: rgb(15 23 42 / 0.12);
-  --ih-tabbar-highlight: rgb(255 255 255 / 0.65);
-  --ih-tabbar-shadow: 0 14px 34px -14px rgb(15 23 42 / 0.3),
-    inset 0 1px 0 var(--ih-tabbar-highlight);
-  --ih-tab-marker-bg: rgb(255 255 255 / 0.55);
-  --ih-tab-marker-border: rgb(15 23 42 / 0.1);
-  --ih-tab-marker-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 2px 10px -3px rgb(15 23 42 / 0.22);
-}
-
-[data-theme="dark"] {
-  --ih-tabbar-bg: rgb(13 18 36 / 0.55);
-  --ih-tabbar-border: rgb(255 255 255 / 0.14);
-  --ih-tabbar-highlight: rgb(255 255 255 / 0.16);
-  --ih-tabbar-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 var(--ih-tabbar-highlight);
-  --ih-tab-marker-bg: rgb(255 255 255 / 0.16);
-  --ih-tab-marker-border: rgb(255 255 255 / 0.18);
-  --ih-tab-marker-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 2px 10px -3px rgb(0 0 0 / 0.35);
-}
-
+/* ===== Barra de navegação inferior — design-reference =====
+   Cápsula sólida #121829 com borda #1E273F, raio 33px, altura 65px. */
 .ih-tabbar {
-  background: var(--ih-tabbar-bg);
-  border: 1px solid var(--ih-tabbar-border);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--ih-tabbar-shadow);
+  background: var(--ih-surface);
+  border: 1px solid var(--ih-border);
+  box-shadow: var(--ih-shadow-lg);
 }
 
-/* Cápsula de vidro do item ativo */
+/* Item ativo da barra: fundo #232B42, texto e ícone brancos */
 .ih-tab-marker {
-  background: var(--ih-tab-marker-bg);
-  border: 1px solid var(--ih-tab-marker-border);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  backdrop-filter: blur(8px) saturate(160%);
-  box-shadow: var(--ih-tab-marker-shadow);
+  background: var(--ih-surface-subtle);
 }
 
-/* Sem suporte a backdrop-filter: fundos quase opacos */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .ih-tabbar {
-    background: rgb(var(--ih-surface));
-  }
-  .ih-tab-marker {
-    background: var(--ih-tab-marker-bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+/* Botão central do Assistente IA: círculo com gradiente azul suave */
+.ih-tab-ai {
+  width: 52px;
+  height: 52px;
+  border-radius: 30px;
+  border: 4px solid var(--ih-border-strong);
+  box-sizing: content-box;
+  background: linear-gradient(135deg, #b9d3ff, #7faef8);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+  cursor: pointer;
+  color: #0f2a66;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+@media (hover: hover) {
+  .ih-tab-ai:hover { filter: brightness(1.08); }
+}
+.ih-tab-ai:active { transform: scale(0.94); }
+.ih-tab-ai:focus-visible {
+  outline: 2px solid var(--ih-focus);
+  outline-offset: 2px;
+}
+
+/* Mobile: barra colada nas laterais (16px) e na base (12px + safe-area) */
+.ih-tabbar-wrap {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+/* Desktop/tablet: barra centralizada de 700px, 16px da base */
+@media (min-width: 768px) {
+  .ih-tabbar-wrap {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 700px;
+    max-width: calc(100% - 32px);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .ih-tabbar {
-    background: rgb(var(--ih-surface));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+/* Painel "Mais": tela cheia no mobile, painel de 3 colunas no desktop */
+.ih-more-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(6 9 18 / 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: stretch;
+}
+.ih-more-panel {
+  width: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--ih-bg);
+  border: 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .ih-more-overlay {
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 96px;
   }
-  .ih-tab-marker {
-    background: rgb(var(--ih-surface-muted));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .ih-more-panel {
+    width: 700px;
+    max-width: calc(100% - 32px);
+    height: auto;
+    max-height: none;
+    background: var(--ih-surface);
+    border: 1px solid var(--ih-border);
+    border-radius: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 20px 12px;
   }
 }
-
-/* Mobile: blur um pouco menor */
-@media (max-width: 767px) and (prefers-reduced-transparency: no-preference) {
-  .ih-tabbar {
-    -webkit-backdrop-filter: blur(14px) saturate(170%);
-    backdrop-filter: blur(14px) saturate(170%);
+/* Coluna do painel desktop / grupo no mobile */
+.ih-more-col { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 767px) {
+  .ih-more-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
+  .ih-more-col { display: contents; }
+}
+.ih-more-title {
+  margin: 12px 8px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ih-ink);
+}
+@media (min-width: 768px) {
+  .ih-more-title { display: none; }
+}
+.ih-more-label {
+  font-size: 12px;
+  color: var(--ih-ink-muted);
+  padding: 8px 14px 6px;
+}
+@media (max-width: 767px) {
+  .ih-more-label { padding: 8px 14px 0; }
+}
+/* Item de linha do "Mais" (mobile) / botão do painel (desktop) */
+.ih-more-item {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  color: #c2c9dd;
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .ih-more-item {
+    height: 48px;
+    min-height: 0;
+    border-radius: 24px;
+    font-size: 15px;
+    gap: 12px;
+    padding: 0 14px;
+    color: var(--ih-ink);
+  }
+}
+@media (hover: hover) {
+  .ih-more-item:hover { background: var(--ih-surface-muted); }
+}
+.ih-more-item--active { background: #1c2338; }
+@media (min-width: 768px) {
+  .ih-more-item--active { background: var(--ih-surface-muted); }
+}
+.ih-more-item--danger { color: #ff7a7a; }
+.ih-more-item svg { flex: none; }
+.ih-more-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ih-more-item-badge {
+  flex: none;
+  border-radius: 999px;
+  background: var(--ih-danger-solid);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ===== Design reference — tokens de layout e componentes base ===== */
@@ -3073,12 +3174,13 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   padding: 0 12px;
   border-radius: 16px;
   background: var(--ih-surface);
-  border: 1px solid var(--ih-border);
+  border: 1px solid var(--ih-kpi-accent, var(--ih-border));
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  color: var(--ih-ink);
 }
 .ih-kpi-tile-label {
   font-size: 12px;
@@ -3094,11 +3196,20 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   color: var(--ih-ink);
   font-variant-numeric: tabular-nums;
 }
-/* Tile preenchido: fundo escuro saturado na cor da seção */
+/* Tile com acento de seção: borda a 45% e ícone na cor da seção */
+.ih-kpi-tile--accent {
+  border-color: color-mix(in srgb, var(--ih-kpi-accent) 45%, transparent);
+}
+.ih-kpi-tile--accent .ih-kpi-tile-icon { color: var(--ih-kpi-accent); }
+/* Tile preenchido: fundo escuro saturado na cor da seção, borda cheia */
 .ih-kpi-tile--fill {
+  background: var(--ih-kpi-bg, var(--ih-surface));
+  border-color: var(--ih-kpi-accent);
   color: #fff;
 }
-.ih-kpi-tile--fill .ih-kpi-tile-label { color: rgb(255 255 255 / 0.75); }
+.ih-kpi-tile--fill .ih-kpi-tile-label { color: rgb(255 255 255 / 0.78); }
+.ih-kpi-tile--fill .ih-kpi-tile-value { color: #fff; }
+.ih-kpi-tile--fill .ih-kpi-tile-icon { color: var(--ih-kpi-accent); }
 
 /* Card de seção/painel: raio 18, borda na cor da seção (45%) */
 .ih-panel {

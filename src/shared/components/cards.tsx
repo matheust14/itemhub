@@ -191,3 +191,27 @@ export const EmptyState: React.FC<{
     {action && <div className="mt-4">{action}</div>}
   </div>
 );
+
+export interface SectionPanelProps {
+  children: React.ReactNode;
+  /** Cor de destaque da seção: borda a 45% e título na cor. */
+  accent?: string;
+  title?: string;
+  className?: string;
+}
+
+/** Painel de seção do design-reference: raio 18, borda na cor da seção. */
+export const SectionPanel: React.FC<SectionPanelProps> = ({
+  children,
+  accent,
+  title,
+  className = "",
+}) => (
+  <section
+    className={`ih-panel ${accent ? "ih-panel--accent" : ""} ${className}`}
+    style={accent ? ({ "--ih-panel-accent": accent } as React.CSSProperties) : undefined}
+  >
+    {title && <h3 className="ih-panel-title">{title}</h3>}
+    {children}
+  </section>
+);

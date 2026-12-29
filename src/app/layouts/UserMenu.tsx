@@ -80,7 +80,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
         aria-label="Menu da conta"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="liquid-glass flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface-muted/70 motion-fast"
+        className="ih-icon-btn !w-11 !h-11 overflow-hidden"
       >
         {userPhotoUrl ? (
           <img src={userPhotoUrl} alt="" className="h-8 w-8 rounded-lg object-cover border border-line" />

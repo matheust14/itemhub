@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "framer-motion";
-import type { LucideIcon } from "lucide-react";
 import { MoreHorizontal, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -14,19 +13,22 @@ export interface OverflowAction {
 interface PageHeaderProps {
   title: string;
   description?: string;
-  /** Ícone da seção exibido em um quadrado na cor primária sólida. */
-  icon?: LucideIcon;
+  /** Ícone SVG de linha (26px) na cor da seção — componente Ref* ou Lucide. */
+  icon?: React.ElementType;
+  /** Cor de destaque da seção (título e ícone). */
+  accent?: string;
   primaryAction?: React.ReactNode;
   secondaryActions?: React.ReactNode;
   overflowActions?: OverflowAction[];
   className?: string;
 }
 
-/** Cabeçalho padronizado para todas as telas: ícone, título, descrição curta, ação primária única e ações secundárias discretas. */
+/** Cabeçalho de página do design-reference: ícone na cor da seção, título, subtítulo e ações à direita. */
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   description,
-  icon: Icon,
+  icon,
+  accent,
   primaryAction,
   secondaryActions,
   overflowActions,
@@ -53,25 +55,25 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     };
   }, [menuOpen]);
 
+  const accentStyle = accent ? ({ color: accent } as React.CSSProperties) : undefined;
+  const Icon = icon;
+
   return (
-    <header className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}>
-      <div className="flex items-center gap-3.5 min-w-0">
+    <header className={`ih-page-head ${className}`} style={accentStyle}>
+      <div className="ih-page-head-text flex items-center gap-3 min-w-0">
         {Icon && (
-          <span
-            aria-hidden="true"
-            className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-ih-xs ring-1 ring-black/5"
-          >
-            <Icon className="w-5 h-5" strokeWidth={2} />
+          <span className="ih-page-head-icon shrink-0" aria-hidden="true">
+            <Icon size={26} strokeWidth={1.7} />
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="text-[28px] leading-8 font-bold text-ink tracking-tight">{title}</h1>
-          {description && <p className="text-sm text-ink-secondary mt-1">{description}</p>}
+          <h1>{title}</h1>
+          {description && <p className="ih-page-head-sub">{description}</p>}
         </div>
       </div>
 
       {(primaryAction || secondaryActions || (overflowActions && overflowActions.length > 0)) && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="ih-page-head-actions">
           {secondaryActions}
           {overflowActions && overflowActions.length > 0 && (
             <div className="relative" ref={menuRef}>
@@ -80,7 +82,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 aria-label="Mais ações"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] border border-line bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast"
+                className="ih-icon-btn"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>

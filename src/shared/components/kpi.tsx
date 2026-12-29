@@ -226,3 +226,61 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     </motion.div>
   );
 };
+
+export interface KpiTileProps {
+  label: string;
+  value: number | string;
+  /** Ícone SVG de linha (20px) exibido à direita do tile. */
+  icon?: React.ReactNode;
+  /** Cor de destaque do tile; usa a cor da seção da tela. */
+  accent?: string;
+  /** Fundo saturado escuro (ex.: "#155E75") para o tile preenchido. */
+  fill?: string;
+  onClick?: () => void;
+  className?: string;
+}
+
+/** Tile de indicador 66px do design-reference: rótulo + valor à esquerda, ícone à direita. */
+export const KpiTile: React.FC<KpiTileProps> = ({
+  label,
+  value,
+  icon,
+  accent,
+  fill,
+  onClick,
+  className = "",
+}) => {
+  const style = {
+    "--ih-kpi-accent": accent,
+    "--ih-kpi-bg": fill,
+  } as React.CSSProperties;
+  const classes = [
+    "ih-kpi-tile",
+    fill ? "ih-kpi-tile--fill" : accent ? "ih-kpi-tile--accent" : "",
+    onClick ? "ih-tap cursor-pointer text-left w-full" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const content = (
+    <>
+      <span className="min-w-0">
+        <span className="ih-kpi-tile-label block">{label}</span>
+        <span className="ih-kpi-tile-value block">{typeof value === "number" ? value.toLocaleString("pt-BR") : value}</span>
+      </span>
+      {icon && <span className="ih-kpi-tile-icon shrink-0 flex items-center">{icon}</span>}
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} style={style} className={classes}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div style={style} className={classes}>
+      {content}
+    </div>
+  );
+};

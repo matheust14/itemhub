@@ -286,7 +286,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: prefersReducedMotion ? 0.15 : 0.25, ease: [0.4, 0, 0.2, 1] }}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-[70] flex items-stretch justify-center bg-[#060912]/72 backdrop-blur-sm sm:items-center sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) onClose();
           }}
@@ -296,17 +296,17 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, 
             aria-modal="true"
             aria-label="Busca global"
             onKeyDown={handleKeyDown}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: "100%" }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: "6%" }}
             animate={{ opacity: 1, y: 0 }}
             exit={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, y: "100%", transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }
+                : { opacity: 0, y: "6%", transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }
             }
             transition={{ duration: prefersReducedMotion ? 0.15 : 0.32, ease: [0.32, 0.72, 0, 1] }}
-            className="relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[20px] border border-line border-b-0 bg-surface shadow-[0_-8px_30px_rgba(0,0,0,0.15)] focus-within:ring-2 focus-within:ring-primary/40"
+            className="relative flex h-[100dvh] w-full max-w-[640px] flex-col overflow-hidden border-0 bg-surface focus-within:ring-2 focus-within:ring-primary/40 sm:h-auto sm:max-h-[92dvh] sm:rounded-[24px] sm:border"
           >
-            <div className="flex items-center justify-center pb-1 pt-2.5" aria-hidden="true">
+            <div className="hidden items-center justify-center pb-1 pt-2.5 sm:flex" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-ink-muted/40" />
             </div>
             <div className="flex items-center gap-3 border-b border-line px-4 sm:px-5">

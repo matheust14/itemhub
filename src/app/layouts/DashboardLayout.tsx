@@ -17,7 +17,6 @@ import {
 import { DashboardHeader } from "./DashboardHeader.js";
 import { FloatingNav } from "./FloatingNav.js";
 import { GlobalSearchDialog } from "./GlobalSearchDialog.js";
-import { getDashboardBreadcrumb } from "./layoutNavigation.js";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -132,8 +131,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     }
   };
 
-  const [sectionTitle, pageTitle] = getDashboardBreadcrumb(location.pathname).split(" / ");
-
   return (
     <div
       className={`flex h-dvh w-full overflow-hidden font-sans ${
@@ -144,8 +141,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
         <DashboardHeader
           pathname={location.pathname}
-          sectionTitle={sectionTitle}
-          pageTitle={pageTitle}
           userName={userName}
           userEmail={user?.email ?? undefined}
           userPhotoUrl={user?.photoURL ?? undefined}
