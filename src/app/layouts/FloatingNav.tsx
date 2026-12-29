@@ -1,6 +1,17 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, LayoutGrid, LogOut, Settings, User } from "lucide-react";
+import { ChevronRight, LogOut, Settings, User } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { IconType } from "react-icons";
+import {
+  IoCube,
+  IoCubeOutline,
+  IoGrid,
+  IoGridOutline,
+  IoHome,
+  IoHomeOutline,
+  IoSwapHorizontal,
+  IoSwapHorizontalOutline,
+} from "react-icons/io5";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
@@ -31,6 +42,14 @@ const SHORT_LABELS: Record<string, string> = {
 const isActivePath = (pathname: string, path: string) =>
   path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
 
+/** Ícones Ionicons (contorno nas inativas, preenchidos nas ativas) da barra inferior. */
+const NAV_ICONS: Record<string, { outline: IconType; filled: IconType }> = {
+  "/": { outline: IoHomeOutline, filled: IoHome },
+  "/items": { outline: IoCubeOutline, filled: IoCube },
+  "/movements": { outline: IoSwapHorizontalOutline, filled: IoSwapHorizontal },
+};
+const MORE_ICONS = { outline: IoGridOutline, filled: IoGrid };
+
 interface NavEntry {
   label: string;
   path: string;
@@ -52,9 +71,9 @@ export const FloatingNav: React.FC = () => {
   const { confirm, dialog } = useConfirm();
   const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [concealed, setConcealed] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [restockCount, setRestockCount] = useState(0);
-  const lastScrollTop = useRef(0);
+  const scrollTops = useRef(new WeakMap<object, number>());
 
   const isAdmin = can(role, "approveUsers");
   const pendingApprovals = usePendingApprovalNotifications(isAdmin, user?.uid);
@@ -74,34 +93,33 @@ export const FloatingNav: React.FC = () => {
     [location.pathname]
   );
 
-  // Esconde a barra ao rolar para baixo e revela ao rolar para cima (somente mobile).
+  // Recolhe a barra em um botão ao rolar para baixo e expande ao rolar para
+  // cima ou voltar ao topo (somente mobile). Variações < 10px são ignoradas.
   useEffect(() => {
     if (!isMobile) {
-      setConcealed(false);
+      setCollapsed(false);
       return;
     }
-    lastScrollTop.current = 0;
+    scrollTops.current = new WeakMap();
     const handleScroll = (event: Event) => {
       const target = event.target;
-      // Ignora rolagem dentro de modais/bottom sheets para não esconder a barra.
+      // Ignora rolagem dentro de modais/bottom sheets para não recolher a barra.
       if (
         target instanceof HTMLElement &&
         target.closest('[role="dialog"], .ai-chat-overlay, .ai-chat-drawer')
       )
         return;
-      const top =
-        target instanceof HTMLElement || target instanceof SVGElement
-          ? (target as HTMLElement).scrollTop
-          : window.scrollY;
+      const top = target instanceof HTMLElement ? target.scrollTop : window.scrollY;
+      const key = target instanceof Document ? window : (target as object);
+      const last = scrollTops.current.get(key) ?? top;
+      scrollTops.current.set(key, top);
       if (top < 24) {
-        setConcealed(false);
-        lastScrollTop.current = top;
+        setCollapsed(false);
         return;
       }
-      const delta = top - lastScrollTop.current;
-      if (delta > 8 && top > 80) setConcealed(true);
-      else if (delta < -8) setConcealed(false);
-      lastScrollTop.current = top;
+      const delta = top - last;
+      if (Math.abs(delta) < 10) return;
+      setCollapsed(delta > 0);
     };
     document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", handleScroll, true);
@@ -177,6 +195,25 @@ export const FloatingNav: React.FC = () => {
     { label: "Configurações", path: "/settings", icon: Settings },
   ];
 
+  // Ícone exibido no botão recolhido: o da aba atual (preenchido, cor de ativa).
+  const collapsedPrimary = primaryItems.find((item) =>
+    isActivePath(location.pathname, item.path)
+  );
+  const collapsedIsAi = collapsedPrimary?.path === "/inventory-analysis";
+  const collapsedIsMore = !collapsedPrimary && moreActive;
+  const CollapsedIcon = collapsedPrimary
+    ? (NAV_ICONS[collapsedPrimary.path]?.filled ?? IoHome)
+    : collapsedIsMore
+      ? MORE_ICONS.filled
+      : IoHome;
+  const collapsedLabel = collapsedIsAi
+    ? "IA"
+    : collapsedIsMore
+      ? "Mais"
+      : collapsedPrimary
+        ? (SHORT_LABELS[collapsedPrimary.path] ?? collapsedPrimary.label)
+        : "Início";
+
   const renderSheetRow = (entry: NavEntry) => {
     const Icon = entry.icon;
     const active = isActivePath(location.pathname, entry.path);
@@ -212,17 +249,18 @@ export const FloatingNav: React.FC = () => {
       <nav
         aria-label="Navegação principal"
         className={`ih-keyboard-hide fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 transition-[transform,opacity] duration-300 motion-reduce:transition-none sm:inset-x-auto sm:left-1/2 sm:w-fit sm:-translate-x-1/2 ${
-          concealed && isMobile
+          collapsed && isMobile
             ? "pointer-events-none translate-y-[calc(100%+2.5rem)] opacity-0"
             : "translate-y-0 opacity-100"
         }`}
       >
-        <div className="mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] border border-line bg-surface p-1.5 shadow-ih-lg sm:w-auto sm:max-w-[560px]">
+        <div className="ih-tabbar mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] p-1.5 sm:w-auto sm:max-w-[560px]">
           {primaryItems.map((item) => {
-            const Icon = item.icon;
+            const navIcons = NAV_ICONS[item.path];
             const active = isActivePath(location.pathname, item.path);
             const isAi = item.path === "/inventory-analysis";
             const shortLabel = SHORT_LABELS[item.path] ?? item.label;
+            const NavIcon = active ? navIcons?.filled : navIcons?.outline;
             return (
               <Link
                 key={item.path}
@@ -231,29 +269,30 @@ export const FloatingNav: React.FC = () => {
                 aria-current={active ? "page" : undefined}
                 className={`relative flex min-h-12 min-w-[64px] flex-1 items-center justify-center rounded-2xl px-2 motion-fast focus-visible:outline-none sm:flex-none ${
                   isAi ? "py-0" : "flex-col gap-0.5 py-1.5"
-                } ${active ? "text-white" : "text-ink-muted hover:text-ink"} ${isAi ? `ih-rgb-item${active ? " ih-rgb-active" : ""}` : ""}`}
+                } ${active ? "text-primary-text" : "text-ink-muted hover:text-ink"}`}
               >
                 {active && (
                   <motion.span
                     layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                    className="absolute inset-0 rounded-2xl bg-primary"
+                    className="ih-tab-marker absolute inset-1 rounded-full"
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     aria-hidden="true"
                   />
                 )}
                 {isAi ? (
                   <IaTabLogo
-                    className={`relative block h-11 w-11 ${active ? "ih-ia-glow" : ""}`}
+                    className={`relative block h-10 w-10 ${active ? "ih-ia-glow" : ""}`}
                   />
                 ) : (
                   <>
                     <span className="relative flex h-6 w-6 items-center justify-center">
-                      <Icon
-                        className={`h-6 w-6 ${active ? "ih-nav-pop" : ""}`}
-                        strokeWidth={active ? 0 : 1.75}
-                        fill={active ? "currentColor" : "none"}
-                        aria-hidden="true"
-                      />
+                      {NavIcon && (
+                        <NavIcon
+                          size={22}
+                          className={active ? "ih-nav-pop" : ""}
+                          aria-hidden="true"
+                        />
+                      )}
                       {item.path === "/items" && restockCount > 0 && (
                         <span
                           className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[9px] font-bold leading-none text-white tabular-nums shadow-ih-xs"
@@ -278,27 +317,44 @@ export const FloatingNav: React.FC = () => {
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
-              moreActive ? "text-white" : "text-ink-muted hover:text-ink"
+              moreActive ? "text-primary-text" : "text-ink-muted hover:text-ink"
             }`}
           >
             {moreActive && (
               <motion.span
                 layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                className="absolute inset-0 rounded-2xl bg-primary"
+                className="ih-tab-marker absolute inset-1 rounded-full"
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 aria-hidden="true"
               />
             )}
-            <LayoutGrid
-              className={`relative h-6 w-6 ${moreActive ? "ih-nav-pop" : ""}`}
-              strokeWidth={moreActive ? 0 : 1.75}
-              fill={moreActive ? "currentColor" : "none"}
-              aria-hidden="true"
-            />
+            {moreActive ? (
+              <IoGrid size={22} className="relative ih-nav-pop" aria-hidden="true" />
+            ) : (
+              <IoGridOutline size={22} className="relative" aria-hidden="true" />
+            )}
             <span className="relative">Mais</span>
           </button>
         </div>
       </nav>
+
+      {/* Botão de vidro exibido quando a barra recolhe ao rolar para baixo */}
+      <button
+        type="button"
+        onClick={() => setCollapsed(false)}
+        aria-label={`Expandir navegação — ${collapsedLabel}`}
+        className={`ih-tab-fab ih-keyboard-hide fixed bottom-[calc(12px+env(safe-area-inset-bottom,0px))] left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full text-primary-text transition-[transform,opacity] duration-300 motion-reduce:transition-none ${
+          collapsed && isMobile
+            ? "translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none translate-y-4 scale-90 opacity-0"
+        }`}
+      >
+        {collapsedIsAi ? (
+          <IaTabLogo className="block h-7 w-7" />
+        ) : (
+          <CollapsedIcon size={24} aria-hidden="true" />
+        )}
+      </button>
 
       <Modal
         isOpen={moreOpen}
