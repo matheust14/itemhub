@@ -1,5 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { ClipboardList, Download, FileText, Printer, RefreshCw, Search } from "lucide-react";
+import { FileText, Printer, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useTaxonomy } from "@/contexts/TaxonomyContext.js";
@@ -9,13 +9,13 @@ import { useAuth } from "@/hooks/useAuth.js";
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
-  Input,
   PageHeader,
-  SectionCardHeader,
+  SectionPanel,
   TableSkeleton,
 } from "@/shared/components";
+import { RefDownloadIcon, RefFileIcon, RefRefreshIcon, RefSearchIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Item } from "@/shared/types";
 
 import { ReportsAnalytics } from "../components/ReportsAnalytics.js";
@@ -86,29 +86,30 @@ export const Reports: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={FileText}
-        title="Relatórios & Inventário"
-        description="Gere relatórios executivos em PDF ou planilhas CSV com os dados consolidados."
+        icon={RefFileIcon}
+        accent={SECTION_TONES.reports.accent}
+        title="Relatórios"
+        description="Inventário em PDF ou CSV"
         secondaryActions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)}>
-              <RefreshCw className="w-3.5 h-3.5" />
+            <Button variant="outline" size="md" onClick={() => setRefreshKey((key) => key + 1)}>
+              <RefRefreshIcon size={17} strokeWidth={1.7} />
               Atualizar
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="md"
               onClick={() => void handleExportCSV()}
               isLoading={isGeneratingCSV}
             >
-              <Download className="w-3.5 h-3.5" />
-              Exportar CSV
+              <RefDownloadIcon size={17} strokeWidth={1.7} />
+              CSV
             </Button>
           </div>
         }
         primaryAction={
-          <Button variant="primary" size="sm" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
-            <Printer className="w-3.5 h-3.5" />
+          <Button variant="primary" size="md" onClick={handleGeneratePDF} isLoading={isGeneratingPDF}>
+            <Printer className="w-4 h-4" />
             Gerar PDF
           </Button>
         }
@@ -116,32 +117,45 @@ export const Reports: React.FC = () => {
 
       <ReportsAnalytics items={filteredItems} locations={locations} loading={loading} />
 
-      <Card className="!p-0">
-        <SectionCardHeader
-          icon={ClipboardList}
-          title="Prévia do inventário"
-          description="Publicações que serão incluídas nos relatórios exportados."
-          action={
-            <div className="w-full sm:w-72">
-              <Input
-                type="text"
-                placeholder="Buscar pelo início do título..."
-                inputMode="search"
-                enterKeyHint="search"
-                autoComplete="off"
-                aria-label="Filtrar publicações do relatório"
-                icon={<Search className="w-4 h-4" />}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
+      <SectionPanel
+        accent={SECTION_TONES.reports.accent}
+        title="Prévia do inventário"
+        className="!p-0"
+      >
+        <div className="space-y-4 p-4 sm:p-5">
+          <label className="ih-search w-full sm:max-w-sm">
+            <RefSearchIcon size={17} aria-hidden="true" />
+            <input
+              type="text"
+              placeholder="Buscar título..."
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Filtrar publicações do relatório"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCursor(null);
+                setPageCursors([]);
+              }}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
                   setCursor(null);
                   setPageCursors([]);
                 }}
-              />
-            </div>
-          }
-        />
-        <div className="space-y-5 p-5 sm:p-6">
+                aria-label="Limpar busca"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+        </div>
+        <div className="space-y-5 px-4 pb-5 sm:px-5 sm:pb-5">
           {loading ? (
             <TableSkeleton rows={6} columns={5} />
           ) : loadError ? (
@@ -163,7 +177,7 @@ export const Reports: React.FC = () => {
                 {filteredItems.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
+                    className="rounded-[18px] border border-line bg-surface-muted/40 p-4 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -186,7 +200,7 @@ export const Reports: React.FC = () => {
                 ))}
               </div>
 
-              <div className="hidden border border-line rounded-2xl overflow-hidden bg-surface md:block">
+              <div className="hidden border border-line rounded-[18px] overflow-hidden bg-surface md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-surface-muted/70 text-[11px] uppercase tracking-wider text-ink-muted font-semibold border-b border-line">
@@ -240,7 +254,7 @@ export const Reports: React.FC = () => {
             </>
           )}
         </div>
-      </Card>
+      </SectionPanel>
       {confirmDialog}
     </div>
   );

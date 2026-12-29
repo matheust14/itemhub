@@ -13,7 +13,14 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { AnimatedNumber, ChartCard } from "@/shared/components";
+import { KpiTile, SectionPanel, Skeleton } from "@/shared/components";
+import {
+  RefBellIcon,
+  RefCubeIcon,
+  RefFileIcon,
+  RefLayersIcon,
+} from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Item, Location } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
@@ -34,6 +41,9 @@ const STATUS_LABELS: Record<string, string> = {
   ESTOQUE_BAIXO: "Abaixo do mínimo",
   INDISPONIVEL: "Indisponível",
 };
+
+const ACCENT = SECTION_TONES.reports.accent;
+const ACCENT_FILL = "#3730A3";
 
 export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locations, loading }) => {
   const { resolvedTheme } = useTheme();
@@ -87,139 +97,129 @@ export const ReportsAnalytics: React.FC<ReportsAnalyticsProps> = ({ items, locat
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Títulos no recorte
-          </span>
-          <span className="text-lg font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.titles} />
-          </span>
-        </div>
-        <div className="ih-stat ih-stat--info rounded-xl border border-line px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Exemplares somados
-          </span>
-          <span className="text-lg font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.units} />
-          </span>
-        </div>
-        <div
-          className={`ih-stat rounded-xl border border-line px-4 py-3 ${
-            kpis.alerts > 0 ? "ih-stat--warning" : "ih-stat--success"
-          }`}
-        >
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Em alerta / zerados
-          </span>
-          <span
-            className={`text-lg font-semibold mt-1 block ${kpis.alerts > 0 ? "text-warning" : "text-success"}`}
-          >
-            <AnimatedNumber value={kpis.alerts} />
-          </span>
-        </div>
-        <div className="ih-stat ih-stat--neutral rounded-xl border border-line px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-muted uppercase tracking-wider block">
-            Estantes com exemplares
-          </span>
-          <span className="text-lg font-semibold text-ink mt-1 block">
-            <AnimatedNumber value={kpis.activeLocs} />
-          </span>
-        </div>
+    <div className="ih-page">
+      <div className="ih-kpi-grid">
+        <KpiTile
+          label="Títulos"
+          value={kpis.titles}
+          icon={<RefFileIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
+        <KpiTile
+          label="Exemplares"
+          value={kpis.units.toLocaleString("pt-BR")}
+          icon={<RefCubeIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
+        <KpiTile
+          label="Em alerta"
+          value={kpis.alerts}
+          icon={<RefBellIcon size={20} strokeWidth={1.7} />}
+          accent="#FBBF24"
+        />
+        <KpiTile
+          label="Estantes"
+          value={kpis.activeLocs}
+          icon={<RefLayersIcon size={20} strokeWidth={1.7} />}
+          accent={ACCENT}
+          fill={ACCENT_FILL}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard
-          title="Composição por situação"
-          subtitle="Proporção do inventário exibido"
-          loading={loading}
-          empty={statusData.length === 0}
-          heightClass="h-52"
-          delayIndex={0}
-        >
-          <div className="h-full flex flex-col justify-between">
-            <div className="h-36">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusData}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={36}
-                    outerRadius={58}
-                    paddingAngle={2}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <SectionPanel accent={ACCENT} title="Por situação" className="min-w-0">
+          {loading ? (
+            <Skeleton className="h-40 w-full rounded-xl" />
+          ) : statusData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o recorte.</p>
+          ) : (
+            <div className="flex h-full flex-col justify-between">
+              <div className="h-36">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={36}
+                      outerRadius={58}
+                      paddingAngle={2}
+                    >
+                      {statusData.map((entry) => (
+                        <Cell key={entry.status} fill={STATUS_COLORS[entry.status]} stroke="transparent" />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Títulos"]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex flex-wrap justify-center gap-3 border-t border-line pt-2">
+                {statusData.map((entry) => (
+                  <span
+                    key={entry.status}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary"
                   >
-                    {statusData.map((entry) => (
-                      <Cell key={entry.status} fill={STATUS_COLORS[entry.status]} stroke="transparent" />
-                    ))}
-                  </Pie>
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: STATUS_COLORS[entry.status] }}
+                      aria-hidden="true"
+                    />
+                    <span>{entry.name}</span>
+                    <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </SectionPanel>
+
+        <SectionPanel accent={ACCENT} title="Por estante" className="min-w-0">
+          <p className="mb-3 text-xs text-ink-muted">Distribuição física das publicações listadas</p>
+          {loading ? (
+            <Skeleton className="h-52 w-full rounded-xl" />
+          ) : locationData.length === 0 ? (
+            <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o recorte.</p>
+          ) : (
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={locationData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
+                  />
                   <Tooltip
                     contentStyle={tooltipStyle}
-                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Títulos"]}
+                    cursor={{ fill: chartTheme.cursorFill }}
+                    formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
+                    labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
                   />
-                </PieChart>
+                  <Bar dataKey="quantidade" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                    {locationData.map((_, index) => (
+                      <Cell
+                        key={`rep-loc-${index}`}
+                        fill={chartTheme.palette[index % chartTheme.palette.length]}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex flex-wrap justify-center gap-3 pt-2 border-t border-line">
-              {statusData.map((entry) => (
-                <span
-                  key={entry.status}
-                  className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary"
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: STATUS_COLORS[entry.status] }}
-                    aria-hidden="true"
-                  />
-                  <span>{entry.name}</span>
-                  <strong className="tabular-nums text-ink">{entry.value.toLocaleString("pt-BR")}</strong>
-                </span>
-              ))}
-            </div>
-          </div>
-        </ChartCard>
-
-        <ChartCard
-          title="Volume por estante / local"
-          subtitle="Distribuição física das publicações listadas"
-          loading={loading}
-          empty={locationData.length === 0}
-          heightClass="h-52"
-          delayIndex={1}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={locationData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: chartTheme.cursorFill }}
-                formatter={(value) => [Number(value).toLocaleString("pt-BR"), "Exemplares"]}
-                labelFormatter={(_, props) => props[0]?.payload?.fullName || ""}
-              />
-              <Bar dataKey="quantidade" radius={[6, 6, 0, 0]} maxBarSize={36}>
-                {locationData.map((_, index) => (
-                  <Cell
-                    key={`rep-loc-${index}`}
-                    fill={chartTheme.palette[index % chartTheme.palette.length]}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+          )}
+        </SectionPanel>
       </div>
     </div>
   );
