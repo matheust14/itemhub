@@ -1,12 +1,10 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import {
   ArrowDownLeft,
-  ArrowLeftRight,
   ArrowUpRight,
   History,
   Package,
-  RefreshCw,
-  Search,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -14,15 +12,15 @@ import { DeviceSwitch } from "@/device/DeviceContext.js";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh.js";
 import {
   Button,
-  Card,
   EmptyState,
-  Input,
   PageHeader,
-  SectionCardHeader,
+  SectionPanel,
   Select,
   TableSkeleton,
   UserByline,
 } from "@/shared/components";
+import { RefClockIcon, RefRefreshIcon, RefSearchIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { StockMovement } from "@/shared/types";
 
 import { MovementsAnalytics } from "../components/MovementsAnalytics.js";
@@ -127,12 +125,14 @@ export const MovementsHistory: React.FC = () => {
   return (
     <div className="space-y-6" {...pullHandlers}>
       <PageHeader
-        icon={History}
-        title="Movimentações de exemplares"
-        description="Histórico detalhado de entradas, saídas e reposições de publicações."
+        icon={RefClockIcon}
+        accent={SECTION_TONES.movements.accent}
+        title="Movimentações"
+        description="Entradas, saídas e reposições de publicações."
         secondaryActions={
           <Button variant="outline" size="md" onClick={refreshPage} aria-label="Atualizar movimentações">
-            <RefreshCw className="h-4 w-4" />
+            <RefRefreshIcon size={17} strokeWidth={1.7} />
+            Atualizar
           </Button>
         }
       />
@@ -148,47 +148,53 @@ export const MovementsHistory: React.FC = () => {
         }}
       />
 
-      <Card className="!p-0">
-        <SectionCardHeader
-          icon={ArrowLeftRight}
-          tone="primary"
-          title="Livro de registro"
-          description="Filtre por publicação ou tipo de operação."
-          action={
-            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-              <div className="sm:w-56">
-                <Input
-                  type="text"
-                  placeholder="Buscar por publicação..."
-                  inputMode="search"
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  aria-label="Buscar movimentações por publicação"
-                  icon={<Search className="w-4 h-4" />}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-              <div className="sm:w-48">
-                <Select
-                  aria-label="Filtrar por tipo de operação"
-                  value={selectedType}
-                  onChange={(e) => {
-                    setSelectedType(e.target.value as StockMovement["type"] | "");
-                    setCursor(null);
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="">Todas as operações</option>
-                  <option value="ENTRADA">Entrada</option>
-                  <option value="SAIDA">Saída</option>
-                  <option value="AJUSTE">Ajuste</option>
-                </Select>
-              </div>
-            </div>
-          }
-        />
-        <div className="space-y-5 p-5 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="ih-search flex-1">
+          <RefSearchIcon size={17} aria-hidden="true" />
+          <input
+            type="text"
+            placeholder="Buscar por publicação..."
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-label="Buscar movimentações por publicação"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Limpar busca"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <Select
+          aria-label="Filtrar por tipo de operação"
+          className="sm:w-52"
+          value={selectedType}
+          onChange={(e) => {
+            setSelectedType(e.target.value as StockMovement["type"] | "");
+            setCursor(null);
+            setPageCursors([]);
+          }}
+        >
+          <option value="">Todas as operações</option>
+          <option value="ENTRADA">Entrada</option>
+          <option value="SAIDA">Saída</option>
+          <option value="AJUSTE">Ajuste</option>
+        </Select>
+      </div>
+
+      <SectionPanel
+        accent={SECTION_TONES.movements.accent}
+        title="Livro de registro"
+        className="!p-0"
+      >
+        <div className="space-y-5 p-4 sm:p-5">
           {loading ? (
             <TableSkeleton rows={6} columns={6} />
           ) : loadError ? (
@@ -211,7 +217,7 @@ export const MovementsHistory: React.FC = () => {
                   {filteredMovements.map((movement) => (
                     <article
                       key={movement.id}
-                      className="rounded-2xl border border-line bg-surface-muted/40 p-4 space-y-2.5"
+                      className="rounded-[18px] border border-line bg-surface-muted/40 p-4 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -253,7 +259,7 @@ export const MovementsHistory: React.FC = () => {
                 </div>
               }
               desktop={
-                <div className="overflow-x-auto border border-line rounded-2xl bg-surface">
+                <div className="overflow-x-auto border border-line rounded-[18px] bg-surface">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-surface-muted/70 text-[11px] uppercase tracking-wider text-ink-muted border-b border-line font-semibold">
                       <tr>
@@ -316,7 +322,7 @@ export const MovementsHistory: React.FC = () => {
             </div>
           )}
         </div>
-      </Card>
+      </SectionPanel>
     </div>
   );
 };
