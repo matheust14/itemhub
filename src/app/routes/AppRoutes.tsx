@@ -7,6 +7,7 @@ import { RouteErrorBoundary } from "./RouteErrorBoundary.js";
 import {
   AdminMfaRoute,
   AuthStatusRoute,
+  NotFoundPage,
   PermissionDeniedPage,
   PermissionRoute,
   ProtectedRoute,
@@ -262,7 +263,14 @@ export const AppRoutes: React.FC = () => {
               />
 
               {/* Fallback */}
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route
+                path="*"
+                element={
+                  <ProtectedRoute>
+                    <NotFoundPage />
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </RouteErrorBoundary>
         </Suspense>

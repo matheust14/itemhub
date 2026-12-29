@@ -59,6 +59,21 @@ export const PermissionRoute: React.FC<{
   );
 };
 
+export const NotFoundPage: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <Card className="mx-auto max-w-xl space-y-4 p-6 text-center">
+      <h1 className="font-display text-xl font-bold text-ink">Página não encontrada</h1>
+      <p className="text-sm text-ink-secondary">
+        O endereço acessado não existe ou foi movido. Verifique o link ou volte ao início.
+      </p>
+      <Button className="mx-auto" onClick={() => navigate("/", { replace: true })}>
+        Voltar ao início
+      </Button>
+    </Card>
+  );
+};
+
 export const PermissionDeniedPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
