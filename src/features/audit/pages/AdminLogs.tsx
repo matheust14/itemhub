@@ -1,4 +1,4 @@
-import { Download, Filter, ListChecks, Printer, ScrollText, Search, Trash2 } from "lucide-react";
+import { Download, Filter, Printer, Search, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
@@ -8,15 +8,15 @@ import { coreStore } from "@/services/api.js";
 import type { AuditLogFilters } from "@/services/audit.js";
 import {
   Button,
-  Card,
   EmptyState,
-  Input,
   PageHeader,
-  SectionCardHeader,
+  SectionPanel,
   Skeleton,
   useConfirm,
   useToast,
 } from "@/shared/components";
+import { RefShieldIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { AuditAnalytics } from "../components/AuditAnalytics.js";
 import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
@@ -183,30 +183,31 @@ export const AdminLogs: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={ScrollText}
-        title="Trilha de auditoria"
+        icon={RefShieldIcon}
+        accent={SECTION_TONES.audit.accent}
+        title="Auditoria"
         description="Registro somente leitura das ações realizadas no ItemHub."
         secondaryActions={
           <div className="flex flex-wrap gap-2">
             {canClearAudit && (
               <Button
                 variant="outline"
-                size="sm"
+                size="md"
                 className="text-danger border-danger/30 hover:bg-danger/10 hover:text-danger"
                 onClick={handleClearLogs}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                Limpar logs
+                <Trash2 className="w-4 h-4" />
+                Limpar
               </Button>
             )}
-            <Button variant="secondary" size="sm" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
-              <Download className="w-3.5 h-3.5" /> CSV
+            <Button variant="secondary" size="md" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
+              <Download className="w-4 h-4" /> CSV
             </Button>
           </div>
         }
         primaryAction={
-          <Button variant="primary" size="sm" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
-            <Printer className="w-3.5 h-3.5" /> Exportar PDF
+          <Button variant="primary" size="md" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
+            <Printer className="w-4 h-4" /> PDF
           </Button>
         }
       />
@@ -223,22 +224,34 @@ export const AdminLogs: React.FC = () => {
         }}
       />
 
-      <Card className="!p-0 overflow-hidden">
-        <SectionCardHeader
-          icon={ListChecks}
-          tone="primary"
-          title="Registros"
-          description={`${searchFilteredLogs.length} ${searchFilteredLogs.length === 1 ? "registro encontrado" : "registros encontrados"}`}
-        />
-        <div className="space-y-5 p-5 sm:p-6">
+      <SectionPanel
+        accent={SECTION_TONES.audit.accent}
+        title="Registros"
+        className="!p-0 overflow-hidden"
+      >
+        <div className="space-y-5 p-4 sm:p-5">
           <div className="flex flex-col gap-3">
-            <Input
-              aria-label="Buscar nos registros"
-              placeholder="Buscar ação, usuário ou detalhe..."
-              icon={<Search className="w-4 h-4" />}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <label className="ih-search w-full">
+              <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+              <input
+                type="text"
+                aria-label="Buscar nos registros"
+                placeholder="Buscar ação, usuário ou detalhe..."
+                autoComplete="off"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Limpar busca"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
             <DeviceSwitch
               mobile={
                 <Button variant="outline" className="w-full" onClick={() => setIsFilterSheetOpen(true)}>
@@ -304,7 +317,7 @@ export const AdminLogs: React.FC = () => {
           </AuditFilterSheet>
           {dialog}
         </div>
-      </Card>
+      </SectionPanel>
     </div>
   );
 };

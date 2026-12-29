@@ -13,7 +13,8 @@ import {
 } from "recharts";
 
 import { useTheme } from "@/contexts/ThemeContext.js";
-import { ChartCard } from "@/shared/components";
+import { SectionPanel, Skeleton } from "@/shared/components";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { AuditLog } from "@/shared/types";
 import { designTokens } from "@/theme/tokens.js";
 
@@ -87,16 +88,18 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
     boxShadow: "var(--ih-shadow-md)",
   };
 
+  const ACCENT = SECTION_TONES.audit.accent;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <ChartCard
-        title="Atividade ao longo do tempo"
-        subtitle="Quantidade de eventos registrados por dia"
-        loading={loading}
-        empty={timelineData.length === 0}
-        heightClass="h-48"
-        delayIndex={0}
-      >
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <SectionPanel accent={ACCENT} title="Atividade por dia" className="min-w-0">
+        <p className="mb-3 text-xs text-ink-muted">Quantidade de eventos registrados por dia</p>
+        {loading ? (
+          <Skeleton className="h-48 w-full rounded-xl" />
+        ) : timelineData.length === 0 ? (
+          <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o período.</p>
+        ) : (
+        <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
@@ -132,16 +135,18 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
             />
           </AreaChart>
         </ResponsiveContainer>
-      </ChartCard>
+        </div>
+        )}
+      </SectionPanel>
 
-      <ChartCard
-        title="Eventos por ação"
-        subtitle="Clique em uma barra para filtrar por ação"
-        loading={loading}
-        empty={actionData.length === 0}
-        heightClass="h-48"
-        delayIndex={1}
-      >
+      <SectionPanel accent={ACCENT} title="Eventos por ação" className="min-w-0">
+        <p className="mb-3 text-xs text-ink-muted">Clique em uma barra para filtrar por ação</p>
+        {loading ? (
+          <Skeleton className="h-48 w-full rounded-xl" />
+        ) : actionData.length === 0 ? (
+          <p className="py-8 text-center text-xs text-ink-muted">Sem dados para o período.</p>
+        ) : (
+        <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={actionData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
@@ -183,7 +188,9 @@ export const AuditAnalytics: React.FC<AuditAnalyticsProps> = ({
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-      </ChartCard>
+        </div>
+        )}
+      </SectionPanel>
     </div>
   );
 };
