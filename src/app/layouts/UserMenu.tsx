@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -80,12 +80,8 @@ export const UserMenu: React.FC<UserMenuProps> = ({
         aria-label="Menu da conta"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex items-center gap-2 rounded-xl py-1 pl-1.5 pr-1 sm:pr-2 hover:bg-surface-muted motion-fast"
+        className="liquid-glass flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface-muted/70 motion-fast"
       >
-        <span className="hidden sm:flex flex-col items-end leading-none">
-          <span className="text-xs font-semibold text-ink">{userName}</span>
-          <span className="text-[10px] text-ink-muted font-medium tracking-wide mt-0.5">{roleLabel}</span>
-        </span>
         {userPhotoUrl ? (
           <img src={userPhotoUrl} alt="" className="h-8 w-8 rounded-lg object-cover border border-line" />
         ) : (
@@ -93,10 +89,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             {initial}
           </span>
         )}
-        <ChevronDown
-          className={`hidden h-3.5 w-3.5 text-ink-muted transition-transform duration-150 sm:block ${isOpen ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
       </button>
 
       <AnimatePresence>
@@ -112,7 +104,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
               exit={{ opacity: 0, y: 4, scale: 0.99 }}
               transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
               style={panelStyle}
-              className="liquid-glass liquid-glass--strong fixed z-[45] w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl max-sm:inset-x-3 max-sm:bottom-4 max-sm:top-auto max-sm:right-auto max-sm:w-auto"
+              className="fixed z-[45] w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-sm:inset-x-3 max-sm:bottom-4 max-sm:top-auto max-sm:right-auto max-sm:w-auto"
             >
             <div className="flex items-center gap-3 border-b border-line px-4 py-4">
               {userPhotoUrl ? (

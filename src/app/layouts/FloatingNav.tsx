@@ -209,28 +209,6 @@ export const FloatingNav: React.FC = () => {
 
   return (
     <>
-      {/* Filtro SVG de refração das bordas (liquid glass) — melhoria progressiva;
-          navegadores sem suporte a filter:url() ficam apenas com o blur. */}
-      <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
-        <defs>
-          <filter id="ih-glass-refract" x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.02"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="12"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
       <nav
         aria-label="Navegação principal"
         className={`ih-keyboard-hide fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 transition-[transform,opacity] duration-300 motion-reduce:transition-none sm:inset-x-auto sm:left-1/2 sm:w-fit sm:-translate-x-1/2 ${
@@ -239,7 +217,7 @@ export const FloatingNav: React.FC = () => {
             : "translate-y-0 opacity-100"
         }`}
       >
-        <div className="liquid-glass liquid-glass--refract relative mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] p-1.5 sm:w-auto sm:max-w-[560px]">
+        <div className="mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] border border-line bg-surface p-1.5 shadow-ih-lg sm:w-auto sm:max-w-[560px]">
           {primaryItems.map((item) => {
             const Icon = item.icon;
             const active = isActivePath(location.pathname, item.path);
@@ -251,19 +229,15 @@ export const FloatingNav: React.FC = () => {
                 to={item.path}
                 aria-label={isAi ? "IA" : item.label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 min-w-[64px] flex-1 items-center justify-center rounded-2xl px-2 motion-fast focus-visible:outline-none active:scale-[0.96] sm:flex-none ${
+                className={`relative flex min-h-12 min-w-[64px] flex-1 items-center justify-center rounded-2xl px-2 motion-fast focus-visible:outline-none sm:flex-none ${
                   isAi ? "py-0" : "flex-col gap-0.5 py-1.5"
                 } ${active ? "text-white" : "text-ink-muted hover:text-ink"} ${isAi ? `ih-rgb-item${active ? " ih-rgb-active" : ""}` : ""}`}
               >
                 {active && (
                   <motion.span
                     layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                    className="absolute inset-0 rounded-2xl bg-primary/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_-4px_rgba(2,6,23,0.5)] backdrop-blur-md"
-                    transition={
-                      reduceMotion
-                        ? { duration: 0.15 }
-                        : { type: "spring", stiffness: 380, damping: 30, mass: 0.9 }
-                    }
+                    className="absolute inset-0 rounded-2xl bg-primary"
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     aria-hidden="true"
                   />
                 )}
@@ -303,19 +277,15 @@ export const FloatingNav: React.FC = () => {
             aria-label="Mais seções"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
-            className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none active:scale-[0.96] sm:flex-none ${
+            className={`relative flex min-h-12 min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-semibold leading-tight motion-fast focus-visible:outline-none sm:flex-none ${
               moreActive ? "text-white" : "text-ink-muted hover:text-ink"
             }`}
           >
             {moreActive && (
               <motion.span
                 layoutId={reduceMotion ? undefined : "ih-floating-nav-active"}
-                className="absolute inset-0 rounded-2xl bg-primary/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_-4px_rgba(2,6,23,0.5)] backdrop-blur-md"
-                transition={
-                  reduceMotion
-                    ? { duration: 0.15 }
-                    : { type: "spring", stiffness: 380, damping: 30, mass: 0.9 }
-                }
+                className="absolute inset-0 rounded-2xl bg-primary"
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 aria-hidden="true"
               />
             )}

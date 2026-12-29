@@ -304,7 +304,7 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, 
                 : { opacity: 0, y: "100%", transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }
             }
             transition={{ duration: prefersReducedMotion ? 0.15 : 0.32, ease: [0.32, 0.72, 0, 1] }}
-            className="liquid-glass liquid-glass--strong relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[20px] focus-within:ring-2 focus-within:ring-primary/40"
+            className="relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[20px] border border-line border-b-0 bg-surface shadow-[0_-8px_30px_rgba(0,0,0,0.15)] focus-within:ring-2 focus-within:ring-primary/40"
           >
             <div className="flex items-center justify-center pb-1 pt-2.5" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-ink-muted/40" />

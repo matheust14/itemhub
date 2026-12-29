@@ -43,13 +43,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onBack,
   onOpenSearch,
 }) => (
-  <header className="absolute inset-x-0 top-0 z-30 h-16 liquid-glass px-4 sm:px-6 flex justify-between items-center">
+  <header className="h-16 border-b border-line bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex justify-between items-center shrink-0">
     <div className="flex flex-1 items-center gap-2 min-w-0 sm:gap-3">
       {pathname !== "/" && (
         <button
           type="button"
           onClick={onBack}
-          className="w-9 h-9 bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink rounded-xl motion-fast flex items-center justify-center shrink-0"
+          className="liquid-glass w-9 h-9 hover:bg-surface-muted/70 text-ink-secondary hover:text-ink rounded-xl motion-fast flex items-center justify-center shrink-0"
           title="Voltar para a tela anterior"
           aria-label="Voltar"
         >
@@ -67,7 +67,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="h-9 w-9 sm:w-auto sm:px-3 bg-surface hover:bg-surface-muted rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
+        className="liquid-glass h-9 w-9 sm:w-auto sm:px-3 hover:bg-surface-muted/70 rounded-xl motion-fast text-ink-secondary hover:text-ink inline-flex items-center justify-center"
         aria-label="Buscar itens"
         title="Buscar"
       >

@@ -96,22 +96,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     }
   }, [isBellOpen, isUserMenuOpen, navigate]);
 
-  // Realce do liquid glass que acompanha o mouse (somente pointer fino).
-  useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    const handlePointerMove = (event: PointerEvent) => {
-      const target = event.target;
-      const glass =
-        target instanceof HTMLElement ? target.closest<HTMLElement>(".liquid-glass") : null;
-      if (!glass) return;
-      const rect = glass.getBoundingClientRect();
-      glass.style.setProperty("--ih-glass-mx", `${event.clientX - rect.left}px`);
-      glass.style.setProperty("--ih-glass-my", `${event.clientY - rect.top}px`);
-    };
-    document.addEventListener("pointermove", handlePointerMove, { passive: true });
-    return () => document.removeEventListener("pointermove", handlePointerMove);
-  }, []);
-
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -157,7 +141,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       }`}
       data-theme={isDashboard ? "dark" : undefined}
     >
-      <div className="relative flex-1 flex flex-col h-full min-w-0 bg-canvas">
+      <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
         <DashboardHeader
           pathname={location.pathname}
           sectionTitle={sectionTitle}
@@ -182,9 +166,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           onBack={handleSmartBack}
           onOpenSearch={() => setIsGlobalSearchOpen(true)}
         />
-
-        {/* Espaçador no fluxo: preserva a altura do header fixo sem sobrepor o padding das páginas */}
-        <div aria-hidden="true" className="h-16 shrink-0" />
 
         <main
           className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isDashboard ? "" : isMobile ? "p-4" : "p-6 lg:p-8"}`}

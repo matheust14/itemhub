@@ -67,7 +67,7 @@ export const ThemeToggle: React.FC<{ compact?: boolean }> = ({ compact = false }
       onClick={toggleTheme}
       aria-label={isDark ? "Mudar para modo claro" : "Mudar para modo escuro"}
       title={isDark ? "Modo claro" : "Modo escuro"}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-surface hover:bg-surface-muted text-ink-secondary hover:text-ink motion-fast ${
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] ${compact ? "liquid-glass" : "bg-surface"} hover:bg-surface-muted/70 text-ink-secondary hover:text-ink motion-fast ${
         compact ? "w-10 h-10" : "h-9 px-3 text-xs font-medium"
       }`}
     >
