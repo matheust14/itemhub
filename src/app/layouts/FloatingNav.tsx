@@ -15,7 +15,6 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { can } from "@/core/security";
-import { useDevice } from "@/device/DeviceContext.js";
 import { countItemsNeedingRestock } from "@/features/items";
 import { useAuth } from "@/hooks/useAuth.js";
 import { logout } from "@/services/auth.js";
@@ -66,12 +65,13 @@ export const FloatingNav: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, role } = useAuth();
-  const { isMobile } = useDevice();
   const reduceMotion = useReducedMotion();
   const { confirm, dialog } = useConfirm();
   const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const moreOpenRef = useRef(moreOpen);
+  moreOpenRef.current = moreOpen;
   const [restockCount, setRestockCount] = useState(0);
   const scrollTops = useRef(new WeakMap<object, number>());
 
@@ -94,14 +94,12 @@ export const FloatingNav: React.FC = () => {
   );
 
   // Recolhe a barra em um botão ao rolar para baixo e expande ao rolar para
-  // cima ou voltar ao topo (somente mobile). Variações < 10px são ignoradas.
+  // cima ou voltar ao topo. Variações < 10px são ignoradas e o menu "Mais"
+  // aberto impede o recolhimento. Funciona na janela e em containers internos.
   useEffect(() => {
-    if (!isMobile) {
-      setCollapsed(false);
-      return;
-    }
     scrollTops.current = new WeakMap();
     const handleScroll = (event: Event) => {
+      if (moreOpenRef.current) return;
       const target = event.target;
       // Ignora rolagem dentro de modais/bottom sheets para não recolher a barra.
       if (
@@ -123,7 +121,7 @@ export const FloatingNav: React.FC = () => {
     };
     document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", handleScroll, true);
-  }, [isMobile]);
+  }, []);
 
   // Badge de reposição no item "Itens": contagem agregada, atualizada por
   // navegação e quando a aba/janela volta ao foco.
@@ -248,13 +246,38 @@ export const FloatingNav: React.FC = () => {
     <>
       <nav
         aria-label="Navegação principal"
-        className={`ih-keyboard-hide fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 transition-[transform,opacity] duration-300 motion-reduce:transition-none sm:inset-x-auto sm:left-1/2 sm:w-fit sm:-translate-x-1/2 ${
-          collapsed && isMobile
-            ? "pointer-events-none translate-y-[calc(100%+2.5rem)] opacity-0"
-            : "translate-y-0 opacity-100"
-        }`}
+        className="ih-keyboard-hide pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 px-3 sm:px-6"
       >
-        <div className="ih-tabbar mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] p-1.5 sm:w-auto sm:max-w-[560px]">
+        <motion.div
+          layout={!reduceMotion}
+          transition={{
+            layout: reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 320, damping: 30 },
+            borderRadius: { duration: reduceMotion ? 0 : 0.3, ease: "easeOut" },
+          }}
+          animate={{ borderRadius: collapsed ? 999 : 24 }}
+          className={
+            collapsed
+              ? "ih-tabbar pointer-events-auto relative ml-1 flex h-14 w-14 items-center justify-center sm:ml-3"
+              : "ih-tabbar pointer-events-auto relative mx-auto flex w-full max-w-[480px] items-stretch justify-between gap-1 rounded-[24px] p-1.5 sm:w-auto sm:max-w-[560px]"
+          }
+        >
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label={`Expandir navegação — ${collapsedLabel}`}
+              className="flex h-full w-full items-center justify-center rounded-full text-primary-text motion-fast focus-visible:outline-none"
+            >
+              {collapsedIsAi ? (
+                <IaTabLogo className="block h-8 w-8 ih-ia-glow" />
+              ) : (
+                <CollapsedIcon size={26} aria-hidden="true" />
+              )}
+            </button>
+          ) : (
+            <>
           {primaryItems.map((item) => {
             const navIcons = NAV_ICONS[item.path];
             const active = isActivePath(location.pathname, item.path);
@@ -335,26 +358,10 @@ export const FloatingNav: React.FC = () => {
             )}
             <span className="relative">Mais</span>
           </button>
-        </div>
+            </>
+          )}
+        </motion.div>
       </nav>
-
-      {/* Botão de vidro exibido quando a barra recolhe ao rolar para baixo */}
-      <button
-        type="button"
-        onClick={() => setCollapsed(false)}
-        aria-label={`Expandir navegação — ${collapsedLabel}`}
-        className={`ih-tab-fab ih-keyboard-hide fixed bottom-[calc(12px+env(safe-area-inset-bottom,0px))] left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full text-primary-text transition-[transform,opacity] duration-300 motion-reduce:transition-none ${
-          collapsed && isMobile
-            ? "translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none translate-y-4 scale-90 opacity-0"
-        }`}
-      >
-        {collapsedIsAi ? (
-          <IaTabLogo className="block h-7 w-7" />
-        ) : (
-          <CollapsedIcon size={24} aria-hidden="true" />
-        )}
-      </button>
 
       <Modal
         isOpen={moreOpen}
