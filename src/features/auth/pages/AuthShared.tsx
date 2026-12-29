@@ -1,33 +1,29 @@
 import React from "react";
 
-import { Card, ThemeToggle } from "@/shared/components";
-import { Logo } from "@/shared/components/Logo.tsx";
+import { ThemeToggle } from "@/shared/components";
+import { RefAiLogo } from "@/shared/components/refIcons";
 
 export const AuthShell: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
   title,
   subtitle,
   children,
 }) => (
-  <div className="auth-screen min-h-dvh flex flex-col items-center justify-center bg-canvas px-4 py-10 relative">
+  <div className="auth-screen min-h-dvh flex flex-col items-center bg-canvas px-4 py-10 relative">
     <div className="fixed top-4 right-4 z-20">
       <ThemeToggle compact />
     </div>
 
-    <Card className="w-full max-w-md p-6 sm:p-8 shadow-ih-lg relative z-10">
-      <div className="text-center mb-7">
-        <div className="flex justify-center mb-4">
-          <div className="w-14 h-14 rounded-2xl bg-surface-muted border border-line flex items-center justify-center shadow-ih-xs">
-            <Logo className="w-9 h-9" />
-          </div>
-        </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-          Item<span className="text-primary-text">Hub</span>
+    <div className="ih-wrap ih-wrap--auth w-full">
+      <div className="flex flex-col items-center pt-20 pb-6 text-center sm:pt-28">
+        <RefAiLogo size={64} />
+        <h1 className="mt-3 text-[32px] font-bold tracking-tight text-ink">
+          Item<span style={{ color: "#7AA2FF" }}>Hub</span>
         </h1>
-        <p className="text-xs text-ink-secondary mt-1.5">{subtitle}</p>
+        <p className="mt-1 text-[13px] text-ink-secondary">{subtitle}</p>
         <h2 className="sr-only">{title}</h2>
       </div>
       {children}
-    </Card>
+    </div>
   </div>
 );
 

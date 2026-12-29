@@ -1,10 +1,7 @@
 import {
-  AppWindow,
-  Database,
   Download,
   Monitor,
   Moon,
-  Settings as SettingsIcon,
   Sun,
   Trash2,
   Upload,
@@ -17,12 +14,14 @@ import { coreStore } from "@/services/api.js";
 import {
   Button,
   Card,
-  IconBadge,
   PageHeader,
   SectionCardHeader,
+  SectionPanel,
   useConfirm,
   useToast,
 } from "@/shared/components";
+import { RefSlidersIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { ThemeMode } from "@/theme/tokens.js";
 
 export const Settings: React.FC = () => {
@@ -32,6 +31,7 @@ export const Settings: React.FC = () => {
   const canRestoreBackup = usePermission("restoreBackup");
   const canManageAdmins = usePermission("manageAdmins");
   const { mode, setMode } = useTheme();
+  const accent = SECTION_TONES.settings.accent;
 
   const handleExportBackup = async () => {
     try {
@@ -104,145 +104,107 @@ export const Settings: React.FC = () => {
   };
 
   const themeOptions: Array<{ value: ThemeMode; label: string; icon: React.ReactNode }> = [
-    { value: "light", label: "Claro", icon: <Sun className="w-3.5 h-3.5" /> },
-    { value: "dark", label: "Escuro", icon: <Moon className="w-3.5 h-3.5" /> },
-    { value: "system", label: "Automático", icon: <Monitor className="w-3.5 h-3.5" /> },
+    { value: "light", label: "Claro", icon: <Sun size={17} strokeWidth={1.7} aria-hidden="true" /> },
+    { value: "dark", label: "Escuro", icon: <Moon size={17} strokeWidth={1.7} aria-hidden="true" /> },
+    { value: "system", label: "Auto", icon: <Monitor size={17} strokeWidth={1.7} aria-hidden="true" /> },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={SettingsIcon}
-        title="Configurações"
-        description="Preferências da interface, backup de dados e opções administrativas."
-      />
-      <Card className="!p-0">
-        <SectionCardHeader
-          icon={AppWindow}
-          title="Preferências da interface"
-          description="Personalize a aparência e o comportamento do sistema."
+    <div className="ih-wrap ih-wrap--settings">
+      <div className="ih-page">
+        <PageHeader
+          icon={RefSlidersIcon}
+          accent={accent}
+          title="Configurações"
+          description="Interface, backup e administração"
         />
-        <div className="space-y-5 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-surface-muted/50 rounded-xl border border-line">
-            <div>
-              <span className="text-sm font-semibold block text-ink">Aparência</span>
-              <span className="text-xs text-ink-muted">
-                Escolha entre modo claro, escuro ou do dispositivo
-              </span>
-            </div>
-            <div
-              className="inline-flex rounded-xl bg-surface p-1 border border-line gap-1"
-              role="group"
-              aria-label="Selecionar tema"
-            >
-              {themeOptions.map((opt) => {
-                const active = mode === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setMode(opt.value)}
-                    aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium motion-fast ${
-                      active
-                        ? "bg-primary text-white shadow-ih-xs"
-                        : "text-ink-secondary hover:text-ink hover:bg-surface-muted"
-                    }`}
-                  >
-                    {opt.icon}
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
-          <div className="flex justify-between items-center p-4 bg-surface-muted/50 rounded-xl border border-line">
-            <div>
-              <span className="text-sm font-semibold block text-ink">Sincronização em tempo real</span>
-              <span className="text-xs text-ink-muted">
-                Atualizações sincronizadas em tempo real pelo Firestore
-              </span>
-            </div>
-            <span className="px-2.5 py-1 bg-success/10 border border-success/20 text-success font-semibold rounded-full text-xs">
-              Ativo
-            </span>
+        <SectionPanel accent={accent} title="Aparência">
+          <p className="mb-3 text-xs text-ink-muted">Modo claro, escuro ou do dispositivo</p>
+          <div className="flex gap-2" role="group" aria-label="Selecionar tema">
+            {themeOptions.map((opt) => {
+              const active = mode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setMode(opt.value)}
+                  aria-pressed={active}
+                  className={`ih-tap inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-semibold whitespace-nowrap ${
+                    active
+                      ? "border-transparent bg-primary text-[rgb(var(--ih-on-primary))]"
+                      : "border-line bg-surface text-ink hover:brightness-110"
+                  }`}
+                >
+                  {opt.icon}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-      </Card>
+        </SectionPanel>
 
-      <Card className="!p-0">
-        <SectionCardHeader
-          icon={Database}
-          title="Gestão de dados & backup"
-          description="Exporte ou importe seus dados para manter cópias de segurança."
-        />
-        <div className="space-y-5 p-5 sm:p-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
-              <div className="flex items-center gap-2.5 text-ink">
-                <IconBadge icon={Download} tone="success" size="md" />
-                <span className="font-semibold text-sm">Fazer backup</span>
-              </div>
-              <p className="text-xs text-ink-secondary leading-relaxed">
-                Gera um arquivo JSON com todas as publicações, categorias, estantes e registros atuais.
+        <SectionPanel accent={accent} title="Sincronização em tempo real">
+          <p className="text-xs text-ink-muted">Ativa pelo Firestore</p>
+        </SectionPanel>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SectionPanel accent={accent} title="Fazer backup">
+            <p className="mb-3 text-xs text-ink-muted">
+              Arquivo JSON com os dados do sistema.
+            </p>
+            <Button variant="primary" className="w-full" onClick={handleExportBackup}>
+              <Download size={17} strokeWidth={1.7} aria-hidden="true" />
+              Baixar backup
+            </Button>
+          </SectionPanel>
+
+          <SectionPanel accent={accent} title="Restaurar backup">
+            <p className="mb-3 text-xs text-ink-muted">
+              Importe um arquivo salvo.
+            </p>
+            {canRestoreBackup ? (
+              <>
+                <input
+                  type="file"
+                  accept=".json"
+                  ref={fileInputRef}
+                  onChange={handleImportBackup}
+                  className="hidden"
+                />
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload size={17} strokeWidth={1.7} aria-hidden="true" />
+                  Importar arquivo
+                </Button>
+              </>
+            ) : (
+              <p className="text-xs text-ink-muted">
+                Restaurar backup exige permissão de Moderador ou Administrador.
               </p>
-              <Button variant="secondary" size="sm" className="w-full" onClick={handleExportBackup}>
-                Baixar arquivo JSON
-              </Button>
-            </div>
-
-            <div className="p-5 bg-surface-muted/40 rounded-xl border border-line space-y-3">
-              <div className="flex items-center gap-2.5 text-ink">
-                <IconBadge icon={Upload} tone="primary" size="md" />
-                <span className="font-semibold text-sm">Restaurar dados</span>
-              </div>
-              <p className="text-xs text-ink-secondary leading-relaxed">
-                Carrega um backup JSON exportado anteriormente no sistema.
-              </p>
-              {canRestoreBackup ? (
-                <>
-                  <input
-                    type="file"
-                    accept=".json"
-                    ref={fileInputRef}
-                    onChange={handleImportBackup}
-                    className="hidden"
-                  />
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Importar backup JSON
-                  </Button>
-                </>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  Restaurar backup exige permissão de Moderador ou Administrador.
-                </p>
-              )}
-            </div>
-          </div>
+            )}
+          </SectionPanel>
         </div>
-      </Card>
 
-      {canManageAdmins && (
-        <Card className="!p-0 border-danger/30 bg-danger/5">
-          <SectionCardHeader
-            icon={Trash2}
-            tone="danger"
-            title="Zona de risco — Redefinir banco de dados"
-            description="Apaga todas as publicações e movimentações, preservando a trilha de auditoria."
-            action={
-              <Button variant="danger" size="sm" onClick={handleResetData}>
-                Redefinir sistema
-              </Button>
-            }
-          />
-        </Card>
-      )}
+        {canManageAdmins && (
+          <Card className="!p-0 border-danger/30 bg-danger/5">
+            <SectionCardHeader
+              icon={Trash2}
+              tone="danger"
+              title="Zona de risco — Redefinir banco de dados"
+              description="Apaga todas as publicações e movimentações, preservando a trilha de auditoria."
+              action={
+                <Button variant="danger" size="sm" onClick={handleResetData}>
+                  Redefinir sistema
+                </Button>
+              }
+            />
+          </Card>
+        )}
+      </div>
       {dialog}
     </div>
   );

@@ -1,9 +1,11 @@
-import { CheckCircle2, Shield, User } from "lucide-react";
+import { CheckCircle2, Shield } from "lucide-react";
 import React from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
 import { useAuth } from "@/hooks/useAuth.js";
-import { Card, IconBadge, PageHeader } from "@/shared/components";
+import { PageHeader, SectionPanel } from "@/shared/components";
+import { RefUserIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 export const Profile: React.FC = () => {
   const { user, role } = useAuth();
@@ -29,71 +31,57 @@ export const Profile: React.FC = () => {
       : role === "USER"
         ? "Sua conta pode cadastrar e atualizar publicações e registrar movimentações de exemplares."
         : "Sua conta pode consultar os dados, sem permissões para alterá-los.";
+  const accent = SECTION_TONES.profile.accent;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={User}
-        title="Perfil"
-        description="Seus dados de conta e nível de acesso no ItemHub."
-      />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="md:col-span-1 text-center flex flex-col items-center justify-center p-8">
-          {userPicture ? (
-            <img
-              src={userPicture}
-              alt={userName}
-              className="w-20 h-20 rounded-2xl object-cover shadow-ih-sm mb-4 border border-line"
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-2xl bg-primary text-white flex items-center justify-center font-display text-3xl font-bold shadow-ih-sm mb-4">
-              {userName[0]?.toUpperCase()}
-            </div>
-          )}
-          <h2 className="font-display font-bold text-ink text-lg">{userName}</h2>
-          <div className="flex flex-wrap justify-center items-center gap-2 mt-2.5">
-            <span className="text-[11px] font-medium text-ink-secondary uppercase bg-surface-muted px-2.5 py-1 rounded-full border border-line">
-              {userRole}
-            </span>
-            <span
-              className={`text-[11px] font-medium px-2.5 py-1 rounded-full border ${
-                authProvider === "GOOGLE"
-                  ? "bg-primary/10 text-primary-text border-primary/20"
-                  : "bg-surface-muted text-ink-secondary border-line"
-              }`}
-            >
-              {authProvider === "GOOGLE" ? "Google" : "E-mail e senha"}
-            </span>
-          </div>
-        </Card>
+    <div className="ih-wrap ih-wrap--profile">
+      <div className="ih-page">
+        <PageHeader
+          icon={RefUserIcon}
+          accent={accent}
+          title="Perfil"
+          description="Conta e nível de acesso"
+        />
 
-        <Card className="md:col-span-2 space-y-5">
-          <div>
-            <h3 className="font-display font-bold text-ink text-base flex items-center gap-2">
-              <IconBadge icon={Shield} tone="primary" size="sm" />
-              Credenciais &amp; permissões
-            </h3>
-            <p className="text-xs text-ink-muted mt-0.5">Detalhes da conta autenticada no sistema.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 bg-surface-muted/50 rounded-xl border border-line">
-              <span className="text-xs text-ink-muted block mb-1">E-mail de acesso</span>
-              <span className="text-sm text-ink font-medium break-all">{userEmail}</span>
-            </div>
-            <div className="p-4 bg-surface-muted/50 rounded-xl border border-line">
-              <span className="text-xs text-ink-muted block mb-1">Nível de privilégio</span>
-              <span className="text-sm text-success font-semibold inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                {accessLabel}
-              </span>
+        <SectionPanel accent={accent}>
+          <div className="py-3 text-center">
+            {userPicture ? (
+              <img
+                src={userPicture}
+                alt={userName}
+                className="mx-auto h-20 w-20 rounded-2xl border border-line object-cover shadow-ih-sm"
+              />
+            ) : (
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-primary text-3xl font-bold text-white shadow-ih-sm">
+                {userName[0]?.toUpperCase()}
+              </div>
+            )}
+            <div className="mt-2 text-2xl font-bold text-ink">{userName.toUpperCase()}</div>
+            <div className="mt-1 text-xs font-medium uppercase tracking-wide text-ink-secondary">
+              {userRole} · {authProvider === "GOOGLE" ? "Google" : "E-mail e senha"}
             </div>
           </div>
+        </SectionPanel>
 
-          <p className="text-xs text-ink-secondary leading-relaxed border-t border-line pt-4">
-            {accessDescription}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SectionPanel accent={accent} title="E-mail de acesso">
+            <p className="break-all text-sm text-ink">{userEmail}</p>
+          </SectionPanel>
+          <SectionPanel accent={accent} title="Nível de privilégio">
+            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
+              {accessLabel}
+            </p>
+          </SectionPanel>
+        </div>
+
+        <SectionPanel accent={accent} title="Permissões">
+          <p className="text-xs leading-relaxed text-ink-secondary">{accessDescription}</p>
+          <p className="mt-3 inline-flex items-center gap-1.5 border-t border-line pt-3 text-xs text-ink-muted">
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+            Detalhes da conta autenticada no sistema.
           </p>
-        </Card>
+        </SectionPanel>
       </div>
     </div>
   );
