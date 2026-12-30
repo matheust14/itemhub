@@ -390,9 +390,11 @@
     color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-period button:hover {
   background: rgb(var(--ih-primary-soft));
   color: rgb(var(--ih-ink));
+}
 }
 
 .dashboard-period button[aria-pressed="true"] {
@@ -401,9 +403,11 @@
   font-weight: 600;
 }
 
+@media (hover: hover) {
 .dashboard-period button[aria-pressed="true"]:hover {
   background: rgb(var(--ih-primary));
   color: #ffffff;
+}
 }
 
 .dashboard-manage {
@@ -421,8 +425,10 @@
   transition: background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-manage:hover {
   background: #ffffff;
+}
 }
 
 /* Cards de resumo */
@@ -657,8 +663,10 @@
   transition: color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-card-link:hover {
   color: #b3c8ff;
+}
 }
 
 .dashboard-card-foot {
@@ -718,9 +726,11 @@
   }
 }
 
+@media (hover: hover) {
 .dashboard-card-action:hover .dashboard-card-cta,
 .dashboard-card-action:focus-visible .dashboard-card-cta {
   opacity: 1;
+}
 }
 
 /* Seção de análises */
@@ -810,10 +820,12 @@
     border-color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-panel-open:hover {
   background: rgb(var(--ih-primary-soft));
   border-color: rgb(var(--ih-border-strong));
   color: rgb(var(--ih-focus));
+}
 }
 
 .dashboard-panel-open:focus-visible {
@@ -928,8 +940,10 @@
   transition: color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-panel-link:hover {
   color: rgb(var(--ih-focus));
+}
 }
 
 /* Categorias */
@@ -994,8 +1008,10 @@
   text-decoration: none;
 }
 
+@media (hover: hover) {
 a.dashboard-movement-name:hover {
   color: #ffffff;
+}
 }
 
 .dashboard-movement-detail {
@@ -1168,8 +1184,10 @@ a.dashboard-movement-name:hover {
   transition: background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .dashboard-state-retry:hover {
   background: #639bf7;
+}
 }
 
 /* Chat de análise de IA — tela dedicada em tela cheia (tema escuro fixo) */
@@ -1309,12 +1327,14 @@ a.dashboard-movement-name:hover {
     box-shadow 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-chip:hover {
   background: #1a2338;
   border-color: #2c3a63;
   color: #f1f4fb;
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
+}
 }
 
 .ai-chat-chip:active {
@@ -1436,9 +1456,11 @@ a.dashboard-movement-name:hover {
   transition: opacity 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-msg:hover .ai-msg-actions,
 .ai-msg-actions:focus-within {
   opacity: 1;
+}
 }
 
 @media (hover: none) {
@@ -1465,9 +1487,11 @@ a.dashboard-movement-name:hover {
     background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-msg-action:hover {
   color: #f1f4fb;
   background: rgba(255, 255, 255, 0.06);
+}
 }
 
 .ai-msg-action--active {
@@ -1566,9 +1590,11 @@ a.dashboard-movement-name:hover {
     border-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-scroll-bottom:hover {
   color: #f1f4fb;
   border-color: #3b4d80;
+}
 }
 
 .ai-scroll-bottom:focus-visible {
@@ -1656,9 +1682,11 @@ a.dashboard-movement-name:hover {
     background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-tool:hover:not(:disabled) {
   color: #f1f4fb;
   background: rgba(255, 255, 255, 0.06);
+}
 }
 
 .ai-chat-tool:disabled {
@@ -1716,9 +1744,11 @@ a.dashboard-movement-name:hover {
     transform 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-send:hover:not(:disabled) {
   background: #1d4ed8;
   transform: translateY(-1px);
+}
 }
 
 .ai-chat-send:focus-visible {
@@ -1774,8 +1804,10 @@ a.dashboard-movement-name:hover {
   text-underline-offset: 2px;
 }
 
+@media (hover: hover) {
 .ai-msg-assistant .ai-chat-md a:hover {
   color: #8fb0ff;
+}
 }
 
 .ai-chat-md blockquote {
@@ -1826,9 +1858,11 @@ a.dashboard-movement-name:hover {
     background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-codeblock-copy:hover {
   color: #f1f4fb;
   background: rgba(255, 255, 255, 0.06);
+}
 }
 
 .ai-chat-codeblock-copy:focus-visible {
@@ -1926,10 +1960,12 @@ a.dashboard-movement-name:hover {
     border-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-icon-btn:hover {
   background: #1a2338;
   color: #f1f4fb;
   border-color: #2e3c66;
+}
 }
 
 .ai-chat-icon-btn:focus-visible {
@@ -2045,8 +2081,10 @@ a.dashboard-movement-name:hover {
   transition: background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-new:hover {
   background: #639bf7;
+}
 }
 
 .ai-chat-new:focus-visible {
@@ -2133,8 +2171,10 @@ a.dashboard-movement-name:hover {
   border-radius: 10px;
 }
 
+@media (hover: hover) {
 .ai-chat-drawer-item:hover {
   background: rgba(255, 255, 255, 0.04);
+}
 }
 
 .ai-chat-drawer-item--active {
@@ -2207,10 +2247,12 @@ a.dashboard-movement-name:hover {
   transition: opacity 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-drawer-item:hover .ai-chat-drawer-tools,
 .ai-chat-drawer-item:focus-within .ai-chat-drawer-tools,
 .ai-chat-drawer-confirm {
   opacity: 1;
+}
 }
 
 @media (hover: none) {
@@ -2237,14 +2279,18 @@ a.dashboard-movement-name:hover {
     background-color 150ms ease;
 }
 
+@media (hover: hover) {
 .ai-chat-drawer-tool:hover {
   color: #f1f4fb;
   background: rgba(255, 255, 255, 0.08);
 }
+}
 
+@media (hover: hover) {
 .ai-chat-drawer-tool--danger:hover {
   color: #ef5b5b;
   background: rgba(239, 91, 91, 0.12);
+}
 }
 
 .ai-chat-drawer-tool:focus-visible {
@@ -2273,8 +2319,10 @@ a.dashboard-movement-name:hover {
   cursor: pointer;
 }
 
+@media (hover: hover) {
 .ai-chat-drawer-confirm-yes:hover {
   background: rgba(239, 91, 91, 0.25);
+}
 }
 
 .ai-chat-drawer-confirm-no {
@@ -2291,9 +2339,11 @@ a.dashboard-movement-name:hover {
   cursor: pointer;
 }
 
+@media (hover: hover) {
 .ai-chat-drawer-confirm-no:hover {
   color: #f1f4fb;
   background: rgba(255, 255, 255, 0.08);
+}
 }
 
 @media (max-width: 639px) {
@@ -2482,8 +2532,10 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   background: rgb(var(--ih-border-strong));
   border-radius: 9999px;
 }
+@media (hover: hover) {
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--ih-ink-muted));
+}
 }
 
 /* Skeleton em cor sólida */
