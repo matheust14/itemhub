@@ -299,7 +299,7 @@ export const FloatingNav: React.FC = () => {
           }}
           animate={{ borderRadius: collapsed ? 999 : 33 }}
           className={`ih-tabbar pointer-events-auto relative flex items-center justify-between ${
-            collapsed ? "ml-1 h-14 w-14" : "h-[65px] w-full px-1.5"
+            collapsed ? "ml-1 h-14 w-14" : "h-[65px] w-full"
           }`}
         >
           {collapsed ? (
@@ -330,7 +330,7 @@ export const FloatingNav: React.FC = () => {
                 to={AI_PATH}
                 aria-label="Assistente IA"
                 aria-current={aiActive ? "page" : undefined}
-                className="ih-tab-ai mx-0.5"
+                className="ih-tab-ai"
               >
                 <RefAiIcon size={26} className="text-[#0F2A66]" strokeWidth={1.7} />
               </Link>

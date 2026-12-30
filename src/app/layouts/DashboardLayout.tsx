@@ -28,13 +28,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
 
   const location = useLocation();
-  const isDashboard = location.pathname === "/";
   const navigate = useNavigate();
 
-  // Fecha menus suspensos do cabeçalho ao trocar de página.
+  // Fecha menus suspensos do cabeçalho e a busca ao trocar de página.
   useEffect(() => {
     setIsBellOpen(false);
     setIsUserMenuOpen(false);
+    setIsGlobalSearchOpen(false);
   }, [location.pathname]);
   const { user, role, status } = useAuth();
   const { confirm, dialog } = useConfirm();
@@ -73,6 +73,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   }, [isMobile]);
 
   const handleSmartBack = useCallback(() => {
+    if (isGlobalSearchOpen) {
+      setIsGlobalSearchOpen(false);
+      return;
+    }
     if (isBellOpen) {
       setIsBellOpen(false);
       return;
@@ -93,7 +97,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     } else {
       navigate("/");
     }
-  }, [isBellOpen, isUserMenuOpen, navigate]);
+  }, [isBellOpen, isUserMenuOpen, isGlobalSearchOpen, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -133,10 +137,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   return (
     <div
-      className={`flex h-dvh w-full overflow-hidden font-sans ${
-        isDashboard ? "bg-[#0A0E1A] text-[#E6EBF7]" : "bg-canvas text-ink"
-      }`}
-      data-theme={isDashboard ? "dark" : undefined}
+      className="flex h-dvh w-full overflow-hidden font-sans bg-canvas text-ink"
     >
       <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
         <DashboardHeader
@@ -159,28 +160,30 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           }}
           onLogout={handleLogout}
           onBack={handleSmartBack}
-          onOpenSearch={() => setIsGlobalSearchOpen(true)}
+          onOpenSearch={() => setIsGlobalSearchOpen((open) => !open)}
+          isSearchOpen={isGlobalSearchOpen}
         />
 
         <main
-          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isMobile ? "p-4" : "p-8"}`}
+          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(7rem+env(safe-area-inset-bottom,0px))] ${isMobile ? "p-4" : "p-8"}`}
         >
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="ih-wrap"
-          >
-            {children}
-          </motion.div>
+          <div className="ih-wrap">
+            <GlobalSearchDialog
+              isOpen={isGlobalSearchOpen}
+              role={userRole}
+              onClose={() => setIsGlobalSearchOpen(false)}
+            />
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className={isGlobalSearchOpen ? "hidden" : undefined}
+            >
+              {children}
+            </motion.div>
+          </div>
         </main>
-
-        <GlobalSearchDialog
-          isOpen={isGlobalSearchOpen}
-          role={userRole}
-          onClose={() => setIsGlobalSearchOpen(false)}
-        />
 
         <WelcomeCard
           open={welcomeOpen}

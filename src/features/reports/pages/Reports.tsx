@@ -84,7 +84,7 @@ export const Reports: React.FC = () => {
     }
   };
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <PageHeader
         icon={RefFileIcon}
         accent={SECTION_TONES.reports.accent}
@@ -122,7 +122,7 @@ export const Reports: React.FC = () => {
         title="Prévia do inventário"
         className="!p-0"
       >
-        <div className="space-y-4 p-4 sm:p-5">
+        <div className="space-y-4 p-3.5">
           <label className="ih-search w-full sm:max-w-sm">
             <RefSearchIcon size={17} aria-hidden="true" />
             <input

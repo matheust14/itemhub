@@ -12,6 +12,7 @@ import {
   startAfter,
   Timestamp,
   type Unsubscribe,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -447,6 +448,11 @@ class ItemHubStore {
   }
 
   // Notificações
+  public async markNotificationAsRead(id: string) {
+    requireUser();
+    await updateDoc(doc(db, "notifications", id), { isRead: true });
+  }
+
   public async markAllNotificationsAsRead() {
     requireUser();
     const unread = this.notifications.filter((entry) => !entry.isRead);

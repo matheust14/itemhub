@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 import { coreStore } from "@/services/api.js";
 import { useConfirm, useToast } from "@/shared/components";
-import { RefBellIcon } from "@/shared/components/refIcons";
+import { RefBellIcon, RefXIcon } from "@/shared/components/refIcons";
 import type { Notification } from "@/shared/types";
 
 import { useAnchoredMenu } from "./useAnchoredMenu.js";
@@ -44,6 +44,20 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
       }
     );
   }, [isAdmin, notificationsRetry]);
+
+  const handleNotificationPress = (notification: Notification) => {
+    if (!notification.isRead) {
+      coreStore
+        .markNotificationAsRead(notification.id)
+        .catch((error) =>
+          console.warn("Não foi possível marcar notificação como lida:", error)
+        );
+    }
+    if (notification.audience === "ADMIN") {
+      navigate("/admin/approvals");
+      onOpenChange(false);
+    }
+  };
 
   const handleMarkAllRead = async () => {
     try {
@@ -94,8 +108,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
               style={panelStyle}
               className="fixed z-[45] flex max-h-[min(75dvh,40rem)] w-[min(28rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-sm:inset-x-3 max-sm:top-20 max-sm:bottom-4 max-sm:right-auto max-sm:w-auto"
             >
-            <div className="flex shrink-0 justify-between items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-muted/50 px-4 py-3.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span className="text-sm font-semibold text-ink">Notificações</span>
                 {unreadCount > 0 && (
                   <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary-text tabular-nums">
@@ -103,13 +117,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                   </span>
                 )}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 items-center gap-1">
                 {notifications.length > 0 && (
                   <>
                     <button
                       type="button"
                       onClick={handleMarkAllRead}
-                      className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-primary-text hover:bg-primary/10 motion-fast"
+                      className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-primary-text hover:bg-primary/10 active:bg-primary/20 motion-fast"
                     >
                       Marcar todas como lidas
                     </button>
@@ -117,13 +131,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                       <button
                         type="button"
                         onClick={handleClearNotifications}
-                        className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-danger hover:bg-danger/10 motion-fast"
+                        className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-danger hover:bg-danger/10 active:bg-danger/20 motion-fast"
                       >
                         Limpar
                       </button>
                     )}
                   </>
                 )}
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  aria-label="Fechar notificações"
+                  className="ih-icon-btn !h-9 !w-9"
+                >
+                  <RefXIcon size={16} aria-hidden="true" />
+                </button>
               </div>
             </div>
             <div className="max-h-[70dvh] flex-1 overflow-y-auto divide-y divide-line sm:max-h-[75dvh] max-sm:max-h-none">
@@ -183,13 +205,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                     <button
                       key={notification.id}
                       type="button"
-                      onClick={() => {
-                        if (notification.audience === "ADMIN") {
-                          navigate("/admin/approvals");
-                          onOpenChange(false);
-                        }
-                      }}
-                      className={`block w-full px-4 py-3.5 text-left sm:px-5 ${bgColor} ${notification.audience === "ADMIN" ? "hover:bg-surface-muted" : isUnread ? "hover:bg-surface-muted/70" : "hover:bg-surface-muted/40"} motion-fast`}
+                      onClick={() => handleNotificationPress(notification)}
+                      className={`block w-full px-4 py-3.5 text-left sm:px-5 ${bgColor} ${notification.audience === "ADMIN" ? "hover:bg-surface-muted" : isUnread ? "hover:bg-surface-muted/70" : "hover:bg-surface-muted/40"} motion-fast active:bg-surface-muted`}
                     >
                       <span className="flex items-start gap-2.5">
                         {isUnread && (

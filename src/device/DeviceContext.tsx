@@ -61,31 +61,26 @@ function detectOS(): DeviceOS {
 /**
  * Decide se o aparelho é mobile, tablet ou desktop.
  *
- * Regra principal: a LARGURA da janela. Assim, um navegador de PC com a janela
- * estreita recebe o layout mobile (comportamento responsivo esperado), e um
- * celular em modo paisagem não é confundido com um desktop.
- * O user agent e o tipo de ponteiro só servem para desempatar casos de borda.
+ * Regra única: a LARGURA da janela. Um navegador de PC com a janela
+ * estreita recebe o layout mobile, e um celular em modo paisagem segue
+ * o layout da largura disponível. O user agent só alimenta `os`,
+ * informação que não influencia o layout.
  */
 export function detectDevice(): DeviceInfo {
   if (typeof window === "undefined") return SERVER_DEFAULT;
 
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const nav = navigator as NavigatorWithUAData;
   const os = detectOS();
 
   const isTouch = window.matchMedia?.("(pointer: coarse)").matches ?? navigator.maxTouchPoints > 0;
-  const uaSaysMobile = nav.userAgentData?.mobile ?? /android.+mobile|iphone|ipod/i.test(navigator.userAgent);
 
+  // A largura da janela decide sozinha: mobile ≤767, tablet 768–1199,
+  // desktop ≥1200 — nunca o user agent nem o nome do aparelho.
   let type: DeviceType;
   if (width <= MOBILE_MAX_WIDTH) type = "mobile";
   else if (width <= TABLET_MAX_WIDTH) type = "tablet";
   else type = "desktop";
-
-  // Celular em paisagem: largura > 767 mas é claramente um telefone.
-  if (uaSaysMobile && isTouch && Math.min(width, height) <= MOBILE_MAX_WIDTH && type !== "mobile") {
-    type = "mobile";
-  }
 
   const isStandalone =
     window.matchMedia?.("(display-mode: standalone)").matches ||
