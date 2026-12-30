@@ -28,7 +28,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
 
   const location = useLocation();
-  const isDashboard = location.pathname === "/";
   const navigate = useNavigate();
 
   // Fecha menus suspensos do cabeçalho ao trocar de página.
@@ -133,10 +132,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   return (
     <div
-      className={`flex h-dvh w-full overflow-hidden font-sans ${
-        isDashboard ? "bg-[#0A0E1A] text-[#E6EBF7]" : "bg-canvas text-ink"
-      }`}
-      data-theme={isDashboard ? "dark" : undefined}
+      className="flex h-dvh w-full overflow-hidden font-sans bg-canvas text-ink"
     >
       <div className="flex-1 flex flex-col h-full min-w-0 bg-canvas">
         <DashboardHeader
@@ -163,7 +159,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         />
 
         <main
-          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom,0px))] ${isMobile ? "p-4" : "p-8"}`}
+          className={`flex-1 min-w-0 overflow-y-auto overflow-x-clip pb-[calc(7rem+env(safe-area-inset-bottom,0px))] ${isMobile ? "p-4" : "p-8"}`}
         >
           <motion.div
             key={location.pathname}

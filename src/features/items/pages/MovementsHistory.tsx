@@ -123,7 +123,7 @@ export const MovementsHistory: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6" {...pullHandlers}>
+    <div className="ih-page" {...pullHandlers}>
       <PageHeader
         icon={RefClockIcon}
         accent={SECTION_TONES.movements.accent}
@@ -194,7 +194,7 @@ export const MovementsHistory: React.FC = () => {
         title="Livro de registro"
         className="!p-0"
       >
-        <div className="space-y-5 p-4 sm:p-5">
+        <div className="space-y-5 p-3.5">
           {loading ? (
             <TableSkeleton rows={6} columns={6} />
           ) : loadError ? (

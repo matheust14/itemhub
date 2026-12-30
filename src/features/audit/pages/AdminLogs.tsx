@@ -181,7 +181,7 @@ export const AdminLogs: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <PageHeader
         icon={RefShieldIcon}
         accent={SECTION_TONES.audit.accent}
@@ -229,7 +229,7 @@ export const AdminLogs: React.FC = () => {
         title="Registros"
         className="!p-0 overflow-hidden"
       >
-        <div className="space-y-5 p-4 sm:p-5">
+        <div className="space-y-5 p-3.5">
           <div className="flex flex-col gap-3">
             <label className="ih-search w-full">
               <Search className="h-[17px] w-[17px]" aria-hidden="true" />

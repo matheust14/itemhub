@@ -154,7 +154,7 @@ export const Select: React.FC<SelectProps> = ({
   const describedBy = [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5 w-full">
+    <div className={`flex flex-col gap-1.5 ${className}`}>
       {label && (
         <label
           htmlFor={selectId}
@@ -169,7 +169,7 @@ export const Select: React.FC<SelectProps> = ({
           )}
         </label>
       )}
-      <div className="relative">
+      <div className="relative w-full">
         <select
           {...props}
           id={selectId}
@@ -178,7 +178,7 @@ export const Select: React.FC<SelectProps> = ({
           className={`w-full h-[45px] appearance-none bg-surface text-ink pl-4 pr-9 py-2 border rounded-[23px] text-sm cursor-pointer motion-fast
             hover:border-line-strong focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10
             disabled:opacity-50 disabled:cursor-not-allowed
-            ${error ? "border-danger/70 focus:border-danger focus:ring-danger/10" : "border-line"} ${className}`}
+            ${error ? "border-danger/70 focus:border-danger focus:ring-danger/10" : "border-line"}`}
         >
           {options
             ? options.map((o) => (

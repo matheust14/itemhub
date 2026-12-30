@@ -250,13 +250,18 @@ export const KpiTile: React.FC<KpiTileProps> = ({
   onClick,
   className = "",
 }) => {
+  const isZero =
+    typeof value === "number"
+      ? value === 0
+      : !/[1-9]/.test(String(value).replace(/[^\d]/g, ""));
+  const effectiveFill = isZero ? undefined : fill;
   const style = {
     "--ih-kpi-accent": accent,
-    "--ih-kpi-bg": fill,
+    "--ih-kpi-bg": effectiveFill,
   } as React.CSSProperties;
   const classes = [
     "ih-kpi-tile",
-    fill ? "ih-kpi-tile--fill" : accent ? "ih-kpi-tile--accent" : "",
+    effectiveFill ? "ih-kpi-tile--fill" : accent ? "ih-kpi-tile--accent" : "",
     onClick ? "ih-tap cursor-pointer text-left w-full" : "",
     className,
   ]

@@ -114,7 +114,7 @@ export const NotesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <PageHeader
         icon={RefNoteIcon}
         accent={SECTION_TONES.notes.accent}
@@ -135,7 +135,7 @@ export const NotesPage: React.FC = () => {
         title="Registros"
         className="!p-0"
       >
-        <div className="space-y-3 p-4 sm:p-5">
+        <div className="space-y-3 p-3.5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <label className="ih-search w-full lg:max-w-sm">
               <RefSearchIcon size={17} aria-hidden="true" />

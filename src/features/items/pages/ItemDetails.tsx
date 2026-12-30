@@ -119,7 +119,7 @@ export const ItemDetails: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6" aria-label="Carregando detalhes da publicação">
+      <div className="ih-page" aria-label="Carregando detalhes da publicação">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-10 rounded-xl" />
           <div className="space-y-2">
@@ -156,7 +156,7 @@ export const ItemDetails: React.FC = () => {
     moveType === "ENTRADA" ? currentQty + moveQty : moveType === "SAIDA" ? currentQty - moveQty : moveQty;
 
   return (
-    <div className="space-y-6">
+    <div className="ih-page">
       <div className="flex items-center gap-3.5">
         <Link
           to="/items"
