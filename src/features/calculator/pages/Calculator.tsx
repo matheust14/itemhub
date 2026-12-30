@@ -173,7 +173,7 @@ export const Calculator: React.FC = () => {
   ];
 
   return (
-    <div className="ih-wrap ih-wrap--calc">
+    <div className="ih-wrap ih-wrap--calc ih-page">
       <PageHeader
         icon={RefCalcIcon}
         accent={SECTION_TONES.calculator.accent}

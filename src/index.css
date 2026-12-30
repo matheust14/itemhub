@@ -3416,7 +3416,3 @@ html[data-keyboard-open="true"] .ih-keyboard-hide {
   outline-offset: 2px;
 }
 
-/* Espaçamento extra inferior para a barra flutuante não cobrir conteúdo */
-.ih-nav-space {
-  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-}
