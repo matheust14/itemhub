@@ -20,6 +20,7 @@ interface DashboardHeaderProps {
   onLogout: () => void | Promise<void>;
   onBack: () => void;
   onOpenSearch: () => void;
+  isSearchOpen?: boolean;
 }
 
 /** Barra superior fina: voltar (sub-páginas), busca, notificações e avatar. */
@@ -38,10 +39,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onLogout,
   onBack,
   onOpenSearch,
+  isSearchOpen = false,
 }) => (
   <header className="ih-keyboard-hide flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
     <div className="flex flex-1 items-center gap-2 min-w-0">
-      {pathname !== "/" && (
+      {(pathname !== "/" || isSearchOpen) && (
         <button
           type="button"
           onClick={onBack}
