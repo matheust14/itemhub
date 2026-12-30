@@ -1,3 +1,5 @@
+export type ItemStatus = "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
+
 export interface Item {
   id: string;
   name: string;
@@ -8,10 +10,8 @@ export interface Item {
   quantity: number;
   minQuantity: number;
   unit: string;
-  status: "DISPONIVEL" | "ESTOQUE_BAIXO" | "INDISPONIVEL" | "INATIVO";
-  price?: number | null;
+  status: ItemStatus;
   supplier?: string;
-  imageUrl?: string;
   createdBy?: string;
   createdByName?: string;
   updatedBy?: string;
@@ -71,6 +71,22 @@ export interface Notification {
   type?: "INFO" | "WARNING" | "CRITICAL";
   audience?: "ALL" | "ADMIN";
   createdAt: string;
+}
+
+export type NoteType = "ANOTACAO" | "OBSERVACAO";
+
+export interface Note {
+  id: string;
+  title: string;
+  text: string;
+  type: NoteType;
+  pinned: boolean;
+  itemId?: string;
+  itemName?: string;
+  authorId: string;
+  authorName?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AuditLog {

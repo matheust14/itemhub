@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { listItems } from "@/features/items";
 import { generateInventoryPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
-import { useToast } from "@/shared/components";
+import { useConfirm, useToast } from "@/shared/components";
 import type { Location } from "@/shared/types";
 
 interface UseReportExportsOptions {
@@ -23,12 +23,20 @@ export function useReportExports({
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isGeneratingCSV, setIsGeneratingCSV] = useState(false);
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
 
   const handleGeneratePDF = async () => {
     if (!hasPageItems && !searchTerm) {
       showToast("Não existem dados disponíveis para gerar o relatório.", "warning");
       return;
     }
+    const accepted = await confirm({
+      title: "Gerar relatório em PDF",
+      description: "Um relatório de inventário em PDF será gerado com os dados do filtro atual.",
+      confirmText: "Gerar PDF",
+      variant: "primary",
+    });
+    if (!accepted) return;
 
     setIsGeneratingPDF(true);
     try {
@@ -64,6 +72,13 @@ export function useReportExports({
   };
 
   const handleExportCSV = async () => {
+    const accepted = await confirm({
+      title: "Exportar inventário em CSV",
+      description: "Um arquivo CSV com as publicações do filtro atual será baixado no seu dispositivo.",
+      confirmText: "Exportar CSV",
+      variant: "primary",
+    });
+    if (!accepted) return;
     setIsGeneratingCSV(true);
     try {
       const exportItems = await listItems({ namePrefix: searchTerm || undefined });
@@ -103,5 +118,5 @@ export function useReportExports({
     }
   };
 
-  return { isGeneratingPDF, isGeneratingCSV, handleGeneratePDF, handleExportCSV };
+  return { isGeneratingPDF, isGeneratingCSV, handleGeneratePDF, handleExportCSV, confirmDialog: dialog };
 }

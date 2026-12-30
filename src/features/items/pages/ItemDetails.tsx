@@ -3,11 +3,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { usePermission } from "@/core/security/usePermission.js";
+import { ItemNotesSection } from "@/features/notes";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
 import { Attribution, Badge, Button, Card, Skeleton, useToast } from "@/shared/components";
 import type { Item, StockMovement } from "@/shared/types";
 
+import { ItemDetailAnalytics } from "../components/ItemDetailAnalytics.js";
 import {
   ItemStockActions,
   ItemStockMovementHistory,
@@ -98,7 +100,7 @@ export const ItemDetails: React.FC = () => {
       return;
     }
     if (moveType === "SAIDA" && moveQty > currentQty) {
-      showToast("A saída não pode ser maior que o saldo disponível.", "error");
+      showToast("A saída não pode ser maior que a quantidade disponível.", "error");
       return;
     }
     if (moveQty > 1_000_000_000) {
@@ -176,7 +178,7 @@ export const ItemDetails: React.FC = () => {
         <Card className="lg:col-span-2 space-y-6">
           <div>
             <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-3">
-              Estoque físico
+              Quantidade em estoque
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-surface-muted/50 rounded-xl border border-line">
@@ -215,7 +217,7 @@ export const ItemDetails: React.FC = () => {
               <span className="text-sm text-ink font-medium block mt-1">{item.supplier || "Betel"}</span>
             </div>
             <div>
-              <span className="text-xs text-ink-muted block mb-1.5">Situação do estoque</span>
+              <span className="text-xs text-ink-muted block mb-1.5">Situação da disponibilidade</span>
               <Badge status={item.status} />
             </div>
           </div>
@@ -241,11 +243,15 @@ export const ItemDetails: React.FC = () => {
         />
       </div>
 
+      <ItemDetailAnalytics movements={movements} />
+
       <ItemStockMovementHistory
         movements={movements}
         error={movementError}
         onRetry={() => setRetryVersion((value) => value + 1)}
       />
+
+      <ItemNotesSection item={item} />
 
       <ItemStockMovementModal
         isOpen={isMoveModalOpen}

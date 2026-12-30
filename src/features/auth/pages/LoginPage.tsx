@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { getAuthErrorMessage, loginWithEmail, loginWithGoogle } from "@/services/auth.js";
 import { finishTotpSignIn, getTotpSignInResolver } from "@/services/mfa.js";
-import { Button, Input, useToast } from "@/shared/components";
+import { Button, Input, markWelcomePending, useToast } from "@/shared/components";
 
 import { AuthShell, GoogleMark } from "./AuthShared.js";
 
@@ -23,7 +23,7 @@ export const Login: React.FC = () => {
     setError("");
     try {
       await action();
-      showToast("Login confirmado. Verificando seu acesso...", "info");
+      markWelcomePending();
       navigate("/", { replace: true });
     } catch (authError) {
       const resolver = getTotpSignInResolver(authError);
@@ -52,7 +52,7 @@ export const Login: React.FC = () => {
     setError("");
     try {
       await finishTotpSignIn(mfaResolver, mfaCode);
-      showToast("Segundo fator confirmado. Verificando seu acesso...", "info");
+      markWelcomePending();
       navigate("/", { replace: true });
     } catch (authError) {
       const message = getAuthErrorMessage(authError);
@@ -127,7 +127,7 @@ export const Login: React.FC = () => {
             required
           />
           <div className="text-right">
-            <Link to="/forgot-password" className="text-xs font-medium text-primary-text hover:underline">
+            <Link to="/forgot-password" className="text-sm font-medium text-[#7AA2FF] hover:underline">
               Esqueceu a senha?
             </Link>
           </div>
@@ -138,21 +138,11 @@ export const Login: React.FC = () => {
       )}
 
       {!mfaResolver && (
-        <div className="relative flex py-5 items-center">
-          <div className="flex-grow border-t border-line" />
-          <span className="flex-shrink mx-3 text-ink-muted text-[11px] uppercase tracking-wider font-medium">
-            Ou conecte com
-          </span>
-          <div className="flex-grow border-t border-line" />
-        </div>
-      )}
-
-      {!mfaResolver && (
         <button
           type="button"
           onClick={() => void completeLogin(loginWithGoogle)}
           disabled={loading}
-          className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-surface-muted hover:bg-surface-subtle text-ink font-medium py-2.5 px-4 rounded-xl motion-fast border border-line hover:border-line-strong text-sm disabled:opacity-50"
+          className="ih-tap mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-semibold text-ink whitespace-nowrap disabled:opacity-50"
         >
           <GoogleMark />
           Continuar com o Google
@@ -160,9 +150,9 @@ export const Login: React.FC = () => {
       )}
 
       {!mfaResolver && (
-        <p className="text-center text-xs text-ink-secondary mt-6 pt-5 border-t border-line">
+        <p className="mt-6 text-center text-sm text-ink-secondary">
           Não possui conta?{" "}
-          <Link to="/register" className="text-primary-text hover:underline font-semibold">
+          <Link to="/register" className="font-semibold text-[#7AA2FF] hover:underline">
             Criar conta
           </Link>
         </p>

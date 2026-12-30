@@ -3,7 +3,9 @@ import { useCallback, useState } from "react";
 import { generateAuditPdf, saveOrSharePdf } from "@/lib/pdfReport.js";
 import { coreStore } from "@/services/api.js";
 import { type AuditLogFilters, getAllAuditLogs } from "@/services/audit.js";
-import type { ToastItem } from "@/shared/components";
+import type { ConfirmOptions, ToastItem } from "@/shared/components";
+
+type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 import type { AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
 
@@ -17,6 +19,7 @@ interface UseAuditExportsOptions {
   isCompact: boolean;
   showToast: (message: string, type?: ToastItem["type"]) => void;
   onExported: () => void;
+  confirm: Confirm;
 }
 
 export function useAuditExports({
@@ -29,6 +32,7 @@ export function useAuditExports({
   isCompact,
   showToast,
   onExported,
+  confirm,
 }: UseAuditExportsOptions) {
   const [exporting, setExporting] = useState<"CSV" | "PDF" | null>(null);
 
@@ -54,6 +58,13 @@ export function useAuditExports({
   }, [filters, search]);
 
   const handleExportCSV = useCallback(async () => {
+    const accepted = await confirm({
+      title: "Exportar logs em CSV",
+      description: "Um arquivo CSV com os registros do filtro atual será baixado no seu dispositivo.",
+      confirmText: "Exportar CSV",
+      variant: "primary",
+    });
+    if (!accepted) return;
     setExporting("CSV");
     try {
       const exportData = await exportLogs();
@@ -107,9 +118,16 @@ export function useAuditExports({
     } finally {
       setExporting(null);
     }
-  }, [exportLogs, onExported, showToast]);
+  }, [confirm, exportLogs, onExported, showToast]);
 
   const handleExportPDF = useCallback(async () => {
+    const accepted = await confirm({
+      title: "Exportar logs em PDF",
+      description: "Um arquivo PDF com os registros do filtro atual será gerado no seu dispositivo.",
+      confirmText: "Exportar PDF",
+      variant: "primary",
+    });
+    if (!accepted) return;
     setExporting("PDF");
     try {
       const exportData = await exportLogs();
@@ -154,6 +172,7 @@ export function useAuditExports({
     }
   }, [
     actionFilter,
+    confirm,
     entityFilter,
     exportLogs,
     generatedBy,

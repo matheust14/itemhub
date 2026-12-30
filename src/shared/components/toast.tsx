@@ -69,17 +69,18 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
+      {/* Mobile: acima da bottom navigation; desktop: canto inferior direito */}
       <div
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-auto sm:px-0"
       >
         <AnimatePresence>
           {toasts.map((toast) => {
             const icons = {
-              success: <CheckCircle2 className="w-4 h-4 text-success shrink-0" />,
-              error: <XCircle className="w-4 h-4 text-danger shrink-0" />,
-              warning: <AlertTriangle className="w-4 h-4 text-warning shrink-0" />,
-              info: <Info className="w-4 h-4 text-primary-text shrink-0" />,
+              success: <CheckCircle2 className="w-[18px] h-[18px]" />,
+              error: <XCircle className="w-[18px] h-[18px]" />,
+              warning: <AlertTriangle className="w-[18px] h-[18px]" />,
+              info: <Info className="w-[18px] h-[18px]" />,
             };
 
             const borders = {
@@ -87,6 +88,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               error: "border-danger/30",
               warning: "border-warning/30",
               info: "border-primary/30",
+            };
+
+            const chips = {
+              success: "bg-success/10 text-success",
+              error: "bg-danger/10 text-danger",
+              warning: "bg-warning/10 text-warning",
+              info: "bg-primary-soft text-primary-text",
             };
 
             return (
@@ -97,19 +105,22 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 exit={{ opacity: 0, y: 10, scale: 0.96 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 role={toast.type === "error" ? "alert" : "status"}
-                className={`pointer-events-auto p-3.5 bg-surface-elevated border ${borders[toast.type]} rounded-xl shadow-ih-lg flex items-center justify-between gap-3 text-xs text-ink`}
+                className={`pointer-events-auto w-full sm:w-[22rem] sm:max-w-[calc(100vw-2.5rem)] p-3.5 bg-surface-elevated border ${borders[toast.type]} rounded-2xl shadow-ih-lg flex items-start gap-3 text-ink`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${chips[toast.type]}`}
+                  aria-hidden="true"
+                >
                   {icons[toast.type]}
-                  <span className="font-medium leading-snug">{toast.message}</span>
-                </div>
+                </span>
+                <span className="min-w-0 flex-1 pt-1 text-sm font-medium leading-snug">{toast.message}</span>
                 <div className="flex shrink-0 items-center gap-1">
                   {toast.action && (
                     <button
                       type="button"
                       onClick={() => void runToastAction(toast)}
                       disabled={actionInFlight.current.has(toast.id)}
-                      className="rounded-lg px-2 py-1 font-semibold text-primary-text hover:bg-primary/10 motion-fast"
+                      className="rounded-lg px-2 py-1 text-xs font-bold text-primary-text hover:bg-primary/10 motion-fast disabled:opacity-50"
                     >
                       {toast.action.label}
                     </button>
@@ -118,9 +129,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     type="button"
                     onClick={() => removeToast(toast.id)}
                     aria-label="Fechar notificação"
-                    className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
+                    className="rounded-lg p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </motion.div>

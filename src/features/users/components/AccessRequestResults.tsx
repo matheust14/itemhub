@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Chrome, Mail } from "lucide-react";
 import React from "react";
 
 import { DeviceSwitch } from "@/device/DeviceContext.js";
@@ -11,6 +11,8 @@ interface AccessRequestResultsProps {
   selectedIds: string[];
   onToggleSelected: (id: string) => void;
   renderActions: (entry: AccessRequest) => React.ReactNode;
+  /** Cor de destaque da seção para a moldura da tabela desktop. */
+  accent?: string;
 }
 
 function RequestIdentity({ entry }: { entry: AccessRequest }) {
@@ -33,10 +35,12 @@ function RequestIdentity({ entry }: { entry: AccessRequest }) {
         <p className="truncate text-xs text-ink-secondary">{entry.email}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
           {entry.provider === "google" ? (
-            <span>Google</span>
+            <span className="inline-flex items-center gap-1">
+              <Chrome className="h-3 w-3" aria-hidden="true" /> Google
+            </span>
           ) : (
             <span className="inline-flex items-center gap-1">
-              <Mail className="h-3 w-3" /> E-mail
+              <Mail className="h-3 w-3" aria-hidden="true" /> E-mail
             </span>
           )}
           <span aria-hidden="true">·</span>
@@ -56,6 +60,7 @@ export const AccessRequestResults: React.FC<AccessRequestResultsProps> = ({
   selectedIds,
   onToggleSelected,
   renderActions,
+  accent,
 }) => {
   const requests = (
     <div className="space-y-3">
@@ -82,7 +87,10 @@ export const AccessRequestResults: React.FC<AccessRequestResultsProps> = ({
   );
 
   const desktopTable = (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-ih-sm">
+    <div
+      className="overflow-x-auto rounded-[18px] border bg-surface shadow-ih-sm"
+      style={accent ? { borderColor: `${accent}73` } : undefined}
+    >
       <table className="w-full min-w-[760px] text-left text-xs">
         <thead className="bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted border-b border-line">
           <tr>

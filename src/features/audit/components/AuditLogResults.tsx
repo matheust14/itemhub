@@ -17,7 +17,7 @@ export function AuditLogResults({
 }) {
   return (
     <div
-      className={`overflow-y-auto pr-1 ${compact ? "max-h-[55vh] space-y-2.5" : "max-h-[65vh] space-y-3"}`}
+      className={`overflow-y-auto pr-1 ${compact ? "max-h-[55dvh] space-y-2.5" : "max-h-[65dvh] space-y-3"}`}
     >
       {logs.map((log) => (
         <AuditLogCard

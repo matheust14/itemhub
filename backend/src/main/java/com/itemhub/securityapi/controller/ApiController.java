@@ -29,14 +29,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.bind.annotation.RequestPart;
 import com.itemhub.securityapi.dto.AdminRequests;
 import com.itemhub.securityapi.dto.AuditExportRequest;
 import com.itemhub.securityapi.dto.ItemRequest;
 import com.itemhub.securityapi.dto.StockMovementRequest;
 import com.itemhub.securityapi.dto.TaxonomyRequest;
-import com.itemhub.securityapi.service.StorageService;
 import com.itemhub.securityapi.service.UserManagementService;
 
 import java.util.Map;
@@ -48,7 +45,6 @@ public class ApiController {
     private final AccessRequestService accessRequests;
     private final UserManagementService users;
     private final InventoryService inventory;
-    private final StorageService storage;
     private final DashboardService dashboard;
     private final AuditQueryService auditQuery;
     private final AuditService audit;
@@ -58,7 +54,6 @@ public class ApiController {
             AccessRequestService accessRequests,
             UserManagementService users,
             InventoryService inventory,
-            StorageService storage,
             DashboardService dashboard,
             AuditQueryService auditQuery,
             AuditService audit,
@@ -66,7 +61,6 @@ public class ApiController {
         this.accessRequests = accessRequests;
         this.users = users;
         this.inventory = inventory;
-        this.storage = storage;
         this.dashboard = dashboard;
         this.auditQuery = auditQuery;
         this.audit = audit;
@@ -251,15 +245,6 @@ public class ApiController {
             @Valid @RequestBody StockMovementRequest body,
             HttpServletRequest request) throws Exception {
         return inventory.registerMovement(principal, id, body, request);
-    }
-
-    @PostMapping("/items/{id}/image")
-    @PreAuthorize("@permissionService.has(authentication, 'CREATE') or @permissionService.has(authentication, 'EDIT')")
-    public Map<String, Object> uploadItemImage(
-            @AuthenticationPrincipal FirebasePrincipal principal,
-            @PathVariable String id,
-            @RequestPart("file") MultipartFile file) throws Exception {
-        return Map.of("url", storage.uploadItemImage(principal, id, file));
     }
 
     @PostMapping("/categories")

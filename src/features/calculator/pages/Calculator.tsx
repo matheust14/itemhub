@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { Card, useToast } from "@/shared/components";
+import { PageHeader, SectionPanel, useConfirm, useToast } from "@/shared/components";
+import { RefCalcIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { CalculatorHistoryPanel } from "../components/CalculatorHistoryPanel.js";
 import { CalculatorKeypad } from "../components/CalculatorKeypad.js";
@@ -25,6 +27,7 @@ export const Calculator: React.FC = () => {
   const [hasCalculated, setHasCalculated] = useState(false);
   const [history, setHistory] = useState<CalcHistory[]>([]);
   const { showToast } = useToast();
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     return subscribeCalcHistory(setHistory, (error) => {
@@ -145,62 +148,80 @@ export const Calculator: React.FC = () => {
   };
 
   const handleClearHistory = async () => {
-    try {
-      await clearCalcHistory();
-      showToast("Histórico limpo.", "info");
-    } catch (error) {
-      console.error("Não foi possível limpar o histórico da calculadora:", error);
-      showToast("Não foi possível limpar o histórico.", "error");
-    }
+    const accepted = await confirm({
+      title: "Limpar histórico",
+      description: "Todos os cálculos salvos no histórico local serão apagados permanentemente.",
+      confirmText: "Limpar histórico",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await clearCalcHistory();
+          showToast("Histórico limpo.", "info");
+        } catch (error) {
+          console.error("Não foi possível limpar o histórico da calculadora:", error);
+          showToast("Não foi possível limpar o histórico.", "error");
+          throw error;
+        }
+      },
+    });
+    void accepted;
   };
 
   const tabs: { id: CalculatorTab; label: string }[] = [
-    { id: "BASICA", label: "Aritmética Básica" },
-    { id: "CIENTIFICA", label: "Fórmulas Científicas" },
-    { id: "HISTORICO", label: "Histórico Local" },
+    { id: "BASICA", label: "Básica" },
+    { id: "CIENTIFICA", label: "Científica" },
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-      <Card className="lg:col-span-1 p-3 sm:p-4 space-y-1.5">
-        <span className="text-[11px] tracking-wider uppercase text-ink-muted block px-3 mb-2 font-semibold">
-          Motor Matemático
-        </span>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setActiveTab(t.id)}
-            className={`w-full min-h-[40px] text-left px-3 py-2 text-xs font-medium rounded-xl motion-fast ${
-              activeTab === t.id
-                ? "bg-primary text-white font-semibold shadow-ih-xs"
-                : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </Card>
-
-      <Card className="lg:col-span-3 space-y-5">
-        <CalculatorKeypad
-          activeTab={activeTab}
-          display={display}
-          equation={equation}
-          onAppend={appendChar}
-          onClear={handleClear}
-          onBackspace={handleBackspace}
-          onCalculate={calculateStandard}
-          onScientific={runScientific}
-        />
-        {activeTab === "HISTORICO" && (
+    <div className="ih-wrap ih-wrap--calc">
+      <PageHeader
+        icon={RefCalcIcon}
+        accent={SECTION_TONES.calculator.accent}
+        title="Calculadora"
+        description="Histórico local"
+      />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[420px_1fr]">
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`ih-tap h-11 flex-1 rounded-[22px] border px-3 text-sm font-semibold whitespace-nowrap ${
+                  activeTab === t.id
+                    ? "border-primary bg-primary text-[rgb(var(--ih-on-primary))]"
+                    : "border-line bg-surface text-ink hover:bg-surface-muted"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <CalculatorKeypad
+            activeTab={activeTab}
+            display={display}
+            equation={equation}
+            onAppend={appendChar}
+            onClear={handleClear}
+            onBackspace={handleBackspace}
+            onCalculate={calculateStandard}
+            onScientific={runScientific}
+          />
+        </div>
+        <SectionPanel
+          accent={SECTION_TONES.calculator.accent}
+          title="Histórico"
+          className="min-w-0"
+        >
           <CalculatorHistoryPanel
             history={history}
             onClear={() => void handleClearHistory()}
             onCopy={copyToClipboard}
           />
-        )}
-      </Card>
+        </SectionPanel>
+      </div>
+      {dialog}
     </div>
   );
 };

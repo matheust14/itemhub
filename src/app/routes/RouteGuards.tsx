@@ -7,11 +7,14 @@ import { Button, Card, Skeleton } from "@/shared/components";
 
 import { DashboardLayout } from "../layouts/DashboardLayout.js";
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ProtectedRoute: React.FC<{ children: React.ReactNode; standalone?: boolean }> = ({
+  children,
+  standalone = false,
+}) => {
   const { user, loading, approved, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -35,23 +38,39 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
       />
     );
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return standalone ? <>{children}</> : <DashboardLayout>{children}</DashboardLayout>;
 };
 
 export const PermissionRoute: React.FC<{
   action: PermissionAction;
   label: string;
   children: React.ReactNode;
-}> = ({ action, label, children }) => {
+  standalone?: boolean;
+}> = ({ action, label, children, standalone = false }) => {
   const { role } = useAuth();
   return (
-    <ProtectedRoute>
+    <ProtectedRoute standalone={standalone}>
       {can(role, action) ? (
         children
       ) : (
         <Navigate to="/forbidden" replace state={{ message: `Você não tem permissão para ${label}.` }} />
       )}
     </ProtectedRoute>
+  );
+};
+
+export const NotFoundPage: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <Card className="mx-auto max-w-xl space-y-4 p-6 text-center">
+      <h1 className="font-display text-xl font-bold text-ink">Página não encontrada</h1>
+      <p className="text-sm text-ink-secondary">
+        O endereço acessado não existe ou foi movido. Verifique o link ou volte ao início.
+      </p>
+      <Button className="mx-auto" onClick={() => navigate("/", { replace: true })}>
+        Voltar ao início
+      </Button>
+    </Card>
   );
 };
 
@@ -76,7 +95,7 @@ export const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children 
   const { user, loading, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -91,7 +110,7 @@ export const AdminMfaRoute: React.FC<{ children: React.ReactNode }> = ({ childre
   const { user, loading, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -110,7 +129,7 @@ export const AuthStatusRoute: React.FC<{
   const { user, loading, approved, status } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas p-8">
+      <div className="min-h-dvh bg-canvas p-8">
         <Skeleton className="mx-auto mt-24 h-12 max-w-md" />
       </div>
     );
@@ -132,7 +151,7 @@ export const AuthStatusRoute: React.FC<{
 };
 
 export const RouteSkeleton: React.FC = () => (
-  <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8">
+  <div className="min-h-dvh bg-canvas p-4 sm:p-6 lg:p-8">
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="space-y-2">
         <Skeleton className="h-7 w-48" />

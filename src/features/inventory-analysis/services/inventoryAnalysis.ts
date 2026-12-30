@@ -12,3 +12,26 @@ export function generateInventoryAnalysis(force = false): Promise<InventoryAnaly
     body: jsonBody(force ? { force: true } : {}),
   });
 }
+
+export interface InventoryChatHistoryEntry {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface InventoryChatReply {
+  reply: string;
+  model?: string | null;
+  generatedAt?: string;
+}
+
+export function sendInventoryChatMessage(
+  prompt: string,
+  history: InventoryChatHistoryEntry[] = [],
+  signal?: AbortSignal
+): Promise<InventoryChatReply> {
+  return vercelRequest<InventoryChatReply>("/api/estoque/analise-ia", {
+    method: "POST",
+    body: jsonBody({ prompt, history }),
+    signal,
+  });
+}

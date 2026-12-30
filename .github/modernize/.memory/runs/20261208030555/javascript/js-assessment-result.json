@@ -1,0 +1,131 @@
+{
+  "input_name": "JavaScript/TypeScript dependency updates",
+  "analysis_method": "npm-check-updates",
+  "status": "success",
+  "result": {
+    "finding": "19 dependency update(s) available",
+    "confidence": "high",
+    "evidence": [
+      "C:\\Users\\mathe\\Downloads\\itemhub-web\\itemhub-web\\.github\\modernize\\.memory\\runs\\20261208030555\\javascript\\js-assessment-report.md"
+    ],
+    "values": [
+      {
+        "category": "Updates",
+        "package": "jspdf-autotable",
+        "current": "^5.0.8",
+        "latest": "^5.0.9"
+      },
+      {
+        "category": "Updates",
+        "package": "react-router-dom",
+        "current": "^7.18.6",
+        "latest": "^7.18.7"
+      },
+      {
+        "category": "Updates",
+        "package": "autoprefixer",
+        "current": "^10.4.18",
+        "latest": "^10.7.1"
+      },
+      {
+        "category": "Updates",
+        "package": "dompurify",
+        "current": "^3.4.18",
+        "latest": "^3.5.1"
+      },
+      {
+        "category": "Updates",
+        "package": "postcss",
+        "current": "^8.4.35",
+        "latest": "^8.5.34"
+      },
+      {
+        "category": "Updates",
+        "package": "recharts",
+        "current": "^3.10.1",
+        "latest": "^3.11.3"
+      },
+      {
+        "category": "Updates",
+        "package": "@firebase/rules-unit-testing",
+        "current": "^5.0.2",
+        "latest": "^6.0.0"
+      },
+      {
+        "category": "Updates",
+        "package": "@types/react",
+        "current": "^18.2.56",
+        "latest": "^19.3.3"
+      },
+      {
+        "category": "Updates",
+        "package": "@types/react-dom",
+        "current": "^18.2.19",
+        "latest": "^19.3.0"
+      },
+      {
+        "category": "Updates",
+        "package": "@vitejs/plugin-react",
+        "current": "^4.2.1",
+        "latest": "^6.3.1"
+      },
+      {
+        "category": "Updates",
+        "package": "firebase",
+        "current": "^12.19.0",
+        "latest": "^13.4.0"
+      },
+      {
+        "category": "Updates",
+        "package": "firebase-admin",
+        "current": "^13.10.0",
+        "latest": "^14.5.1"
+      },
+      {
+        "category": "Updates",
+        "package": "framer-motion",
+        "current": "^13.4.0",
+        "latest": "^15.0.1"
+      },
+      {
+        "category": "Updates",
+        "package": "lucide-react",
+        "current": "^0.344.0",
+        "latest": "^1.88.0"
+      },
+      {
+        "category": "Updates",
+        "package": "react",
+        "current": "^18.2.0",
+        "latest": "^19.3.1"
+      },
+      {
+        "category": "Updates",
+        "package": "react-dom",
+        "current": "^18.2.0",
+        "latest": "^19.3.1"
+      },
+      {
+        "category": "Updates",
+        "package": "tailwindcss",
+        "current": "^3.4.1",
+        "latest": "^4.3.5"
+      },
+      {
+        "category": "Updates",
+        "package": "typescript",
+        "current": "^5.2.2",
+        "latest": "^7.0.2"
+      },
+      {
+        "category": "Updates",
+        "package": "vite",
+        "current": "^6.4.6",
+        "latest": "^8.4.1"
+      }
+    ]
+  },
+  "execution_time_seconds": 0,
+  "timestamp": "2026-12-08T03:06:45.625Z",
+  "run_id": "20261208030555"
+}

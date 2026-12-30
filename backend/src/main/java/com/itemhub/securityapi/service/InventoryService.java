@@ -21,8 +21,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,6 +57,12 @@ public class InventoryService {
         await(firebase.firestore().runTransaction(transaction -> {
             if (transaction.get(itemRef).get().exists()) {
                 throw new ApiException(HttpStatus.CONFLICT, "item_exists", "Já existe um item com este identificador.");
+            }
+            var codeMatches = transaction.get(firebase.firestore().collection("items")
+                    .whereEqualTo("code", request.code().trim()).limit(1)).get();
+            if (!codeMatches.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "duplicate_code",
+                        "Já existe uma publicação com este código.");
             }
             DocumentSnapshot category = transaction.get(categoryRef).get();
             DocumentSnapshot location = transaction.get(locationRef).get();
@@ -97,6 +101,13 @@ public class InventoryService {
                     && !revisionMatches(previousSnapshot.getTimestamp("atualizadoEm"), request.expectedRevision())) {
                 throw new ApiException(HttpStatus.CONFLICT, "stale_item",
                         "Este item foi alterado por outra pessoa. Reabra o formulário antes de salvar.");
+            }
+            var codeMatches = transaction.get(firebase.firestore().collection("items")
+                    .whereEqualTo("code", request.code().trim()).limit(1)).get();
+            if (codeMatches.getDocuments().stream()
+                    .anyMatch(document -> !document.getId().equals(id))) {
+                throw new ApiException(HttpStatus.CONFLICT, "duplicate_code",
+                        "Já existe uma publicação com este código.");
             }
             DocumentSnapshot category = transaction.get(categoryRef).get();
             DocumentSnapshot location = transaction.get(locationRef).get();
@@ -321,9 +332,7 @@ public class InventoryService {
         response.put("minQuantity", minimum);
         response.put("unit", data.getOrDefault("unidade", "exemplares"));
         response.put("status", status(quantity, minimum, data.get("status")));
-        response.put("price", data.get("preco"));
         response.put("supplier", data.getOrDefault("fornecedor", ""));
-        response.put("imageUrl", data.getOrDefault("imagemUrl", ""));
         response.put("createdBy", data.getOrDefault("criadoPor", ""));
         response.put("createdByName", data.getOrDefault("criadoPorNome", ""));
         response.put("updatedBy", data.getOrDefault("atualizadoPor", ""));
@@ -398,14 +407,12 @@ public class InventoryService {
         data.put("categoriaId", request.categoryId());
         data.put("localizacao", locationName == null ? "Estante" : locationName);
         data.put("localizacaoId", request.locationId());
-        data.put("preco", request.price() == null ? null : request.price().doubleValue());
         data.put("quantidade", quantity);
         data.put("quantidadeMinima", minimum);
         data.put("unidade", sanitizer.sanitize(request.unit()));
         data.put("fornecedor", sanitizer.sanitize(request.supplier()));
         data.put("code", request.code().trim());
         data.put("status", status(quantity, minimum, null));
-        data.put("imagemUrl", validateImageUrl(request.imageUrl()));
         data.put("atualizadoPor", actor.uid());
         data.put("atualizadoPorNome", actorName);
         data.put("atualizadoEm", FieldValue.serverTimestamp());
@@ -422,8 +429,7 @@ public class InventoryService {
                 Map.entry("nome", "name"), Map.entry("code", "code"), Map.entry("descricao", "description"),
                 Map.entry("categoriaId", "categoryId"), Map.entry("localizacaoId", "locationId"),
                 Map.entry("quantidade", "quantity"), Map.entry("quantidadeMinima", "minQuantity"),
-                Map.entry("unidade", "unit"), Map.entry("fornecedor", "supplier"),
-                Map.entry("preco", "price"), Map.entry("imagemUrl", "imageUrl"));
+                Map.entry("unidade", "unit"), Map.entry("fornecedor", "supplier"));
         List<Map<String, String>> changes = new ArrayList<>();
         fields.forEach((source, field) -> {
             Object before = previous.get(source);
@@ -447,9 +453,6 @@ public class InventoryService {
         if (request.quantity() > MAX_QUANTITY || request.minQuantity() > MAX_QUANTITY) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_quantity", "Quantidade fora do limite permitido.");
         }
-        if (request.price() != null && request.price().compareTo(BigDecimal.valueOf(1_000_000_000_000L)) > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_price", "Preço fora do limite permitido.");
-        }
     }
 
     private void validateMovement(StockMovementRequest request) {
@@ -457,22 +460,6 @@ public class InventoryService {
                 || request.type() != StockMovementRequest.MovementType.AJUSTE && request.quantity() == 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_quantity",
                     "Informe uma quantidade válida para a movimentação.");
-        }
-    }
-
-    private String validateImageUrl(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        try {
-            URI uri = URI.create(value);
-            if (!"https".equals(uri.getScheme()) || !"firebasestorage.googleapis.com".equals(uri.getHost())) {
-                throw new IllegalArgumentException();
-            }
-            return value;
-        } catch (IllegalArgumentException exception) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_image_url",
-                    "A imagem precisa estar armazenada no Firebase Storage.");
         }
     }
 

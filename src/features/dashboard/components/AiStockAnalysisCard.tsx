@@ -2,7 +2,8 @@ import { AlertCircle, Lightbulb, Sparkles } from "lucide-react";
 import React from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
-import { Button, Card, Select, Skeleton } from "@/shared/components";
+import { Button, SectionPanel, Select, Skeleton } from "@/shared/components";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { useAiStockAnalysis } from "../hooks/useAiStockAnalysis.js";
 import type { StockAnalysisPriority } from "../services/aiStockAnalysis.js";
@@ -26,16 +27,19 @@ export const AiStockAnalysisCard: React.FC = () => {
   if (!canView) return null;
 
   return (
-    <Card className="p-5 sm:p-6">
+    <SectionPanel accent={SECTION_TONES.analysis.accent} className="p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-primary/10 p-2.5 text-primary-text">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-base font-semibold text-ink">Análise inteligente do estoque</h2>
+            <h2 className="font-display text-base font-semibold text-ink">
+              Análise inteligente de exemplares
+            </h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Gere observações a partir dos indicadores agregados do seu acervo.
+              Gere observações a partir dos indicadores agregados do Estoque e das movimentações de
+              exemplares.
             </p>
           </div>
         </div>
@@ -64,7 +68,7 @@ export const AiStockAnalysisCard: React.FC = () => {
             onClick={() => void analyze()}
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            Analisar estoque
+            Analisar quantidades
           </Button>
         </div>
       </div>
@@ -136,6 +140,6 @@ export const AiStockAnalysisCard: React.FC = () => {
           </p>
         </div>
       )}
-    </Card>
+    </SectionPanel>
   );
 };

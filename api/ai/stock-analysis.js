@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
+
 import { authorizeFirebaseUser } from "../_lib/firebase-identity.js";
+import {
+  bodyTooLarge,
+  createError,
+  createRateLimiter,
+  getBearerToken,
+  respond,
+  requestGeminiText,
+} from "../_lib/stock-analysis-common.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_CATEGORIES = 30;
@@ -7,9 +16,12 @@ const MAX_TIMELINE_POINTS = 365;
 const MAX_OBSERVATIONS = 4;
 const RATE_LIMIT = 5;
 const RATE_WINDOW_MS = 60_000;
-const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const ALLOWED_STATUSES = new Set(["DISPONIVEL", "ESTOQUE_BAIXO", "INDISPONIVEL", "INATIVO"]);
-const rateWindows = new Map();
+const isRateLimited = createRateLimiter({
+  limit: RATE_LIMIT,
+  windowMs: RATE_WINDOW_MS,
+  maxEntries: 5_000,
+});
 
 export const config = {
   api: {
@@ -20,19 +32,6 @@ export const config = {
 };
 
 export const maxDuration = 60;
-
-function respond(res, status, body, headers = {}) {
-  res.setHeader("Cache-Control", "no-store, max-age=0");
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  for (const [name, value] of Object.entries(headers)) {
-    res.setHeader(name, value);
-  }
-  return res.status(status).json(body);
-}
-
-function createError(code) {
-  return Object.assign(new Error(code), { code });
-}
 
 function safeNumber(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
@@ -137,25 +136,6 @@ function rateLimitKey(req, uid) {
   return `${clientIp}:${userFingerprint}`;
 }
 
-function isRateLimited(req, uid, now = Date.now()) {
-  for (const [key, window] of rateWindows) {
-    if (now - window.startedAt >= RATE_WINDOW_MS) rateWindows.delete(key);
-  }
-  if (rateWindows.size >= 5000) {
-    const oldestKey = rateWindows.keys().next().value;
-    if (oldestKey) rateWindows.delete(oldestKey);
-  }
-
-  const key = rateLimitKey(req, uid);
-  const window = rateWindows.get(key);
-  if (!window || now - window.startedAt >= RATE_WINDOW_MS) {
-    rateWindows.set(key, { startedAt: now, count: 1 });
-    return false;
-  }
-  window.count += 1;
-  return window.count > RATE_LIMIT;
-}
-
 function parsePeriod(value) {
   return value === 7 || value === 30 || value === 365 ? value : null;
 }
@@ -213,28 +193,17 @@ Inclua de zero a quatro observações; priority deve ser LOW, MEDIUM ou HIGH.
 Dados agregados:
 ${JSON.stringify(metrics)}`;
 
-  const response = await fetch(`${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
+  const text = await requestGeminiText({
+    apiKey,
+    model,
+    prompt,
+    generationConfig: {
+      temperature: 0.2,
+      maxOutputTokens: 700,
+      responseMimeType: "application/json",
     },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 700,
-        responseMimeType: "application/json",
-      },
-    }),
     signal: AbortSignal.timeout(25_000),
   });
-  if (!response.ok) {
-    throw createError(response.status === 429 ? "ai_rate_limited" : "ai_unavailable");
-  }
-  const body = await response.json();
-  const text = body?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || !text.trim()) throw createError("invalid_ai_response");
   return parseGeminiResponse(text);
 }
 
@@ -248,12 +217,12 @@ export default async function handler(req, res) {
   if (contentType !== "application/json") {
     return respond(res, 415, { code: "unsupported_media_type", message: "Formato de solicitação inválido." });
   }
-  if (Buffer.byteLength(JSON.stringify(req.body ?? {}), "utf8") > MAX_BODY_BYTES) {
+  if (bodyTooLarge(req.body, MAX_BODY_BYTES)) {
     return respond(res, 413, { code: "payload_too_large", message: "Solicitação muito grande." });
   }
 
-  const authorization = req.headers.authorization;
-  if (typeof authorization !== "string" || !/^Bearer\s+\S+$/i.test(authorization)) {
+  const token = getBearerToken(req);
+  if (!token) {
     return respond(res, 401, { code: "unauthenticated", message: "Entre novamente para continuar." });
   }
 
@@ -275,7 +244,6 @@ export default async function handler(req, res) {
     return respond(res, 400, { code: "invalid_metrics", message: "Os indicadores enviados são inválidos." });
   }
 
-  const token = authorization.replace(/^Bearer\s+/i, "");
   let uid;
   try {
     ({ uid } = await authorizeFirebaseUser(token));
@@ -307,7 +275,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (isRateLimited(req, uid)) {
+  if (isRateLimited(rateLimitKey(req, uid))) {
     return respond(
       res,
       429,
@@ -339,7 +307,7 @@ export default async function handler(req, res) {
         message: "A análise inteligente ainda não está configurada.",
       });
     }
-    if (error.code === "ai_rate_limited") {
+    if (error.status === 429) {
       return respond(res, 429, {
         code: "ai_rate_limited",
         message: "O serviço de análise atingiu o limite temporário. Tente novamente mais tarde.",

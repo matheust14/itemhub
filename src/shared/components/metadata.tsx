@@ -98,7 +98,7 @@ export const Attribution: React.FC<AttributionProps> = ({
   const editor = updatedByName || "Usuário desconhecido";
 
   return (
-    <div className="space-y-1 text-[11px] leading-relaxed text-ink-muted">
+    <div className="min-w-0 space-y-1 text-[11px] leading-relaxed text-ink-muted">
       <ActorLine name={creator} timestamp={createdAt} prefix="Criado por" />
       <ActorLine name={editor} timestamp={updatedAt || createdAt} prefix="Atualizado por" />
     </div>

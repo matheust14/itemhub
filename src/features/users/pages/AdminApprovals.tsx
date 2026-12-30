@@ -7,16 +7,19 @@ import {
   Button,
   Card,
   EmptyState,
-  Input,
+  PageHeader,
+  SegmentedControl,
   Skeleton,
-  Tabs,
   Textarea,
   useConfirm,
   useToast,
 } from "@/shared/components";
+import { RefUserCheckIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
 import { AccessRequestActions } from "../components/AccessRequestActions.js";
 import { AccessRequestResults } from "../components/AccessRequestResults.js";
+import { AccessRequestsAnalytics } from "../components/AccessRequestsAnalytics.js";
 import { useAccessRequests } from "../hooks/useAccessRequests.js";
 import { callAccessDecision } from "../services/accessDecisions.js";
 import { type AccessRequest, type RequestState } from "../services/accessRequests.js";
@@ -180,60 +183,68 @@ export const AdminApprovals: React.FC = () => {
     );
   };
 
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-1 flex items-center gap-1.5 text-primary-text">
-            <ShieldCheck className="h-4 w-4" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Administração</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold text-ink">Aprovação de acessos</h1>
-          <p className="mt-1 text-xs text-ink-secondary">
-            Revise pedidos antes de liberar o acesso ao sistema.
-          </p>
-        </div>
-        {filter === "PENDING" && selected.length > 0 && (
-          <div className="flex gap-2">
-            <Button size="sm" variant="success" disabled={busy} onClick={() => void bulkApprove()}>
-              Aprovar ({selected.length})
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={busy}
-              onClick={() =>
-                void reject(
-                  rows.filter((entry) => selected.includes(entry.id) && entry.status === "PENDING"),
-                  true
-                )
-              }
-            >
-              Rejeitar ({selected.length})
-            </Button>
-          </div>
-        )}
-      </header>
+  const accent = SECTION_TONES.approvals.accent;
 
-      <Card className="space-y-4 p-4 sm:p-5">
-        <Tabs<RequestState>
+  return (
+    <div className="ih-page">
+      <PageHeader
+        icon={RefUserCheckIcon}
+        accent={accent}
+        title="Aprovações"
+        description="Revise pedidos de acesso"
+        secondaryActions={
+          filter === "PENDING" && selected.length > 0 ? (
+            <div className="flex gap-2">
+              <Button size="sm" variant="success" disabled={busy} onClick={() => void bulkApprove()}>
+                Aprovar ({selected.length})
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={busy}
+                onClick={() =>
+                  void reject(
+                    rows.filter((entry) => selected.includes(entry.id) && entry.status === "PENDING"),
+                    true
+                  )
+                }
+              >
+                Rejeitar ({selected.length})
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
+
+      <AccessRequestsAnalytics entries={visibleRows} loading={loading} />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SegmentedControl<RequestState>
+          ariaLabel="Filtrar solicitações por status"
           value={filter}
           onChange={setFilter}
-          items={[
-            { id: "PENDING", label: "Pendentes" },
-            { id: "APPROVED", label: "Aprovados" },
-            { id: "REJECTED", label: "Rejeitados" },
-            { id: "ALL", label: "Todos" },
+          options={[
+            {
+              value: "PENDING",
+              label: "Pendentes",
+              count: filter === "PENDING" ? visibleRows.length : undefined,
+            },
+            { value: "APPROVED", label: "Aprovados" },
+            { value: "REJECTED", label: "Rejeitados" },
+            { value: "ALL", label: "Todos" },
           ]}
         />
-        <Input
-          aria-label="Buscar por nome ou e-mail"
-          placeholder="Buscar por nome ou e-mail..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          icon={<Search className="h-4 w-4" />}
-        />
-      </Card>
+        <div className="ih-search min-w-0 flex-1 lg:max-w-sm">
+          <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Buscar por nome ou e-mail"
+            placeholder="Buscar nome ou e-mail..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+      </div>
 
       {error && (
         <Card className="border-danger/30 bg-danger/5 p-5 text-sm text-danger">
@@ -260,13 +271,14 @@ export const AdminApprovals: React.FC = () => {
         </div>
       ) : visibleRows.length === 0 ? (
         <EmptyState
-          icon={<ShieldCheck className="h-5 w-5" />}
+          icon={ShieldCheck}
           title={filter === "PENDING" ? "Nenhuma solicitação pendente" : "Nenhuma solicitação encontrada"}
           description="Novos pedidos de acesso aparecerão automaticamente nesta lista."
         />
       ) : (
         <AccessRequestResults
           entries={visibleRows}
+          accent={accent}
           selectedIds={selected}
           onToggleSelected={toggleSelected}
           renderActions={(entry) => (

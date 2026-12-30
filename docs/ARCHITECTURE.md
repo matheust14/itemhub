@@ -3,7 +3,8 @@
 ## Current application shape
 
 ItemHub is a React 18 + TypeScript SPA built with Vite. React Router owns route
-composition; Firebase Auth, Firestore, and Storage are accessed by the client.
+composition; Firebase Auth and Firestore are accessed by the client. Sensitive
+mutations are sent to the Java API.
 Vite aliases `@` to `src`, and TypeScript exposes `@/core`, `@/shared`, and
 `@/features`. The project remains on its current stack; this refactor does not
 change runtime behavior or service contracts.
@@ -21,18 +22,16 @@ The current domain entry points are:
 | Audit      | `src/features/audit/index.ts`      | Audit-log screen and export flow                                  |
 
 `src/app/routes/AppRoutes.tsx` lazy-loads feature public entries; authentication,
-permission, and status-screen guards are isolated in `RouteGuards.tsx`, leaving
-the route composition file at 241 lines. The former
-`src/routes/AppRoutes.tsx`, `src/layouts/DashboardLayout.tsx`, and
-`src/App.tsx` remain compatibility re-exports. The old
-`src/pages/OperationalPages.tsx` is also a compatibility re-export only; new
-callers must use the app entry and feature barrels.
+permission, and status-screen guards are isolated in `RouteGuards.tsx`. The
+removed compatibility files were `src/App.tsx`, `src/routes/AppRoutes.tsx`,
+`src/layouts/DashboardLayout.tsx`, `src/components/UI.tsx`, and
+`src/pages/OperationalPages.tsx`.
 
 ## Migration map
 
 | Before                                                                           | After                      |
 | -------------------------------------------------------------------------------- | -------------------------- |
-| `src/App.tsx`, `src/routes/AppRoutes.tsx`, and `src/layouts/DashboardLayout.tsx` | `src/app/`                 |
+| Former root app/routes/layout compatibility files                                | `src/app/`                 |
 | Login, registration, recovery, access-status, and MFA pages in `src/pages/`      | `src/features/auth/pages/` |
 | Shared UI kit in `src/components/UI.tsx`                                         | `src/shared/components/`   |
 | Shared application entity types in `src/services/api.ts`                         | `src/shared/types/`        |
@@ -40,9 +39,9 @@ callers must use the app entry and feature barrels.
 | `src/pages/Dashboard.tsx` and dashboard detail                                   | `src/features/dashboard/`  |
 | `src/pages/Items.tsx`, item details, and movement screen                         | `src/features/items/`      |
 | Admin users, approvals, profile/settings pages, and `src/services/adminUsers.ts` | `src/features/users/`      |
-| Category/location screen in `src/pages/OperationalPages.tsx`                     | `src/features/taxonomy/`   |
-| Inventory report screen in `src/pages/OperationalPages.tsx`                      | `src/features/reports/`    |
-| Audit-log screen in `src/pages/OperationalPages.tsx`                             | `src/features/audit/`      |
+| Category/location screen                                                         | `src/features/taxonomy/`   |
+| Inventory report screen                                                          | `src/features/reports/`    |
+| Audit-log screen                                                                 | `src/features/audit/`      |
 | Firebase config in the old Firebase module                                       | `src/core/firebase/`       |
 | Scattered role policy                                                            | `src/core/security/`       |
 
@@ -61,12 +60,9 @@ ESLint enforces import ordering and disallows imports through feature
 subdirectories. Firebase client configuration belongs in
 `src/core/firebase`; permission policy belongs in `src/core/security`.
 
-The app's current logo component, hooks, contexts, services, and PDF code still
-include legacy top-level folders. `src/components/UI.tsx` remains a compatibility
-facade, but application consumers now import the UI kit through
-`@/shared/components`. Avoid expanding legacy folders: when changing one of
-these areas, move the related code behind a domain or core public API and update
-consumers in the same change.
+The logo is in `src/shared/components/Logo.tsx`, and application consumers import
+the UI kit through `@/shared/components`. Keep feature internals private and
+avoid expanding legacy top-level folders.
 
 ## Where new code belongs
 

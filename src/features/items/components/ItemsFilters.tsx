@@ -1,7 +1,9 @@
-import { LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
+import { LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import React from "react";
 
-import { Button, Card, Input, Select } from "@/shared/components";
+import { Button, Select } from "@/shared/components";
+import { RefSearchIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 import type { Category, Location } from "@/shared/types";
 
 import type { ItemsSort, ItemsStatus } from "../utils/itemsPageSettings.js";
@@ -49,11 +51,15 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
   onViewModeChange,
   isMobile,
 }) => (
-  <Card className="p-4 sm:p-5 space-y-4">
+  <section
+    className="ih-panel ih-panel--accent"
+    style={{ "--ih-panel-accent": SECTION_TONES.items.accent } as React.CSSProperties}
+    aria-label="Filtros de publicações"
+  >
     {taxonomyError && (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger"
+        className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger"
       >
         <span>{taxonomyError}</span>
         <Button size="sm" variant="secondary" onClick={onRetryTaxonomy}>
@@ -62,33 +68,31 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
       </div>
     )}
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-      <div className="lg:col-span-2">
-        <Input
-          type="text"
-          placeholder="Pesquisar pelo início do título..."
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          aria-label="Pesquisar publicações"
-          icon={<Search className="w-4 h-4" />}
-          rightElement={
-            search ? (
-              <button
-                type="button"
-                onClick={onClearSearch}
-                aria-label="Limpar busca"
-                className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted motion-fast"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            ) : undefined
-          }
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
-      </div>
+    <label className="ih-search w-full">
+      <RefSearchIcon size={17} aria-hidden="true" />
+      <input
+        type="text"
+        placeholder="Pesquisar título..."
+        inputMode="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        aria-label="Pesquisar publicações"
+        value={search}
+        onChange={(event) => onSearchChange(event.target.value)}
+      />
+      {search && (
+        <button
+          type="button"
+          onClick={onClearSearch}
+          aria-label="Limpar busca"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+    </label>
 
+    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Select
         aria-label="Filtrar por categoria"
         value={selectedCategory}
@@ -122,25 +126,25 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
       >
         <option value="">Todos os status</option>
         <option value="DISPONIVEL">Disponível</option>
-        <option value="ESTOQUE_BAIXO">Estoque baixo</option>
+        <option value="ESTOQUE_BAIXO">Abaixo do mínimo</option>
         <option value="INDISPONIVEL">Indisponível</option>
       </Select>
     </div>
 
-    <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-line text-xs">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs">
       <div className="flex items-center gap-2 text-ink-secondary">
-        <SlidersHorizontal className="w-3.5 h-3.5 text-primary-text" />
+        <SlidersHorizontal className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
         <span>
-          Exibindo <strong className="text-ink tabular-nums">{visibleCount}</strong> publicações nesta página
+          Exibindo <strong className="tabular-nums text-ink">{visibleCount}</strong> publicações nesta página
         </span>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-ink-muted text-xs hidden sm:inline">Ordenar:</span>
+          <span className="hidden text-xs text-ink-muted sm:inline">Ordenar:</span>
           <Select
             aria-label="Ordenar publicações"
-            className="min-h-[36px] py-1 text-xs w-auto"
+            className="w-auto !h-9 py-1 text-xs"
             value={sortBy}
             onChange={(event) => onSortByChange(event.target.value as ItemsSort)}
           >
@@ -152,11 +156,11 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
         </div>
 
         {!isMobile && (
-          <div className="flex bg-surface-muted border border-line rounded-xl p-1 gap-0.5">
+          <div className="flex gap-0.5 rounded-[22px] border border-line bg-surface-muted p-1">
             <button
               type="button"
               onClick={() => onViewModeChange("GRID")}
-              className={`p-1.5 rounded-lg motion-fast ${
+              className={`rounded-[18px] p-1.5 motion-fast ${
                 viewMode === "GRID"
                   ? "bg-surface text-primary-text shadow-ih-xs"
                   : "text-ink-muted hover:text-ink"
@@ -165,12 +169,12 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
               aria-label="Visualização em grade"
               aria-pressed={viewMode === "GRID"}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onViewModeChange("TABLE")}
-              className={`p-1.5 rounded-lg motion-fast ${
+              className={`rounded-[18px] p-1.5 motion-fast ${
                 viewMode === "TABLE"
                   ? "bg-surface text-primary-text shadow-ih-xs"
                   : "text-ink-muted hover:text-ink"
@@ -179,11 +183,11 @@ export const ItemsFilters: React.FC<ItemsFiltersProps> = ({
               aria-label="Visualização em tabela"
               aria-pressed={viewMode === "TABLE"}
             >
-              <List className="w-4 h-4" />
+              <List className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
       </div>
     </div>
-  </Card>
+  </section>
 );

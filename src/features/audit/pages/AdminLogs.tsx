@@ -1,4 +1,4 @@
-import { Download, Filter, Printer, Search, Trash2 } from "lucide-react";
+import { Download, Filter, Printer, Search, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { usePermission } from "@/core/security/usePermission.js";
@@ -6,8 +6,19 @@ import { DeviceSwitch, useDevice } from "@/device/DeviceContext.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { coreStore } from "@/services/api.js";
 import type { AuditLogFilters } from "@/services/audit.js";
-import { Button, Card, EmptyState, Input, Skeleton, useConfirm, useToast } from "@/shared/components";
+import {
+  Button,
+  EmptyState,
+  PageHeader,
+  SectionPanel,
+  Skeleton,
+  useConfirm,
+  useToast,
+} from "@/shared/components";
+import { RefShieldIcon } from "@/shared/components/refIcons";
+import { SECTION_TONES } from "@/shared/theme/sectionTones";
 
+import { AuditAnalytics } from "../components/AuditAnalytics.js";
 import { AuditFilterSheet } from "../components/AuditFilterSheet.js";
 import { AuditLogFiltersPanel, type AuditPeriodFilter } from "../components/AuditLogFiltersPanel.js";
 import { AuditLogResults } from "../components/AuditLogResults.js";
@@ -84,6 +95,7 @@ export const AdminLogs: React.FC = () => {
     isCompact: device.isCompact,
     showToast,
     onExported: refreshSummary,
+    confirm,
   });
 
   const searchFilteredLogs = useMemo(() => {
@@ -169,106 +181,143 @@ export const AdminLogs: React.FC = () => {
   );
 
   return (
-    <Card className="space-y-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink">Trilha de auditoria</h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Registro somente leitura das ações realizadas no ItemHub.
-            </p>
-          </div>
+    <div className="space-y-6">
+      <PageHeader
+        icon={RefShieldIcon}
+        accent={SECTION_TONES.audit.accent}
+        title="Auditoria"
+        description="Registro somente leitura das ações realizadas no ItemHub."
+        secondaryActions={
           <div className="flex flex-wrap gap-2">
             {canClearAudit && (
-              <Button variant="danger" size="sm" onClick={handleClearLogs}>
-                <Trash2 className="w-3.5 h-3.5" />
-                Limpar logs
+              <Button
+                variant="outline"
+                size="md"
+                className="text-danger border-danger/30 hover:bg-danger/10 hover:text-danger"
+                onClick={handleClearLogs}
+              >
+                <Trash2 className="w-4 h-4" />
+                Limpar
               </Button>
             )}
-            <Button variant="primary" size="sm" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
-              <Download className="w-3.5 h-3.5" /> CSV
-            </Button>
-            <Button variant="accent" size="sm" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
-              <Printer className="w-3.5 h-3.5" /> PDF
+            <Button variant="secondary" size="md" onClick={handleExportCSV} isLoading={exporting === "CSV"}>
+              <Download className="w-4 h-4" /> CSV
             </Button>
           </div>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <Input
-            aria-label="Buscar nos registros"
-            placeholder="Buscar ação, usuário ou detalhe..."
-            icon={<Search className="w-4 h-4" />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <DeviceSwitch
-            mobile={
-              <Button variant="outline" className="w-full" onClick={() => setIsFilterSheetOpen(true)}>
-                <Filter className="h-4 w-4" /> Filtros
-              </Button>
-            }
-            desktop={filterControls}
-          />
-        </div>
-      </div>
+        }
+        primaryAction={
+          <Button variant="primary" size="md" onClick={handleExportPDF} isLoading={exporting === "PDF"}>
+            <Printer className="w-4 h-4" /> PDF
+          </Button>
+        }
+      />
 
       <AuditSummaryCards summary={summary} />
 
-      {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
-        </div>
-      ) : loadError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
-          <p className="text-sm text-danger font-medium">{loadError}</p>
-          <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
-            Tentar novamente
-          </Button>
-        </div>
-      ) : searchFilteredLogs.length === 0 ? (
-        <EmptyState
-          icon={<Filter className="w-5 h-5" />}
-          title="Nenhum registro de auditoria encontrado"
-          description="Ajuste o período ou os filtros selecionados."
-        />
-      ) : (
-        <DeviceSwitch
-          mobile={
-            <AuditLogResults
-              logs={searchFilteredLogs}
-              compact
-              expandedLogId={expandedLogId}
-              existingTargets={existingTargets}
-              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
-            />
-          }
-          desktop={
-            <AuditLogResults
-              logs={searchFilteredLogs}
-              compact={false}
-              expandedLogId={expandedLogId}
-              existingTargets={existingTargets}
-              onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
-            />
-          }
-        />
-      )}
+      <AuditAnalytics
+        logs={searchFilteredLogs}
+        loading={loading}
+        selectedAction={actionFilter}
+        onToggleAction={(action) => {
+          resetFilteredPage();
+          setActionFilter(action);
+        }}
+      />
 
-      {!loading && !loadError && hasMore && (
-        <div className="flex justify-center border-t border-line pt-4">
-          <Button variant="outline" onClick={handleLoadMore} isLoading={loadingMore} className="min-w-44">
-            Carregar mais registros
-          </Button>
-        </div>
-      )}
+      <SectionPanel
+        accent={SECTION_TONES.audit.accent}
+        title="Registros"
+        className="!p-0 overflow-hidden"
+      >
+        <div className="space-y-5 p-4 sm:p-5">
+          <div className="flex flex-col gap-3">
+            <label className="ih-search w-full">
+              <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+              <input
+                type="text"
+                aria-label="Buscar nos registros"
+                placeholder="Buscar ação, usuário ou detalhe..."
+                autoComplete="off"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Limpar busca"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
+            <DeviceSwitch
+              mobile={
+                <Button variant="outline" className="w-full" onClick={() => setIsFilterSheetOpen(true)}>
+                  <Filter className="h-4 w-4" /> Filtros
+                </Button>
+              }
+              desktop={filterControls}
+            />
+          </div>
 
-      <AuditFilterSheet isOpen={isFilterSheetOpen} onClose={() => setIsFilterSheetOpen(false)}>
-        {filterControls}
-      </AuditFilterSheet>
-      {dialog}
-    </Card>
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-24 w-full rounded-2xl" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
+            </div>
+          ) : loadError ? (
+            <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
+              <p className="text-sm text-danger font-medium">{loadError}</p>
+              <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((key) => key + 1)}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : searchFilteredLogs.length === 0 ? (
+            <EmptyState
+              icon={Filter}
+              title="Nenhum registro de auditoria encontrado"
+              description="Ajuste o período ou os filtros selecionados."
+            />
+          ) : (
+            <DeviceSwitch
+              mobile={
+                <AuditLogResults
+                  logs={searchFilteredLogs}
+                  compact
+                  expandedLogId={expandedLogId}
+                  existingTargets={existingTargets}
+                  onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+                />
+              }
+              desktop={
+                <AuditLogResults
+                  logs={searchFilteredLogs}
+                  compact={false}
+                  expandedLogId={expandedLogId}
+                  existingTargets={existingTargets}
+                  onToggleExpanded={(logId) => setExpandedLogId(expandedLogId === logId ? null : logId)}
+                />
+              }
+            />
+          )}
+
+          {!loading && !loadError && hasMore && (
+            <div className="flex justify-center border-t border-line pt-4">
+              <Button variant="outline" onClick={handleLoadMore} isLoading={loadingMore} className="min-w-44">
+                Carregar mais registros
+              </Button>
+            </div>
+          )}
+
+          <AuditFilterSheet isOpen={isFilterSheetOpen} onClose={() => setIsFilterSheetOpen(false)}>
+            {filterControls}
+          </AuditFilterSheet>
+          {dialog}
+        </div>
+      </SectionPanel>
+    </div>
   );
 };

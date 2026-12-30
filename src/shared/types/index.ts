@@ -4,7 +4,10 @@ export type {
   AuditLog,
   Category,
   Item,
+  ItemStatus,
   Location,
+  Note,
+  NoteType,
   Notification,
   StockMovement,
 } from "./models.js";

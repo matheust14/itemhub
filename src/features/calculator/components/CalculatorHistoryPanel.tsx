@@ -17,8 +17,7 @@ export const CalculatorHistoryPanel: React.FC<CalculatorHistoryPanelProps> = ({
   onCopy,
 }) => (
   <div className="space-y-4">
-    <div className="flex justify-between items-center">
-      <h3 className="font-display font-semibold text-sm text-ink">Histórico de cálculos recentes</h3>
+    <div className="flex justify-end items-center">
       {history.length > 0 && (
         <button
           type="button"
@@ -33,7 +32,7 @@ export const CalculatorHistoryPanel: React.FC<CalculatorHistoryPanelProps> = ({
     <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
       {history.length === 0 ? (
         <EmptyState
-          icon={<CalcIcon className="w-5 h-5" />}
+          icon={CalcIcon}
           title="Nenhum cálculo registrado"
           description="Os resultados calculados aparecerão aqui para cópia rápida."
         />
