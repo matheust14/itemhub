@@ -140,7 +140,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => goTo("/profile")}
-                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted active:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
               >
                 <UserRound className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">Meu perfil</span>
@@ -149,7 +149,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => goTo("/settings")}
-                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-muted active:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none motion-fast"
               >
                 <Settings className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">Configurações</span>
@@ -159,7 +159,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => void handleLogout()}
-                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-danger hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none motion-fast"
+                className="flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 text-left text-sm font-medium text-danger hover:bg-danger/10 active:bg-danger/20 focus-visible:bg-danger/10 focus-visible:outline-none motion-fast"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">Sair</span>
