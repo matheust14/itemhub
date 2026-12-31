@@ -104,7 +104,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
               exit={{ opacity: 0, y: 4, scale: 0.99 }}
               transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
               style={panelStyle}
-              className="fixed z-[45] w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-sm:inset-x-3 max-sm:bottom-4 max-sm:top-auto max-sm:right-auto max-sm:w-auto"
+              className="fixed z-[45] w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-md:inset-x-3 max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] max-md:top-auto max-md:right-auto max-md:w-auto"
             >
             <div className="flex items-center gap-3 border-b border-line px-4 py-4">
               {userPhotoUrl ? (

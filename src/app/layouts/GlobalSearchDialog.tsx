@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Search, SearchX, X } from "lucide-react";
 import React, { useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 
+import { useIsDesktop } from "@/hooks/useMediaQuery.js";
 import { Badge, IconBadge, Skeleton } from "@/shared/components";
 
 import type { GlobalSearchEntry, GlobalSearchGroup } from "./useGlobalSearch.js";
@@ -139,6 +141,7 @@ interface GlobalSearchDialogProps {
 
 export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, role, onClose }) => {
   const prefersReducedMotion = useReducedMotion();
+  const isDesktop = useIsDesktop();
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<Element | null>(null);
   const {
@@ -278,6 +281,112 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, 
     </div>
   );
 
+  const resultsContent = groups.length === 0 ? (
+    <div className="flex flex-col items-center px-4 py-10 text-center">
+      <IconBadge icon={Search} tone="primary" size="lg" className="mb-3" />
+      <p className="text-sm font-semibold text-ink">Comece a digitar para buscar</p>
+      <p className="mt-1 text-xs text-ink-muted">
+        Encontre publicações, navegue entre páginas ou repita uma busca recente.
+      </p>
+    </div>
+  ) : (
+    groups.map(renderGroup)
+  );
+
+  const inputField = (
+    <input
+      ref={inputRef}
+      role="combobox"
+      aria-expanded={flatEntries.length > 0}
+      aria-controls={LISTBOX_ID}
+      aria-activedescendant={activeOptionId}
+      aria-label="Buscar publicações, páginas e ações"
+      value={query}
+      onChange={(event) => setQuery(event.target.value)}
+      placeholder="Buscar publicações, páginas e ações..."
+      autoComplete="off"
+      spellCheck={false}
+      className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted md:text-[17px]"
+    />
+  );
+
+  const clearButton = query ? (
+    <button
+      type="button"
+      onClick={() => {
+        setQuery("");
+        inputRef.current?.focus();
+      }}
+      aria-label="Limpar busca"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
+    >
+      <X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+    </button>
+  ) : null;
+
+  const announcementNode = (
+    <div aria-live="polite" className="sr-only">
+      {announcement}
+    </div>
+  );
+
+  // Mobile: folha inferior que sobe de baixo com fundo escurecido.
+  if (!isDesktop) {
+    return createPortal(
+      <AnimatePresence>
+        {isOpen && (
+          <React.Fragment>
+            <motion.div
+              aria-hidden="true"
+              onClick={onClose}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0.15 : 0.2 }}
+              className="fixed inset-0 z-[60] bg-black/60"
+            />
+            <motion.div
+              role="search"
+              aria-label="Busca global"
+              onKeyDown={handleKeyDown}
+              initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%", opacity: 0.6 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { y: "100%", opacity: 0, transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0.15 : 0.3,
+                ease: [0.32, 0.72, 0, 1],
+              }}
+              className="fixed inset-x-0 bottom-0 z-[61] flex max-h-[85dvh] flex-col overflow-hidden rounded-t-[24px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-ih-lg"
+            >
+              <div className="flex justify-center pb-1 pt-2.5" aria-hidden="true">
+                <div className="h-1 w-10 rounded-full bg-ink-muted/40" />
+              </div>
+              <div className="flex h-14 items-center gap-3 border-b border-line px-4">
+                <Search className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2.5} aria-hidden="true" />
+                {inputField}
+                {clearButton}
+              </div>
+              {announcementNode}
+              <div
+                id={LISTBOX_ID}
+                role="listbox"
+                aria-label="Resultados da busca"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+              >
+                {resultsContent}
+              </div>
+            </motion.div>
+          </React.Fragment>
+        )}
+      </AnimatePresence>,
+      document.body
+    );
+  }
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -295,62 +404,25 @@ export const GlobalSearchDialog: React.FC<GlobalSearchDialogProps> = ({ isOpen, 
           transition={{ duration: prefersReducedMotion ? 0.15 : 0.28, ease: [0.32, 0.72, 0, 1] }}
           className="mx-auto w-full max-w-[640px] pt-2 md:pt-10"
         >
-          <div className="overflow-hidden rounded-[24px] border border-line bg-surface max-md:rounded-none max-md:border-0 max-md:bg-transparent">
-            <div className="flex h-16 items-center gap-3 border-b border-line px-5 max-md:mb-3 max-md:h-[45px] max-md:rounded-[23px] max-md:border max-md:border-line max-md:bg-surface max-md:px-4">
+          <div className="overflow-hidden rounded-[24px] border border-line bg-surface">
+            <div className="flex h-16 items-center gap-3 border-b border-line px-5">
               <Search className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2.5} aria-hidden="true" />
-              <input
-                ref={inputRef}
-                role="combobox"
-                aria-expanded={flatEntries.length > 0}
-                aria-controls={LISTBOX_ID}
-                aria-activedescendant={activeOptionId}
-                aria-label="Buscar publicações, páginas e ações"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar publicações, páginas e ações..."
-                autoComplete="off"
-                spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted md:text-[17px]"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                  aria-label="Limpar busca"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink motion-fast"
-                >
-                  <X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                </button>
-              )}
+              {inputField}
+              {clearButton}
               <kbd className="hidden h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-line bg-surface-muted px-1.5 text-[10px] font-semibold text-ink-muted md:inline-flex">
                 Esc
               </kbd>
             </div>
 
-            <div aria-live="polite" className="sr-only">
-              {announcement}
-            </div>
+            {announcementNode}
 
             <div
               id={LISTBOX_ID}
               role="listbox"
               aria-label="Resultados da busca"
-              className="max-h-[65dvh] overflow-y-auto p-2 max-md:p-0"
+              className="max-h-[65dvh] overflow-y-auto p-2"
             >
-              {groups.length === 0 ? (
-                <div className="flex flex-col items-center px-4 py-10 text-center">
-                  <IconBadge icon={Search} tone="primary" size="lg" className="mb-3" />
-                  <p className="text-sm font-semibold text-ink">Comece a digitar para buscar</p>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    Encontre publicações, navegue entre páginas ou repita uma busca recente.
-                  </p>
-                </div>
-              ) : (
-                groups.map(renderGroup)
-              )}
+              {resultsContent}
             </div>
 
             <div className="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-[11px] text-ink-muted md:flex">

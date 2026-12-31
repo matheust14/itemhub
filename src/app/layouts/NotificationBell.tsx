@@ -106,7 +106,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
               exit={{ opacity: 0, y: 4, scale: 0.99 }}
               transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
               style={panelStyle}
-              className="fixed z-[45] flex max-h-[min(75dvh,40rem)] w-[min(28rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-sm:inset-x-3 max-sm:top-20 max-sm:bottom-4 max-sm:right-auto max-sm:w-auto"
+              className="fixed z-[45] flex max-h-[min(75dvh,40rem)] w-[min(28rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-ih-lg max-md:inset-x-3 max-md:top-20 max-md:bottom-4 max-md:right-auto max-md:w-auto"
             >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-muted/50 px-4 py-3.5 sm:px-5">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -148,7 +148,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isAdmin, isO
                 </button>
               </div>
             </div>
-            <div className="max-h-[70dvh] flex-1 overflow-y-auto divide-y divide-line sm:max-h-[75dvh] max-sm:max-h-none">
+            <div className="max-h-[70dvh] flex-1 overflow-y-auto divide-y divide-line md:max-h-[75dvh] max-md:max-h-none">
               {notificationsLoading ? (
                 <div className="space-y-3 p-5" aria-label="Carregando notificações">
                   <div className="ih-skeleton h-3.5 w-2/3 rounded" />
